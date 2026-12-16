@@ -72,30 +72,30 @@ pub fn sites_content(
         .min_w(px(0.0))
         .min_h_0()
         .h_full()
-        .gap_4()
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .gap_3()
-                .child(
-                    div()
-                        .text_lg()
-                        .child(format!("站点 ({})", data.sites.len())),
-                )
-                .child(
-                    Button::new("nginx-site-new")
-                        .compact()
-                        .primary()
-                        .label("+ 新建站点")
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.open_new_site_form(window, cx);
-                        })),
-                ),
-        );
+        .gap_4();
     root = root.child(nginx_global_status_bar(data, palette, view.runtime, cx));
+    root = root.child(
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap_3()
+            .child(
+                div()
+                    .text_lg()
+                    .child(format!("站点 ({})", data.sites.len())),
+            )
+            .child(
+                Button::new("nginx-site-new")
+                    .compact()
+                    .primary()
+                    .label("+ 新建站点")
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_new_site_form(window, cx);
+                    })),
+            ),
+    );
 
     if let Some(error) = &data.sites_error {
         root = root.child(

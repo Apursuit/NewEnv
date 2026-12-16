@@ -914,6 +914,27 @@ impl AppView {
         }
     }
 
+    pub fn open_caddy_site_root(&mut self, site_id: &str, cx: &mut Context<Self>) {
+        let root = match &self.data {
+            Ok(data) => devhub_core::load_caddy_sites(&data.install_root)
+                .ok()
+                .and_then(|store| store.site(site_id).map(|site| site.root.clone())),
+            Err(_) => None,
+        };
+        let Some(root) = root else {
+            return;
+        };
+        let path = std::path::Path::new(&root);
+        if !path.is_dir() {
+            self.set_message(true, format!("站点根目录不存在：{root}"), cx);
+            return;
+        }
+        match std::process::Command::new("explorer.exe").arg(path).spawn() {
+            Ok(_) => self.log_info(&format!("打开站点目录 {root}")),
+            Err(err) => self.set_message(true, format!("无法打开站点目录：{err}"), cx),
+        }
+    }
+
     pub fn submit_site_form(&mut self, cx: &mut Context<Self>) {
         let (is_new, candidate) = match self.collect_site_form(cx) {
             Ok(value) => value,

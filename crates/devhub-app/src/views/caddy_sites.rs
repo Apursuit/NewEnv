@@ -362,18 +362,31 @@ fn caddy_site_row(
         })
         .child(address_text);
 
-    let full_root = site.root.clone();
+    let root_tooltip = format!("在资源管理器中打开：{}", site.root);
+    let root_id = site.id.clone();
     let root_link = div()
         .id(format!("caddy-site-root-{}", site.id))
         .flex_1()
         .min_w(px(0.0))
         .truncate()
-        .font_family("Consolas")
+        .cursor_pointer()
+        .px_1()
+        .py_0p5()
+        .rounded_md()
         .text_xs()
         .text_color(palette.muted)
         .tooltip(move |window, cx| {
-            Tooltip::new(SharedString::from(full_root.clone())).build(window, cx)
+            Tooltip::new(SharedString::from(root_tooltip.clone())).build(window, cx)
         })
+        .hover(|style| {
+            style
+                .bg(palette.accent.opacity(0.18))
+                .text_color(palette.foreground)
+                .text_decoration_1()
+        })
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.open_caddy_site_root(&root_id, cx);
+        }))
         .child(site.root.clone());
 
     let meta_row = div()
