@@ -167,7 +167,7 @@ pub fn cli_start(install_root: &Path, state: &State) -> Result<()> {
     validate_caddyfile(&root, &config).map_err(crate::error::DevHubError::Unsupported)?;
     if !port_available("127.0.0.1", ADMIN_PORT) {
         return Err(crate::error::DevHubError::Unsupported(format!(
-            "Caddy admin 端口 {ADMIN_PORT} 已被占用，无法启动"
+            "Caddy admin 端口 {ADMIN_PORT} 已被占用，无法启动（可能已有其他 Caddy 实例运行，请先执行 devhub caddy-site stop）"
         )));
     }
     if cli_status(install_root).state == ProcessState::Running {
@@ -336,11 +336,20 @@ fn is_valid_site_id(id: &str) -> bool {
 }
 
 /// Generate a fresh id that does not collide with any existing site.
+///
+/// Mirrors the Nginx generator: a time-based value mixed with a process-local
+/// counter, so ids are not reused after deletion and stay unique across runs.
 pub fn generate_site_id(store: &CaddySiteStore) -> String {
-    let counter = std::sync::atomic::AtomicU64::new(1);
+    use std::sync::atomic::AtomicU64;
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
     loop {
-        let n = counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let id = format!("caddy-site-{n}");
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|value| value.as_nanos() as u64)
+            .unwrap_or(0);
+        let counter = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let mixed = nanos ^ counter.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let id = format!("caddy-site-{:08x}", (mixed ^ (mixed >> 32)) as u32);
         if store.site(&id).is_none() {
             return id;
         }
@@ -415,18 +424,24 @@ pub fn validate_site(store: &CaddySiteStore, candidate: &CaddySite, state: &Stat
     }
 
     // Address collisions: same listen address + port, or same domain.
+    // Mirrors the Nginx rules: a site without domains takes the address:port
+    // exclusively; sites with domains may share a port only when domains differ.
     for other in &store.sites {
         if other.id == candidate.id {
             continue;
         }
-        if other.enabled
-            && other.address == candidate.address
-            && other.port == candidate.port
-        {
-            errors.push(format!(
-                "端口 {}:{} 已被站点「{}」使用",
-                candidate.address, candidate.port, other.name
-            ));
+        if other.address == candidate.address && other.port == candidate.port {
+            if candidate.domains.is_empty() {
+                errors.push(format!(
+                    "无域名站点要求独占 {}:{}，该端口已被站点「{}」使用",
+                    candidate.address, candidate.port, other.name
+                ));
+            } else if other.domains.is_empty() {
+                errors.push(format!(
+                    "{}:{} 已被无域名站点「{}」独占，不能再添加其他站点",
+                    candidate.address, candidate.port, other.name
+                ));
+            }
         }
         for domain in &candidate.domains {
             if other.domains.iter().any(|value| value == domain) {
@@ -480,42 +495,54 @@ fn caddy_escaped_path(path: &str) -> String {
     path.replace('\\', "/").replace('"', "\\\"")
 }
 
-fn site_address(site: &CaddySite) -> String {
-    let host = site
-        .domains
-        .first()
-        .cloned()
-        .unwrap_or_else(|| site.address.clone());
-    format!("http://{host}:{}", site.port)
+fn site_addresses(site: &CaddySite) -> Vec<String> {
+    if site.domains.is_empty() {
+        vec![format!("http://{}:{}", site.address, site.port)]
+    } else {
+        site.domains
+            .iter()
+            .map(|domain| format!("http://{domain}:{}", site.port))
+            .collect()
+    }
 }
 
 /// Render the entire Caddyfile from the site store.
 ///
 /// `auto_https off` is mandatory for local development: without it Caddy tries
 /// to obtain certificates for any hostname or IP present in an address.
+///
+/// Only enabled sites are emitted. Disabled sites are listed as a comment so
+/// the file stays readable, but they must not produce a live site block —
+/// otherwise Caddy would serve them regardless of the `enabled` flag.
 pub fn generate_caddyfile(_install_root: &Path, store: &CaddySiteStore) -> String {
     let mut lines = vec![
         "{".to_string(),
-        format!("\thttp_port {}", 8080),
         "\tauto_https off".to_string(),
         "}".to_string(),
         String::new(),
     ];
 
     for site in &store.sites {
-        lines.push(format!("# {} ({})", site.name, site.id));
+        let header = format!("# {} ({})", site.name, site.id);
         if !site.enabled {
-            lines.push("# disabled".to_string());
+            lines.push(format!("{header} — disabled"));
+            continue;
         }
-        let address = site_address(site);
-        lines.push(format!("{address} {{"));
-        lines.push(format!("\troot * \"{}\"", caddy_escaped_path(&site.root)));
-        lines.push("\tfile_server".to_string());
-        if !site.index.is_empty() {
-            lines.push(format!("\t# index: {}", site.index.join(", ")));
+        lines.push(header);
+        // Multiple domains share one site block via space-separated addresses.
+        for address in site_addresses(site) {
+            lines.push(format!("{address} {{"));
+            lines.push(format!("\troot * \"{}\"", caddy_escaped_path(&site.root)));
+            if site.index.is_empty() {
+                lines.push("\tfile_server".to_string());
+            } else {
+                lines.push("\tfile_server {".to_string());
+                lines.push(format!("\t\tindex {}", site.index.join(" ")));
+                lines.push("\t}".to_string());
+            }
+            lines.push("}".to_string());
+            lines.push(String::new());
         }
-        lines.push("}".to_string());
-        lines.push(String::new());
     }
 
     lines.join("\n")
@@ -632,9 +659,14 @@ impl CaddyRuntime {
         validate_caddyfile(&root, &config)
             .map_err(crate::error::DevHubError::Unsupported)?;
         if !port_available("127.0.0.1", ADMIN_PORT) {
-            return Err(crate::error::DevHubError::Unsupported(format!(
-                "Caddy admin 端口 {ADMIN_PORT} 已被占用，无法启动"
-            )));
+            let detail = if cli_status(install_root).state == ProcessState::Running {
+                format!(
+                    "Caddy 已由命令行启动（admin 端口 {ADMIN_PORT} 被占用）；请先执行 `devhub caddy-site stop`，或直接使用命令行管理"
+                )
+            } else {
+                format!("Caddy admin 端口 {ADMIN_PORT} 已被占用，无法启动")
+            };
+            return Err(crate::error::DevHubError::Unsupported(detail));
         }
 
         let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
@@ -715,6 +747,8 @@ pub fn apply_site_change(
                     .map_err(crate::error::DevHubError::Unsupported)?;
                 if runtime.status().state == ProcessState::Running {
                     runtime.reload(install_root, state)?;
+                } else if cli_status(install_root).state == ProcessState::Running {
+                    cli_reload(install_root, state)?;
                 }
             }
         }
@@ -746,7 +780,7 @@ mod tests {
     }
 
     #[test]
-    fn caddyfile_disables_https_and_emits_one_block_per_site() {
+    fn caddyfile_disables_https_and_skips_disabled_sites() {
         let store = CaddySiteStore {
             schema_version: 1,
             sites: vec![
@@ -757,10 +791,60 @@ mod tests {
         let text = generate_caddyfile(Path::new("unused"), &store);
         assert!(text.contains("auto_https off"));
         assert!(text.contains("http://127.0.0.1:8081 {"));
-        assert!(text.contains("http://127.0.0.1:8082 {"));
+        // A disabled site must not produce a live block: Caddy would serve it.
+        assert!(!text.contains("http://127.0.0.1:8082 {"));
         assert!(text.contains("file_server"));
-        // Disabled marker is emitted for the second block.
-        assert!(text.contains("# disabled"));
+    }
+
+    #[test]
+    fn caddyfile_emits_index_and_multiple_domain_addresses() {
+        let mut one = site("caddy-site-1", "one", 8081, true);
+        one.domains = vec!["a.test".to_string(), "b.test".to_string()];
+        one.index = vec!["index.html".to_string(), "default.html".to_string()];
+        let store = CaddySiteStore {
+            schema_version: 1,
+            sites: vec![one],
+        };
+        let text = generate_caddyfile(Path::new("unused"), &store);
+        assert!(text.contains("http://a.test:8081 {"));
+        assert!(text.contains("http://b.test:8081 {"));
+        assert!(text.contains("index index.html default.html"));
+    }
+
+    #[test]
+    fn port_conflicts_consider_disabled_sites() {
+        let mut store = CaddySiteStore::empty();
+        store.sites.push(site("caddy-site-1", "one", 8081, false));
+        let state = State::empty();
+
+        let candidate = site("caddy-site-2", "two", 8081, true);
+        let errors = validate_site(&store, &candidate, &state);
+        assert!(
+            errors.iter().any(|e| e.contains("已被站点")),
+            "disabled sites still occupy their port"
+        );
+    }
+
+    #[test]
+    fn domains_may_share_a_port_but_not_a_domain() {
+        let mut store = CaddySiteStore::empty();
+        let mut first = site("caddy-site-1", "one", 8081, true);
+        first.domains = vec!["a.test".to_string()];
+        store.sites.push(first);
+        let state = State::empty();
+
+        let mut second = site("caddy-site-2", "two", 8081, true);
+        second.domains = vec!["b.test".to_string()];
+        let errors = validate_site(&store, &second, &state);
+        assert!(
+            !errors.iter().any(|e| e.contains("独占")),
+            "domains may share a port when domains differ: {errors:?}"
+        );
+
+        let mut same = site("caddy-site-3", "three", 8081, true);
+        same.domains = vec!["a.test".to_string()];
+        let errors = validate_site(&store, &same, &state);
+        assert!(errors.iter().any(|e| e.contains("域名 a.test")));
     }
 
     #[test]

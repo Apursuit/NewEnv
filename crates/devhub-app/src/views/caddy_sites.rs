@@ -29,9 +29,20 @@ pub fn caddy_website_detail(
 ) -> AnyElement {
     let install_root = &data.install_root;
     let store = devhub_core::load_caddy_sites(install_root).unwrap_or_default();
-    // GUI owns the process handle, so status comes from the in-memory runtime
-    // (the CLI pidfile path does not apply here).
-    let status = runtime.status();
+    // Status has two sources: the in-memory handle (when started from the GUI)
+    // and the CLI pidfile (when started via `devhub caddy-site start`). Show
+    // running if either says so, so the GUI reflects CLI-started instances.
+    let memory_status = runtime.status();
+    let cli_status = devhub_core::caddy_cli_status(install_root);
+    let status = if memory_status.state == devhub_core::CaddyProcessState::Running {
+        memory_status
+    } else if cli_status.state == devhub_core::CaddyProcessState::Running {
+        cli_status
+    } else if memory_status.state == devhub_core::CaddyProcessState::Error {
+        memory_status
+    } else {
+        cli_status
+    };
     let enabled = devhub_core::active_caddy_version(&data.state).is_some();
     let state_label = match status.state {
         devhub_core::CaddyProcessState::Running => "运行中",
