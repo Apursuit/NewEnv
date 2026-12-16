@@ -1,10 +1,3 @@
-//! Caddy website page: header, global status bar and site list.
-//!
-//! Layout mirrors the Nginx/Tomcat website pages: runtime header with logo, a
-//! version dropdown for the global Caddy version, start/restart/stop controls,
-//! open config/log helpers and the list of configured sites. Site editing is
-//! still done through the CLI (`devhub caddy-site ...`) in stage 1.
-
 use gpui_kit::{
     AnyElement, Context, IntoElement, ParentElement, Styled,
     component::{
@@ -54,9 +47,6 @@ fn caddy_status_bar(
     cx: &mut Context<AppView>,
 ) -> AnyElement {
     let install_root = &data.install_root;
-    // Status has two sources: the in-memory handle (when started from the GUI)
-    // and the CLI pidfile (when started via `devhub caddy-site start`). Show
-    // running if either says so, so the GUI reflects CLI-started instances.
     let memory_status = runtime.status();
     let cli_status = devhub_core::caddy_cli_status(install_root);
     let status = if memory_status.state == devhub_core::CaddyProcessState::Running {
