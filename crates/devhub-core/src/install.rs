@@ -1024,8 +1024,12 @@ fn uninstall_runtime(
     let config = Config::load()?;
     let state = State::load(&config.install_root)?;
     if runtime == "php" {
-        let referenced = crate::sites::sites_referencing_version(&config.install_root, runtime, version)
+        let nginx_referenced = crate::sites::sites_referencing_version(&config.install_root, runtime, version)
             .map_err(|err| DevHubError::Blocked(format!("sites.json 读取失败（{err}）")))?;
+        let caddy_referenced = crate::caddy_sites::sites_referencing_version(&config.install_root, runtime, version)
+            .map_err(|err| DevHubError::Blocked(format!("caddy-sites.json 读取失败（{err}）")))?;
+        let mut referenced = nginx_referenced;
+        referenced.extend(caddy_referenced);
         if !referenced.is_empty() {
             return Err(DevHubError::Blocked(format!(
                 "{runtime} {version} 仍被站点引用（{}），请先修改站点版本或删除站点",
@@ -1043,6 +1047,20 @@ fn uninstall_runtime(
         if !store.sites.is_empty() && active_matches {
             return Err(DevHubError::Blocked(format!(
                 "Nginx {version} 是当前全局版本且仍有 {} 个站点使用，请先启用其他 Nginx 版本或删除站点",
+                store.sites.len()
+            )));
+        }
+    }
+    if runtime == "caddy" {
+        let store = crate::caddy_sites::load_sites(&config.install_root)
+            .map_err(|err| DevHubError::Blocked(format!("caddy-sites.json 读取失败（{err}）")))?;
+        let active_matches = state
+            .active
+            .get("caddy")
+            .is_some_and(|key| key.version == version && key.variant == variant);
+        if !store.sites.is_empty() && active_matches {
+            return Err(DevHubError::Blocked(format!(
+                "Caddy {version} 是当前全局版本且仍有 {} 个站点使用，请先启用其他 Caddy 版本或删除站点",
                 store.sites.len()
             )));
         }
@@ -1069,7 +1087,7 @@ fn uninstall_runtime(
     }
 
     let entry = state.installed[position].clone();
-    if runtime == "nginx" || runtime == "php" {
+    if matches!(runtime, "nginx" | "php" | "caddy") {
         let running = crate::site_runtime::processes_using_executable_root(&entry.path);
         if !running.is_empty() {
             let pids = running
@@ -1078,7 +1096,7 @@ fn uninstall_runtime(
                 .collect::<Vec<_>>()
                 .join("、");
             return Err(DevHubError::Blocked(format!(
-                "{runtime} {version} 仍有进程在运行（PID {pids}），请先停止相关 Nginx/php-cgi 后再卸载"
+                "{runtime} {version} 仍有进程在运行（PID {pids}），请先停止相关 Nginx/php-cgi/Caddy 后再卸载"
             )));
         }
     }

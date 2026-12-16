@@ -788,6 +788,32 @@ fn validate_domain(domain: &str) -> Option<String> {
     None
 }
 
+/// Caddy sites that reference a given runtime version. Mirrors the Nginx
+/// `sites_referencing_version`: for "php" it lists every Caddy site whose PHP
+/// is enabled on that version; for "caddy" it lists every Caddy site at all
+/// (any site depends on a Caddy install to serve).
+pub fn sites_referencing_version(
+    install_root: &Path,
+    runtime: &str,
+    version: &str,
+) -> SiteResult<Vec<String>> {
+    let store = load_sites(install_root)?;
+    let mut referenced = Vec::new();
+    for site in &store.sites {
+        let hit = match runtime {
+            "php" => {
+                site.php.enabled && site.php.version.as_deref() == Some(version)
+            }
+            "caddy" => true,
+            _ => false,
+        };
+        if hit {
+            referenced.push(format!("{} ({})", site.name, site.id));
+        }
+    }
+    Ok(referenced)
+}
+
 pub fn active_caddy_version(state: &State) -> Option<String> {
     let version = state.active.get("caddy")?.version.clone();
     state.installed.iter().any(|entry| {
@@ -1470,5 +1496,27 @@ mod tests {
     fn fastcgi_port_range_is_separate_from_nginx() {
         assert!(CADDY_FASTCGI_PORT_START > 9100);
         assert!(CADDY_FASTCGI_PORT_START <= CADDY_FASTCGI_PORT_END);
+    }
+
+    #[test]
+    fn sites_referencing_version_covers_caddy_and_php() {
+        let root = std::env::temp_dir().join(format!("devhub-caddy-ref-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let mut one = site("caddy-site-1", "one", 8081, true);
+        one.php = CaddySitePhp {
+            enabled: true,
+            version: Some("8.4.28".into()),
+            fastcgi_address: "127.0.0.1".into(),
+            fastcgi_port: Some(9101),
+        };
+        let store = CaddySiteStore {
+            schema_version: 1,
+            sites: vec![one],
+        };
+        save_sites(&root, &store).unwrap();
+        assert_eq!(sites_referencing_version(&root, "php", "8.4.28").unwrap().len(), 1);
+        assert!(sites_referencing_version(&root, "php", "8.3.0").unwrap().is_empty());
+        assert_eq!(sites_referencing_version(&root, "caddy", "2.11.7").unwrap().len(), 1);
+        fs::remove_dir_all(&root).unwrap();
     }
 }
