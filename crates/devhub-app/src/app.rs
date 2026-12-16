@@ -1150,14 +1150,7 @@ impl AppView {
             Ok(data) => (data.install_root.clone(), data.state.clone()),
             Err(_) => return,
         };
-        let result = if self.caddy_runtime.status().state
-            == devhub_core::CaddyProcessState::Running
-        {
-            self.caddy_runtime.reload(&install_root, &state)
-        } else {
-            devhub_core::caddy_cli_reload(&install_root, &state)
-        };
-        match result {
+        match self.caddy_runtime.reload(&install_root, &state) {
             Ok(()) => {
                 self.log_info("Caddy 配置已重新加载");
                 self.set_message(false, "Caddy 配置已重新加载".to_string(), cx);
@@ -1181,7 +1174,7 @@ impl AppView {
         let result = if action == "start" {
             self.caddy_runtime.start(&install_root, &state)
         } else {
-            self.caddy_runtime.stop()
+            self.caddy_runtime.stop(&install_root, &state)
         };
         let done = if action == "start" { "已启动" } else { "已停止" };
         match result {
@@ -1485,9 +1478,18 @@ impl AppView {
         variant: &str,
         cx: &mut Context<Self>,
     ) {
-        if self.caddy_runtime.status().state == devhub_core::CaddyProcessState::Running {
-            self.set_message(true, "请先停止 Caddy 再切换版本".into(), cx);
-            return;
+        let install_root = self
+            .data
+            .as_ref()
+            .ok()
+            .map(|data| data.install_root.clone());
+        if let Some(install_root) = &install_root {
+            if self.caddy_runtime.status(install_root).state
+                == devhub_core::CaddyProcessState::Running
+            {
+                self.set_message(true, "请先停止 Caddy 再切换版本".into(), cx);
+                return;
+            }
         }
         let same_active = self
             .data

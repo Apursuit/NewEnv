@@ -633,16 +633,14 @@ impl CaddyRuntime {
         }
     }
 
-    pub fn status(&self) -> CaddyStatus {
+    pub fn status(&self, install_root: &Path) -> CaddyStatus {
         let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
+        // Poll the managed child first to notice an unexpected exit and record
+        // the error. Whether Caddy is running is decided solely by the pidfile
+        // (shared by the GUI and CLI startup paths).
         if let Some(process) = inner.managed.as_mut() {
             match process.poll() {
-                Ok(None) => {
-                    return CaddyStatus {
-                        state: ProcessState::Running,
-                        last_error: None,
-                    }
-                }
+                Ok(None) => {}
                 Ok(Some(status)) => {
                     inner.managed = None;
                     if !status.success() {
@@ -654,6 +652,13 @@ impl CaddyRuntime {
                     inner.last_error = Some(format!("检查 Caddy 进程失败：{err}"));
                 }
             }
+        }
+        let running = cli_status(install_root).state == ProcessState::Running;
+        if running {
+            return CaddyStatus {
+                state: ProcessState::Running,
+                last_error: None,
+            };
         }
         CaddyStatus {
             state: if inner.last_error.is_some() {
@@ -696,10 +701,13 @@ impl CaddyRuntime {
                 return Err(crate::error::DevHubError::Unsupported("Caddy 已在运行".into()));
             }
         }
+        let pidfile = caddy_pidfile_path(install_root);
         let args = vec![
             "run".to_string(),
             "--config".to_string(),
             config.to_string_lossy().to_string(),
+            "--pidfile".to_string(),
+            pidfile.to_string_lossy().to_string(),
         ];
         let log = caddy_log_path(install_root);
         let process = spawn_managed(&exe, &args, &root, &log, &[])
@@ -710,36 +718,26 @@ impl CaddyRuntime {
     }
 
     pub fn reload(&self, install_root: &Path, state: &State) -> Result<()> {
-        let version = active_caddy_version(state)
-            .ok_or_else(|| crate::error::DevHubError::NotFound("Caddy 未启用".into()))?;
-        let root = installed_caddy_root(state, &version)
-            .ok_or_else(|| crate::error::DevHubError::NotFound(format!("Caddy {version} 未安装")))?;
-        let exe = root.join("caddy.exe");
-        let config = caddyfile_path(install_root);
-        validate_caddyfile(&root, &config)
-            .map_err(crate::error::DevHubError::Unsupported)?;
-
-        let config_arg = config.to_string_lossy().to_string();
-        let output = caddy_output(&exe, &["reload", "--config", &config_arg])
-            .map_err(|err| crate::error::DevHubError::Unsupported(format!("Caddy reload 失败：{err}")))?;
-        if output.status.success() {
-            Ok(())
-        } else {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            Err(crate::error::DevHubError::Unsupported(format!(
-                "Caddy reload 失败：{}",
-                stderr.trim()
-            )))
-        }
+        cli_reload(install_root, state)
     }
 
-    pub fn stop(&self) -> Result<()> {
+    /// Stop the running instance. Prefers the admin API so a GUI-started and
+    /// a CLI-started instance are both stoppable from either side; falls back
+    /// to terminating the in-memory child when the admin endpoint is gone.
+    pub fn stop(&self, install_root: &Path, state: &State) -> Result<()> {
+        let admin = if cli_status(install_root).state == ProcessState::Running {
+            cli_stop(install_root, state)
+        } else {
+            Ok(())
+        };
         let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
         if let Some(process) = inner.managed.as_mut() {
-            process.terminate().map_err(|err| crate::error::DevHubError::Unsupported(err))?;
+            if matches!(process.poll(), Ok(None)) {
+                let _ = process.terminate();
+            }
+            inner.managed = None;
         }
-        inner.managed = None;
-        Ok(())
+        admin
     }
 }
 
@@ -766,10 +764,8 @@ pub fn apply_site_change(
             if let Some(root) = installed_caddy_root(state, &version) {
                 validate_caddyfile(&root, &caddyfile_path(install_root))
                     .map_err(crate::error::DevHubError::Unsupported)?;
-                if runtime.status().state == ProcessState::Running {
+                if runtime.status(install_root).state == ProcessState::Running {
                     runtime.reload(install_root, state)?;
-                } else if cli_status(install_root).state == ProcessState::Running {
-                    cli_reload(install_root, state)?;
                 }
             }
         }

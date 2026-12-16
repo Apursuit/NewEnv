@@ -80,17 +80,7 @@ fn caddy_status_bar(
     cx: &mut Context<AppView>,
 ) -> AnyElement {
     let install_root = &data.install_root;
-    let memory_status = runtime.status();
-    let cli_status = devhub_core::caddy_cli_status(install_root);
-    let status = if memory_status.state == devhub_core::CaddyProcessState::Running {
-        memory_status
-    } else if cli_status.state == devhub_core::CaddyProcessState::Running {
-        cli_status
-    } else if memory_status.state == devhub_core::CaddyProcessState::Error {
-        memory_status
-    } else {
-        cli_status
-    };
+    let status = runtime.status(install_root);
     let running = status.state == devhub_core::CaddyProcessState::Running;
 
     let active = data.state.active.get("caddy");
