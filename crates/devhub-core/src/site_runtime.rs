@@ -114,8 +114,12 @@ fn sanitize_version(version: &str) -> String {
         .collect::<String>()
 }
 
-pub fn php_cgi_log_path(install_root: &Path, site_id: &str) -> PathBuf {
-    sites::site_log_dir(install_root, site_id).join("php-cgi.log")
+pub fn php_cgi_log_path(install_root: &Path, port: u16) -> PathBuf {
+    install_root
+        .join("logs")
+        .join("phpcgi")
+        .join(port.to_string())
+        .join("php-cgi.log")
 }
 
 /// Return PIDs whose executable lives under `root`. Used before uninstalling
@@ -460,7 +464,7 @@ impl SiteRuntime {
                 exe.display()
             ));
         }
-        let log_path = php_cgi_log_path(install_root, &site.id);
+        let log_path = php_cgi_log_path(install_root, port);
         let mut inner = self.lock();
         if inner.php_has_live(&site.id) {
             return Ok(());
@@ -477,8 +481,10 @@ impl SiteRuntime {
             inner.php_errors.insert(site.id.clone(), message.clone());
             message
         })?;
-        if let Err(err) = fs::create_dir_all(sites::site_log_dir(install_root, &site.id)) {
-            return Err(format!("创建站点日志目录失败：{err}"));
+        if let Some(parent) = log_path.parent() {
+            if let Err(err) = fs::create_dir_all(parent) {
+                return Err(format!("创建 php-cgi 日志目录失败：{err}"));
+            }
         }
         rotate_log_if_needed(&log_path);
         append_log_header(
@@ -550,7 +556,13 @@ impl SiteRuntime {
     }
 
     pub fn php_log_tail(&self, install_root: &Path, site_id: &str) -> String {
-        read_log_tail(&php_cgi_log_path(install_root, site_id), LOG_TAIL_BYTES)
+        let port = sites::load_sites(install_root)
+            .ok()
+            .and_then(|store| store.site(site_id).and_then(|site| site.php.fastcgi_port));
+        match port {
+            Some(port) => read_log_tail(&php_cgi_log_path(install_root, port), LOG_TAIL_BYTES),
+            None => String::new(),
+        }
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, RuntimeInner> {

@@ -384,6 +384,23 @@ fn caddy_site_row(
         }))
         .child(site.root.clone());
 
+    let php_summary = if site.php.enabled {
+        format!("PHP{}", site.php.version.as_deref().unwrap_or("?"))
+    } else {
+        "静态站点".to_string()
+    };
+    let php_badge = div()
+        .w(px(96.0))
+        .flex_shrink_0()
+        .px_2()
+        .py_0p5()
+        .rounded_md()
+        .border_1()
+        .border_color(palette.border)
+        .text_xs()
+        .text_color(palette.muted)
+        .child(php_summary);
+
     let meta_row = div()
         .flex()
         .flex_row()
@@ -391,6 +408,7 @@ fn caddy_site_row(
         .min_w(px(0.0))
         .gap_2()
         .child(address)
+        .child(php_badge)
         .child(root_link);
 
     let edit_id = site.id.clone();

@@ -248,7 +248,7 @@ fn spawn_php_detached(
     }
     crate::site_runtime::check_port_free(port)
         .map_err(|err| format!("FastCGI 端口 127.0.0.1:{port} 不可用：{err}"))?;
-    let log_path = crate::site_runtime::php_cgi_log_path(install_root, &site.id);
+    let log_path = crate::site_runtime::php_cgi_log_path(install_root, port);
     if let Some(parent) = log_path.parent() {
         let _ = fs::create_dir_all(parent);
     }
@@ -332,6 +332,8 @@ pub fn cli_start(install_root: &Path, state: &State) -> Result<()> {
             .map_err(crate::error::DevHubError::Unsupported)?;
     }
     validate_caddyfile(&root, &config).map_err(crate::error::DevHubError::Unsupported)?;
+    let store = load_sites(install_root).unwrap_or_default();
+    ensure_caddy_log_dirs(install_root, &store);
     if !port_available("127.0.0.1", ADMIN_PORT) {
         return Err(crate::error::DevHubError::Unsupported(format!(
             "Caddy admin 端口 {ADMIN_PORT} 已被占用，无法启动（可能已有其他 Caddy 实例运行，请先执行 devhub caddy-site stop）"
@@ -748,6 +750,20 @@ fn caddy_escaped_path(path: &str) -> String {
     path.replace('\\', "/").replace('"', "\\\"")
 }
 
+pub fn caddy_site_log_dir(install_root: &Path, site_id: &str) -> PathBuf {
+    install_root.join("logs").join("caddy").join(site_id)
+}
+
+fn ensure_caddy_log_dirs(install_root: &Path, store: &CaddySiteStore) {
+    for site in &store.sites {
+        if !site.enabled {
+            continue;
+        }
+        let dir = caddy_site_log_dir(install_root, &site.id);
+        let _ = fs::create_dir_all(dir);
+    }
+}
+
 fn site_addresses(site: &CaddySite) -> Vec<String> {
     if site.domains.is_empty() {
         vec![format!("http://{}:{}", site.address, site.port)]
@@ -767,7 +783,7 @@ fn site_addresses(site: &CaddySite) -> Vec<String> {
 /// Only enabled sites are emitted. Disabled sites are listed as a comment so
 /// the file stays readable, but they must not produce a live site block —
 /// otherwise Caddy would serve them regardless of the `enabled` flag.
-pub fn generate_caddyfile(_install_root: &Path, store: &CaddySiteStore) -> String {
+pub fn generate_caddyfile(install_root: &Path, store: &CaddySiteStore) -> String {
     let mut lines = vec![
         "{".to_string(),
         "\tauto_https off".to_string(),
@@ -782,6 +798,9 @@ pub fn generate_caddyfile(_install_root: &Path, store: &CaddySiteStore) -> Strin
             continue;
         }
         lines.push(header);
+        let log_dir = caddy_site_log_dir(install_root, &site.id);
+        let access_log = caddy_escaped_path(&log_dir.join("access.log").to_string_lossy());
+        let error_log = caddy_escaped_path(&log_dir.join("error.log").to_string_lossy());
         // Multiple domains share one site block via space-separated addresses.
         for address in site_addresses(site) {
             lines.push(format!("{address} {{"));
@@ -800,6 +819,21 @@ pub fn generate_caddyfile(_install_root: &Path, store: &CaddySiteStore) -> Strin
                 lines.push(format!("\t\tindex {}", site.index.join(" ")));
                 lines.push("\t}".to_string());
             }
+            lines.push("\tlog {".to_string());
+            lines.push(format!("\t\toutput file \"{access_log}\" {{"));
+            lines.push("\t\t\troll_size 10mb".to_string());
+            lines.push("\t\t\troll_keep 3".to_string());
+            lines.push("\t\t}".to_string());
+            lines.push("\t\tformat console".to_string());
+            lines.push("\t}".to_string());
+            lines.push("\tlog errors {".to_string());
+            lines.push(format!("\t\toutput file \"{error_log}\" {{"));
+            lines.push("\t\t\troll_size 10mb".to_string());
+            lines.push("\t\t\troll_keep 3".to_string());
+            lines.push("\t\t}".to_string());
+            lines.push("\t\tformat console".to_string());
+            lines.push("\t\tlevel ERROR".to_string());
+            lines.push("\t}".to_string());
             lines.push("}".to_string());
             lines.push(String::new());
         }
@@ -931,6 +965,7 @@ impl CaddyRuntime {
         }
         validate_caddyfile(&root, &config)
             .map_err(crate::error::DevHubError::Unsupported)?;
+        ensure_caddy_log_dirs(install_root, &load_sites(install_root).unwrap_or_default());
         if !port_available("127.0.0.1", ADMIN_PORT) {
             let detail = if cli_status(install_root).state == ProcessState::Running {
                 format!(
@@ -1012,7 +1047,7 @@ impl CaddyRuntime {
         crate::site_runtime::check_port_free(port).map_err(|err| {
             format!("FastCGI 端口 127.0.0.1:{port} 不可用：{err}")
         })?;
-        let log_path = crate::site_runtime::php_cgi_log_path(install_root, &site.id);
+        let log_path = crate::site_runtime::php_cgi_log_path(install_root, port);
         if let Some(parent) = log_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
@@ -1134,6 +1169,7 @@ pub fn apply_site_change(
         let content = generate_caddyfile(install_root, store_after);
         write_caddyfile(install_root, &content)
             .map_err(crate::error::DevHubError::Unsupported)?;
+        ensure_caddy_log_dirs(install_root, store_after);
         let version = active_caddy_version(state);
         if let Some(version) = version {
             if let Some(root) = installed_caddy_root(state, &version) {

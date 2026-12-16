@@ -146,7 +146,7 @@ pub fn site_config_path(install_root: &Path, site_id: &str) -> PathBuf {
 pub fn site_log_dir(install_root: &Path, site_id: &str) -> PathBuf {
     install_root
         .join("logs")
-        .join("sites")
+        .join("nginx")
         .join(site_id)
 }
 
