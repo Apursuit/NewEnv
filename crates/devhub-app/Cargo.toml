@@ -1,0 +1,9 @@
+[package]
+name = "devhub-app"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+async-channel = "2"
+devhub-core = { path = "../devhub-core" }
+gpui-kit = "=0.13.0"

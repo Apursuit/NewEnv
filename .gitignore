@@ -1,0 +1,10 @@
+/target
+/.ref/
+/.cargo/config.local.toml
+/.workbuddy/
+/backups/
+/DevHub.zip
+*.exe
+*.dll
+*.pdb
+*.log

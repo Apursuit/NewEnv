@@ -1,0 +1,11 @@
+[package]
+name = "devhub-cli"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "devhub"
+path = "src/main.rs"
+
+[dependencies]
+devhub-core = { path = "../devhub-core" }

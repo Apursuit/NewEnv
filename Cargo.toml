@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/devhub-core",
+    "crates/devhub-cli",
+    "crates/devhub-shim",
+    "crates/devhub-app",
+]
+
+[profile.release]
+# windows-gnu keeps a large PE/COFF symbol table by default (~21 MB).
+# Stripping symbols does not change runtime behavior; use a dev build for backtraces.
+strip = "symbols"

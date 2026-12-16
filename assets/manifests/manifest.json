@@ -1,0 +1,4537 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-12T00:00:00Z",
+  "runtimes": {
+    "nginx": {
+      "displayName": "Nginx",
+      "homepage": "https://nginx.org/",
+      "versions": [
+        {
+          "version": "1.31.11",
+          "channel": "mainline",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.31.11 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.31.11/",
+                "size": 2798452,
+                "sha256": "1913c83d49159b2624106da6337095d34d835056ce585b91dd3aa76178f16538",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.31.11.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.31.11.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.30.9",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.30.9 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.30.9/",
+                "size": 2777101,
+                "sha256": "db2abd0f1a9fcee92a07ecaeb929a721fe40efe1171ea8cecb3317297791559a",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.30.9.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.30.9.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.28.3",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.28.3 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.28.3/",
+                "size": 2743427,
+                "sha256": "aad7bf75d669ece7671688bfdf35f1093d6a30d2e62469405f4d55d8d82d5fd3",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.28.3.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.28.3.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.26.3",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.26.3 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.26.3/",
+                "size": 2095246,
+                "sha256": "39ca13277b361910f9e463a7e958e11566f7ede8a6f0df08a21b659ca92f3662",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.26.3.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.26.3.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.24.0",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.24.0 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.24.0/",
+                "size": 1759722,
+                "sha256": "69a36bfd2a61d7a736fafd392708bd0fb6cf15d741f8028fe6d8bb5ebd670eb9",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.24.0.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.24.0.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.22.1",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.22.1 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.22.1/",
+                "size": 1752707,
+                "sha256": "299659e687503228b061b0231715d5b13b63ed88599b46af52290d2e414370ae",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.22.1.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.22.1.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.20.2",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.20.2 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.20.2/",
+                "size": 1730766,
+                "sha256": "ef7f78ce631ec9b7af8c44e8185215ff6f1e97fc9431330db38f0950eb00ce5b",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.20.2.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.20.2.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.18.0",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.18.0 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.18.0/",
+                "size": 1711619,
+                "sha256": "a505a776eaf869b09f15e0e588c18784f036720de8518346668f20f2866a71d5",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.18.0.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.18.0.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.16.1",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.16.1 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.16.1/",
+                "size": 1702331,
+                "sha256": "d40de53b4c1eb7f2e636c17b583b0a2af5bfa6f1f78bb8b037d497c8300cb769",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.16.1.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.16.1.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.14.2",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.14.2 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.14.2/",
+                "size": 1476547,
+                "sha256": "9846d77af7bbf9cf37f5faba8afb0825815c014f992fc719bbfb558b2dde4a1f",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.14.2.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.14.2.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.12.2",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.12.2 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.12.2/",
+                "size": 1449245,
+                "sha256": "fec5b080758e7cc5f607d5cae4b332fe872f267b2bb5d3f8ccdd9a888fb8011b",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.12.2.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.12.2.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.10.3",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.10.3 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.10.3/",
+                "size": 1366261,
+                "sha256": "f62949fa2c083f64155efcdd029239dc78cfc438162f83cb88d38b5b5d3f16f8",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.10.3.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.10.3.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.8.1",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.8.1 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.8.1/",
+                "size": 1286801,
+                "sha256": "50c2d70938fcf65dfb3f1d2d1dc24ffe8892f415b11dc56e4ea29dbb7b46bb95",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.8.1.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.8.1.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.6.3",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.6.3 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.6.3/",
+                "size": 1258117,
+                "sha256": "e3dbcb1a2b03963dcedae7bb3b5c41dab989ea2330efd500d084531acd899ca8",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.6.3.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.6.3.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.4.7",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.4.7 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.4.7/",
+                "size": 1225841,
+                "sha256": "85d48009b949d447015b858d0fc649dcef58b9caa2d1ccc6896b3e3ed3f8b74d",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.4.7.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.4.7.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.2.9",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.2.9 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.2.9/",
+                "size": 1196607,
+                "sha256": "cbb74a1e6b2771af0dc4a6b9068235380a1329d313196f1576701eeea9b06be7",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.2.9.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.2.9.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.0.15",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Nginx 1.0.15 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "nginx-1.0.15/",
+                "size": 1016321,
+                "sha256": "1bbc8ab651c1c4795a24cc877d729105bb0d0f9951ab60e89e2e7fa89c791dd6",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nginx.org/download/nginx-1.0.15.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nginx/nginx-1.0.15.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "php": {
+      "displayName": "PHP",
+      "homepage": "https://windows.php.net/",
+      "versions": [
+        {
+          "version": "8.6.0",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 8.6.0 (NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 39660643,
+                "sha256": "d4783fffe1f4ab072600daff1622a7a2df936957a787a338c59e3dbd4d846d98",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://windows.php.net/downloads/releases/php-8.6.0-nts-Win32-vs18-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.5.13",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 8.5.13 (NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 36399949,
+                "sha256": "4ae6c72bc0ca4f6b8f3e9b107874bae0135699f3aabe6c26a1f6103d040eea97",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://windows.php.net/downloads/releases/php-8.5.13-nts-Win32-vs17-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.4.28",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 8.4.28 (NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 35384096,
+                "sha256": "c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://windows.php.net/downloads/releases/php-8.4.28-nts-Win32-vs17-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.3.37",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 8.3.37 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 34185054,
+                "sha256": "38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.2.36",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 8.2.36 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 33785611,
+                "sha256": "0b541b7e9db3c55b9324f3f1f30f084a340657d1b57ca4f7a3acaca6b2e8a799",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-8.2.36-nts-Win32-vs16-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.1.34",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 8.1.34 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 30822368,
+                "sha256": "9cfe246cb144076c16f5913a3ef88a474c3dd7e60f0f0c8bb95faf68674016cc",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-8.1.34-nts-Win32-vs16-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.0.30",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 8.0.30 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 26766957,
+                "sha256": "dfb70498ffa2c617f2f655a155564697e3c9cca41709938fd1a5997d1d5b0785",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-8.0.30-nts-Win32-vs16-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "7.4.33",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 7.4.33 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 26132214,
+                "sha256": "14ae3250d4447c8ccfc4c45a70d90adfbcd61e728d85f0be56a7ddf8f9c8aace",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-7.4.33-nts-Win32-vc15-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "7.3.33",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 7.3.33 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 25625477,
+                "sha256": "5eaf3cad80e678623f222a42c99bcefcc60eea359d407fb51e805afdb3b13e5e",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-7.3.33-nts-Win32-VC15-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "7.2.34",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 7.2.34 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 26121534,
+                "sha256": "3c673eab656e26fd6bc3ad27fe71169ad888b04e21d63d3c6b3151d5ed216563",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-7.2.34-nts-Win32-VC15-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "7.1.33",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 7.1.33 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 24268222,
+                "sha256": "071438be5bbaee8b34894ddba7852b6040991a3c853ab8141efcb1b6655bbbef",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-7.1.33-nts-Win32-VC14-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "7.0.33",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 7.0.33 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 24425705,
+                "sha256": "bba39bde5b0bd50efadc11e2716c7528669945f9d1397d707486e401e67e89fb",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-7.0.33-nts-Win32-VC14-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "5.6.40",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 5.6.40 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 23032238,
+                "sha256": "3d7668280fa4b16f70705539ba1e4ea17eef344c81e82881cbeca26fb7f181f1",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-5.6.40-nts-Win32-VC11-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "version": "5.5.38",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nts-x64",
+              "arch": "x64",
+              "flavor": "nts",
+              "displayName": "PHP 5.5.38 (Legacy, NTS, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 21081117,
+                "sha256": "abdf2fefcd7d1daf75d689e309e8571879b15d4b61726546e4e064f96167387a",
+                "sources": [
+                  {
+                    "id": "official-archive",
+                    "url": "https://windows.php.net/downloads/releases/archives/php-5.5.38-nts-Win32-VC11-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": [
+                  "php-ini-development"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "python": {
+      "displayName": "Python",
+      "homepage": "https://www.python.org/",
+      "versions": [
+        {
+          "version": "3.15.3",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.15.3 (Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 13724873,
+                "sha256": "128d515db544b8ed8a94258562479612db6aff4655cf94248fdd7014685bc2d0",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.15.3/python-3.15.3-embeddable-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.15.3/python-3.15.3-embeddable-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/python/3.15.3/python-3.15.3-embeddable-amd64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.15.3/python-3.15.3-embeddable-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.15.3/python-3.15.3-embeddable-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.14.11",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.14.11 (Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 12663876,
+                "sha256": "516a66eb4ac3e0ae7d3ec16ae637f7857b4e7e50bfd7655a66a3c483cfbc8c47",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "ustc",
+                    "url": "https://mirrors.ustc.edu.cn/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.13.17",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.13.17 (Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 11441932,
+                "sha256": "0ba1ee4bfcbdc3a559d27e2e9ce76d04a7839947a23f46375872c755c0d463b8",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "ustc",
+                    "url": "https://mirrors.ustc.edu.cn/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.12.10",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.12.10 (Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 11128720,
+                "sha256": "156c7eea90d58cd7e91a23f28a0056616b13e9f4cf4901b7b99b837b7848c6da",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "ustc",
+                    "url": "https://mirrors.ustc.edu.cn/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.11.9",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.11.9 (Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 11243893,
+                "sha256": "33b448f95fecb7c6f802157dbd5e6b40a2ad9bfc8b95ca634a06ba4073ad1ac0",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embeddable-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "ustc",
+                    "url": "https://mirrors.ustc.edu.cn/python/3.11.9/python-3.11.9-embeddable-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.11.9/python-3.11.9-embeddable-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.11.9/python-3.11.9-embeddable-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.11.9/python-3.11.9-embeddable-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.10.11",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.10.11 (Legacy, Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 8629277,
+                "sha256": "608619f8619075629c9c69f361352a0da6ed7e62f83a0e19c63e0ea32eb7629d",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.10.11/python-3.10.11-embed-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "ustc",
+                    "url": "https://mirrors.ustc.edu.cn/python/3.10.11/python-3.10.11-embed-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.10.11/python-3.10.11-embed-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/python/3.10.11/python-3.10.11-embed-amd64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.10.11/python-3.10.11-embed-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.10.11/python-3.10.11-embed-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.10.11-embed-amd64.zip",
+                    "priority": 70,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.9.13",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.9.13 (Legacy, Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 8570740,
+                "sha256": "938a1f3b80d580320836260612084d74ce094a261e36f9ff3ac7b9463df5f5e4",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.9.13/python-3.9.13-embed-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.9.13/python-3.9.13-embed-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/python/3.9.13/python-3.9.13-embed-amd64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.9.13/python-3.9.13-embed-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.9.13/python-3.9.13-embed-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.9.13-embed-amd64.zip",
+                    "priority": 70,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.8.10",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.8.10 (Legacy, Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 8211403,
+                "sha256": "abbe314e9b41603dde0a823b76f5bbbe17b3de3e5ac4ef06b759da5466711271",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.8.10/python-3.8.10-embed-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.8.10/python-3.8.10-embed-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/python/3.8.10/python-3.8.10-embed-amd64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.8.10/python-3.8.10-embed-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.8.10/python-3.8.10-embed-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.8.10-embed-amd64.zip",
+                    "priority": 70,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.7.9",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.7.9 (Legacy, Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 7502379,
+                "sha256": "18627a097adf47829a847053febac5532376075243e233bd9ec61d6ea09dee1f",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.7.9/python-3.7.9-embed-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.7.9/python-3.7.9-embed-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/python/3.7.9/python-3.7.9-embed-amd64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.7.9/python-3.7.9-embed-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.7.9/python-3.7.9-embed-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.7.9-embed-amd64.zip",
+                    "priority": 70,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.6.8",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.6.8 (Legacy, Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 7276004,
+                "sha256": "efadf25a090c8438b3cbe27574fb36bd40c80e20a03939188a1d5051685495dd",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.6.8/python-3.6.8-embed-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.6.8/python-3.6.8-embed-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/python/3.6.8/python-3.6.8-embed-amd64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.6.8/python-3.6.8-embed-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.6.8/python-3.6.8-embed-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.6.8-embed-amd64.zip",
+                    "priority": 70,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.5.4",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "embeddable-x64",
+              "arch": "x64",
+              "flavor": "embeddable",
+              "displayName": "Python 3.5.4 (Legacy, Embeddable, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 6934338,
+                "sha256": "4b649c6ec5b2abfb9fc0f6a6d0dcbd9855d8b06ea03637fd142175822cf842f9",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.python.org/ftp/python/3.5.4/python-3.5.4-embed-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.5.4/python-3.5.4-embed-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/python/3.5.4/python-3.5.4-embed-amd64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/python/3.5.4/python-3.5.4-embed-amd64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/python/3.5.4/python-3.5.4-embed-amd64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.5.4-embed-amd64.zip",
+                    "priority": 70,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.7.18",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "nuget-x64",
+              "arch": "x64",
+              "flavor": "nuget",
+              "displayName": "Python 2.7.18 (Legacy, NuGet, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "tools/",
+                "size": 11528291,
+                "sha256": "c8df5bd4c103f37a946e94f942a5625cdd84665ee160bbcc57af93857c892e22",
+                "sources": [
+                  {
+                    "id": "nuget",
+                    "url": "https://api.nuget.org/v3-flatcontainer/python2/2.7.18/python2.2.7.18.nupkg",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "nuget-cn",
+                    "url": "https://nuget.azure.cn/v3-flatcontainer/python2/2.7.18/python2.2.7.18.nupkg",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "go": {
+      "displayName": "Go",
+      "homepage": "https://go.dev/",
+      "versions": [
+        {
+          "version": "1.27.5",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "amd64",
+              "arch": "x64",
+              "flavor": "default",
+              "displayName": "Go 1.27.5 (amd64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "go/",
+                "size": 79174232,
+                "sha256": "d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://go.dev/dl/go1.27.5.windows-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/golang/go1.27.5.windows-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/golang/go1.27.5.windows-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.26.12",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "amd64",
+              "arch": "x64",
+              "flavor": "default",
+              "displayName": "Go 1.26.12 (amd64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "go/",
+                "size": 75203661,
+                "sha256": "9c7ccefaccc9865cc5493fb02f6eddc053d45acbc6e86f30ab6c400613d7fcf4",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://go.dev/dl/go1.26.12.windows-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/golang/go1.26.12.windows-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/golang/go1.26.12.windows-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.25.14",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "amd64",
+              "arch": "x64",
+              "flavor": "default",
+              "displayName": "Go 1.25.14 (Legacy, amd64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "go/",
+                "size": 67591780,
+                "sha256": "119044a92b3987c341cd6aebb256676dd4780d292f7b4e72a3e9976677841697",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://go.dev/dl/go1.25.14.windows-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/golang/go1.25.14.windows-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/golang/go1.25.14.windows-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.25.9",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "amd64",
+              "arch": "x64",
+              "flavor": "default",
+              "displayName": "Go 1.25.9 (Legacy, amd64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "go/",
+                "size": 67474128,
+                "sha256": "a7a710e225467b34e9e09fb432b829c86c9b2da5821ee5418f7eb2e8ae1a22cc",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://go.dev/dl/go1.25.9.windows-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/golang/go1.25.9.windows-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/golang/go1.25.9.windows-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.24.13",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "amd64",
+              "arch": "x64",
+              "flavor": "default",
+              "displayName": "Go 1.24.13 (Legacy, amd64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "go/",
+                "size": 87295983,
+                "sha256": "40b16bc8f00540a2cb02dff4de72b73e966fdd8d65f95e33d8e4080b48a2459a",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://go.dev/dl/go1.24.13.windows-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/golang/go1.24.13.windows-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/golang/go1.24.13.windows-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.23.12",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "amd64",
+              "arch": "x64",
+              "flavor": "default",
+              "displayName": "Go 1.23.12 (Legacy, amd64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "go/",
+                "size": 81978626,
+                "sha256": "07c35866cdd864b81bb6f1cfbf25ac7f87ddc3a976ede1bf5112acbb12dfe6dc",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://go.dev/dl/go1.23.12.windows-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/golang/go1.23.12.windows-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/golang/go1.23.12.windows-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.22.12",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "amd64",
+              "arch": "x64",
+              "flavor": "default",
+              "displayName": "Go 1.22.12 (Legacy, amd64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "go/",
+                "size": 76279251,
+                "sha256": "2ceda04074eac51f4b0b85a9fcca38bcd49daee24bed9ea1f29958a8e22673a6",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://go.dev/dl/go1.22.12.windows-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/golang/go1.22.12.windows-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/golang/go1.22.12.windows-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.21.13",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "amd64",
+              "arch": "x64",
+              "flavor": "default",
+              "displayName": "Go 1.21.13 (Legacy, amd64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "go/",
+                "size": 73791242,
+                "sha256": "924655193634bfcdf7ec7a34589e0d73458741998a59e4155a929ce85f81af2d",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://go.dev/dl/go1.21.13.windows-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/golang/go1.21.13.windows-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/golang/go1.21.13.windows-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "1.20.14",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "amd64",
+              "arch": "x64",
+              "flavor": "default",
+              "displayName": "Go 1.20.14 (Legacy, amd64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "go/",
+                "size": 114273182,
+                "sha256": "0e0d0190406ead891d94ecf00f961bb5cfa15ddd47499d2649f12eee80aee110",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://go.dev/dl/go1.20.14.windows-amd64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/golang/go1.20.14.windows-amd64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/golang/go1.20.14.windows-amd64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "java": {
+      "displayName": "Java",
+      "homepage": "https://adoptium.net/",
+      "versions": [
+        {
+          "version": "27.0.1.1+4",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 27.0.1.1+4 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk-27.0.1.1+4/",
+                "size": 142778498,
+                "sha256": "e3e9ac4d0f9213ae8b79021063bcfe3111aabf42b94b9a28e836fe75e719fd87",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-jdk_x64_windows_hotspot_27.0.1.1_4.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-jdk_x64_windows_hotspot_27.0.1.1_4.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "26.0.2.1+1",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 26.0.2.1+1 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk-26.0.2.1+1/",
+                "size": 144393579,
+                "sha256": "cf914bf4cc6bf9cedcabec216165bafd10331c5b4d4f2e424b55f6a2e68a1cf5",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin26-binaries/releases/download/jdk-26.0.2.1%2B1/OpenJDK26U-jdk_x64_windows_hotspot_26.0.2.1_1.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin26-binaries/releases/download/jdk-26.0.2.1%2B1/OpenJDK26U-jdk_x64_windows_hotspot_26.0.2.1_1.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "25.0.5.1+2",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 25.0.5.1+2 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk-25.0.5.1+2/",
+                "size": 141295462,
+                "sha256": "849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/25/jdk/x64/windows/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "ustc",
+                    "url": "https://mirrors.ustc.edu.cn/adoptium/releases/temurin25-binaries/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "21.0.13.1+2",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 21.0.13.1+2 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk-21.0.13.1+2/",
+                "size": 205447663,
+                "sha256": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/x64/windows/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "17.0.21.1+2",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 17.0.21.1+2 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk-17.0.21.1+2/",
+                "size": 191150540,
+                "sha256": "eafba0944f777abdc74d5aad16049c9b5a1275b6ce99e2939ba9f7f3e6f08c87",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/17/jdk/x64/windows/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "11.0.33.1+1",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 11.0.33.1+1 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk-11.0.33.1+1/",
+                "size": 199546220,
+                "sha256": "e4018284a707cbf7b76ac0daaaa8cfad256fb3282a4b0c1d8b2da2e8f3d14fcb",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin11-binaries/releases/download/jdk-11.0.33.1%2B1/OpenJDK11U-jdk_x64_windows_hotspot_11.0.33.1_1.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/11/jdk/x64/windows/OpenJDK11U-jdk_x64_windows_hotspot_11.0.33.1_1.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "ustc",
+                    "url": "https://mirrors.ustc.edu.cn/adoptium/releases/temurin11-binaries/jdk-11.0.33.1%2B1/OpenJDK11U-jdk_x64_windows_hotspot_11.0.33.1_1.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8u514-b01",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 8u514-b01 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk8u514-b01/",
+                "size": 106534452,
+                "sha256": "c26f8d03fdebd096851fd1affedf1bffea065073931caa898ea4af64d06e8a47",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jdk_x64_windows_hotspot_8u514b01.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/8/jdk/x64/windows/OpenJDK8U-jdk_x64_windows_hotspot_8u514b01.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "ustc",
+                    "url": "https://mirrors.ustc.edu.cn/adoptium/releases/temurin8-binaries/jdk8u514-b01/OpenJDK8U-jdk_x64_windows_hotspot_8u514b01.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8u512-b09",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 8u512-b09 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk8u512-b09/",
+                "size": 106490535,
+                "sha256": "20f248ddd600f900cd9b235d50d54cdb27e7b750f140d381176a7612c53663cd",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u512-b09/OpenJDK8U-jdk_x64_windows_hotspot_8u512b09.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8u504-b01",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 8u504-b01 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk8u504-b01/",
+                "size": 106457258,
+                "sha256": "ea43d46ede95b51e44a12c66711706cddc762e0a766c54bccea18954e902b2aa",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u504-b01/OpenJDK8U-jdk_x64_windows_hotspot_8u504b01.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8u502-b07",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 8u502-b07 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk8u502-b07/",
+                "size": 106454869,
+                "sha256": "3f193fe5e36409c564eb3b7668cb33cab96aa5879d9b284f25f8653e993b1c49",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u502-b07/OpenJDK8U-jdk_x64_windows_hotspot_8u502b07.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u502-b07/OpenJDK8U-jdk_x64_windows_hotspot_8u502b07.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8u492-b09",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 8u492-b09 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk8u492-b09/",
+                "size": 106462632,
+                "sha256": "1e33881ea6bfc1c532e3eaad1c1de7777169c0c1333e2b880621e0e0a16073b2",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u492-b09/OpenJDK8U-jdk_x64_windows_hotspot_8u492b09.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u492-b09/OpenJDK8U-jdk_x64_windows_hotspot_8u492b09.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8u482-b08",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "temurin-x64",
+              "arch": "x64",
+              "flavor": "jdk",
+              "displayName": "Temurin JDK 8u482-b08 (x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "jdk8u482-b08/",
+                "size": 106448448,
+                "sha256": "51637ae41af1bce379a9d059109820864949c8d57ca302e0d502fcf329d33a72",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u482-b08/OpenJDK8U-jdk_x64_windows_hotspot_8u482b08.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u482-b08/OpenJDK8U-jdk_x64_windows_hotspot_8u482b08.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "mariadb": {
+      "displayName": "MariaDB",
+      "homepage": "https://mariadb.org/",
+      "versions": [
+        {
+          "version": "12.3.4",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MariaDB 12.3.4 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mariadb-12.3.4-winx64/",
+                "size": 106623921,
+                "sha256": "178020ae8ff7d0caf77b5a3ad7e33e574e13001352d31b02503f97224e4b1f77",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.mariadb.org/mariadb-12.3.4/winx64-packages/mariadb-12.3.4-winx64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mariadb/mariadb-12.3.4/winx64-packages/mariadb-12.3.4-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "11.8.10",
+          "channel": "lts",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MariaDB 11.8.10 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mariadb-11.8.10-winx64/",
+                "size": 99027722,
+                "sha256": "05d04b46763ea3dc9111bfc82dc061e0a158c682a73d31ba34b13f2653c88d17",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.mariadb.org/mariadb-11.8.10/winx64-packages/mariadb-11.8.10-winx64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mariadb/mariadb-11.8.10/winx64-packages/mariadb-11.8.10-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "11.4.14",
+          "channel": "lts",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MariaDB 11.4.14 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mariadb-11.4.14-winx64/",
+                "size": 97165882,
+                "sha256": "9d9b410eb7b65f6616f29d933d76ee90cf7af4ba179a2d437e0f09f5bf6650df",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.mariadb.org/mariadb-11.4.14/winx64-packages/mariadb-11.4.14-winx64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mariadb/mariadb-11.4.14/winx64-packages/mariadb-11.4.14-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "10.11.20",
+          "channel": "lts",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MariaDB 10.11.20 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mariadb-10.11.20-winx64/",
+                "size": 94138206,
+                "sha256": "aad30008fd9ce30c12366edc6414920d8596e69d7db94de50c63642a6e2982c3",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.mariadb.org/mariadb-10.11.20/winx64-packages/mariadb-10.11.20-winx64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mariadb/mariadb-10.11.20/winx64-packages/mariadb-10.11.20-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "10.6.28",
+          "channel": "lts",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MariaDB 10.6.28 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mariadb-10.6.28-winx64/",
+                "size": 87852101,
+                "sha256": "a4e5cd01587d1662728f0cf0d8bb3d1aaedc6861b272cec18f504ab4ba8b2f72",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.mariadb.org/mariadb-10.6.28/winx64-packages/mariadb-10.6.28-winx64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mariadb/mariadb-10.6.28/winx64-packages/mariadb-10.6.28-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "postgresql": {
+      "displayName": "PostgreSQL",
+      "homepage": "https://www.postgresql.org/",
+      "versions": [
+        {
+          "version": "17.10",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "PostgreSQL 17.10 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "pgsql/",
+                "size": 333925750,
+                "sha256": "f9aafca58e7026a1ef2caeee711acf761671e57904d430adc85f468374f5a821",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://get.enterprisedb.com/postgresql/postgresql-17.10-1-windows-x64-binaries.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "17.9",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "PostgreSQL 17.9 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "pgsql/",
+                "size": 334313473,
+                "sha256": "e4b31879202d87894375eee6cfc88adf5afbb030687a3674361d78e427357f24",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://get.enterprisedb.com/postgresql/postgresql-17.9-1-windows-x64-binaries.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "17.8",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "PostgreSQL 17.8 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "pgsql/",
+                "size": 334282538,
+                "sha256": "46e7e920318fec3b37bb8490f249c5639bf18f4963b2938010588b81cc5ef03a",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://get.enterprisedb.com/postgresql/postgresql-17.8-1-windows-x64-binaries.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "16.11",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "PostgreSQL 16.11 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "pgsql/",
+                "size": 324093756,
+                "sha256": "3761aee1252a2083679020b5dc79c75df2d567eea708a2cbb9f6ff5402e27101",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://get.enterprisedb.com/postgresql/postgresql-16.11-1-windows-x64-binaries.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "15.15",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "PostgreSQL 15.15 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "pgsql/",
+                "size": 322018785,
+                "sha256": "41cdc0dc80c7e803525ec9b0dccd2dd7319231d7ff73137cf09662a6e50e977f",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://get.enterprisedb.com/postgresql/postgresql-15.15-1-windows-x64-binaries.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "nodejs": {
+      "displayName": "Node.js",
+      "homepage": "https://nodejs.org/",
+      "versions": [
+        {
+          "version": "26.15.0",
+          "channel": "lts",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Node.js 26.15.0 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "node-v26.15.0-win-x64/",
+                "size": 41178511,
+                "sha256": "879421a4c4fc4c77a55c8e12ac1e1dadb3c4d4a52292d89d86a853468ba97f53",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/v26.15.0/node-v26.15.0-win-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tencent",
+                    "url": "https://mirrors.cloud.tencent.com/nodejs-release/v26.15.0/node-v26.15.0-win-x64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/nodejs-release/v26.15.0/node-v26.15.0-win-x64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/node/v26.15.0/node-v26.15.0-win-x64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nodejs/v26.15.0/node-v26.15.0-win-x64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "24.24.0",
+          "channel": "lts",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Node.js 24.24.0 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "node-v24.24.0-win-x64/",
+                "size": 37858374,
+                "sha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/v24.24.0/node-v24.24.0-win-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tencent",
+                    "url": "https://mirrors.cloud.tencent.com/nodejs-release/v24.24.0/node-v24.24.0-win-x64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/nodejs-release/v24.24.0/node-v24.24.0-win-x64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/node/v24.24.0/node-v24.24.0-win-x64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "22.24.0",
+          "channel": "lts",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Node.js 22.24.0 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "node-v22.24.0-win-x64/",
+                "size": 35732120,
+                "sha256": "4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/v22.24.0/node-v22.24.0-win-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tencent",
+                    "url": "https://mirrors.cloud.tencent.com/nodejs-release/v22.24.0/node-v22.24.0-win-x64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/nodejs-release/v22.24.0/node-v22.24.0-win-x64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/node/v22.24.0/node-v22.24.0-win-x64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "20.20.2",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Node.js 20.20.2 (Legacy, Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "node-v20.20.2-win-x64/",
+                "size": 30283903,
+                "sha256": "dc3700fdd57a63eedb8fd7e3c7baaa32e6a740a1b904167ff4204bc68ed8bf77",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nodejs.org/dist/v20.20.2/node-v20.20.2-win-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/v20.20.2/node-v20.20.2-win-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tencent",
+                    "url": "https://mirrors.cloud.tencent.com/nodejs-release/v20.20.2/node-v20.20.2-win-x64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/nodejs-release/v20.20.2/node-v20.20.2-win-x64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/node/v20.20.2/node-v20.20.2-win-x64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nodejs/v20.20.2/node-v20.20.2-win-x64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "18.20.8",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Node.js 18.20.8 (Legacy, Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "node-v18.20.8-win-x64/",
+                "size": 28782590,
+                "sha256": "1a1e40260a6facba83636e4cd0ba01eb5bd1386896824b36645afba44857384a",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nodejs.org/dist/v18.20.8/node-v18.20.8-win-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/v18.20.8/node-v18.20.8-win-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tencent",
+                    "url": "https://mirrors.cloud.tencent.com/nodejs-release/v18.20.8/node-v18.20.8-win-x64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/nodejs-release/v18.20.8/node-v18.20.8-win-x64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/node/v18.20.8/node-v18.20.8-win-x64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nodejs/v18.20.8/node-v18.20.8-win-x64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "16.20.2",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Node.js 16.20.2 (Legacy, Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "node-v16.20.2-win-x64/",
+                "size": 26923830,
+                "sha256": "f8bb35f6c08dc7bf14ac753509c06ed1a7ebf5b390cd3fbdc8f8c1aedd020ec3",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nodejs.org/dist/v16.20.2/node-v16.20.2-win-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/v16.20.2/node-v16.20.2-win-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tencent",
+                    "url": "https://mirrors.cloud.tencent.com/nodejs-release/v16.20.2/node-v16.20.2-win-x64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/nodejs-release/v16.20.2/node-v16.20.2-win-x64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/node/v16.20.2/node-v16.20.2-win-x64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nodejs/v16.20.2/node-v16.20.2-win-x64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "14.21.3",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Node.js 14.21.3 (Legacy, Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "node-v14.21.3-win-x64/",
+                "size": 29088388,
+                "sha256": "47cfb919bb86ab681369636a9cb925e2bd61991aad1638b2e38e61ec956796a6",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://nodejs.org/dist/v14.21.3/node-v14.21.3-win-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/v14.21.3/node-v14.21.3-win-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tencent",
+                    "url": "https://mirrors.cloud.tencent.com/nodejs-release/v14.21.3/node-v14.21.3-win-x64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/nodejs-release/v14.21.3/node-v14.21.3-win-x64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/node/v14.21.3/node-v14.21.3-win-x64.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/nodejs/v14.21.3/node-v14.21.3-win-x64.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "mysql": {
+      "displayName": "MySQL",
+      "homepage": "https://www.mysql.com/",
+      "versions": [
+        {
+          "version": "8.4.13.1",
+          "channel": "lts",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MySQL 8.4.13.1 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mysql-8.4.13.1-winx64/",
+                "size": 281355352,
+                "sha256": "b96b13299bd0e74deaf543ae77d7aea5dac57bfae24ae30902d8899912a43382",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13.1-winx64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.0.28",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MySQL 8.0.28 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mysql-8.0.28-winx64/",
+                "size": 222021254,
+                "sha256": "cb207afb33e2bbfe9535ba78fa9a1a3cccd11156f73864a5db0be8dcc2dbb1bc",
+                "sources": [
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mysql/MySQL-8.0/mysql-8.0.28-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huawei",
+                    "url": "https://mirrors.huaweicloud.com/mysql/Downloads/MySQL-8.0/mysql-8.0.28-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "sohu",
+                    "url": "https://mirrors.sohu.com/mysql/MySQL-8.0/mysql-8.0.28-winx64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.0.27",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MySQL 8.0.27 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mysql-8.0.27-winx64/",
+                "size": 219560294,
+                "sha256": "187106d8fcb56f62d87e5564ee8e5fa9458fcc9357a4e06727ecd7ebc5d84f67",
+                "sources": [
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mysql/MySQL-8.0/mysql-8.0.27-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huawei",
+                    "url": "https://mirrors.huaweicloud.com/mysql/Downloads/MySQL-8.0/mysql-8.0.27-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "sohu",
+                    "url": "https://mirrors.sohu.com/mysql/MySQL-8.0/mysql-8.0.27-winx64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "5.7.38",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MySQL 5.7.38 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mysql-5.7.38-winx64/",
+                "size": 387924793,
+                "sha256": "395861effd38b8bf42c4601d24fb394ce62b1add991099ed519d745092ae8198",
+                "sources": [
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mysql/MySQL-5.7/mysql-5.7.38-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huawei",
+                    "url": "https://mirrors.huaweicloud.com/mysql/Downloads/MySQL-5.7/mysql-5.7.38-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "sohu",
+                    "url": "https://mirrors.sohu.com/mysql/MySQL-5.7/mysql-5.7.38-winx64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "5.7.37",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MySQL 5.7.37 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mysql-5.7.37-winx64/",
+                "size": 387873841,
+                "sha256": "a61796527f8745602028ab357ea9de573e569a842b858132ae7aaa3552364bcd",
+                "sources": [
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mysql/MySQL-5.7/mysql-5.7.37-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huawei",
+                    "url": "https://mirrors.huaweicloud.com/mysql/Downloads/MySQL-5.7/mysql-5.7.37-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "sohu",
+                    "url": "https://mirrors.sohu.com/mysql/MySQL-5.7/mysql-5.7.37-winx64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "5.7.36",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MySQL 5.7.36 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mysql-5.7.36-winx64/",
+                "size": 387739034,
+                "sha256": "93a216b3b0b91109ff8f41c4687e982e18328794c37734748099a51919ac3e29",
+                "sources": [
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mysql/MySQL-5.7/mysql-5.7.36-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huawei",
+                    "url": "https://mirrors.huaweicloud.com/mysql/Downloads/MySQL-5.7/mysql-5.7.36-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "sohu",
+                    "url": "https://mirrors.sohu.com/mysql/MySQL-5.7/mysql-5.7.36-winx64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "5.6.51",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MySQL 5.6.51 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mysql-5.6.51-winx64/",
+                "size": 452005649,
+                "sha256": "d14a63e1dda1a257b57f9aac35b854dea98f1e5872539fc6aca287e466d1cb12",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://cdn.mysql.com/Downloads/MySQL-5.6/mysql-5.6.51-winx64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mysql/MySQL-5.6/mysql-5.6.51-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "5.6.50",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MySQL 5.6.50 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mysql-5.6.50-winx64/",
+                "size": 451819375,
+                "sha256": "4a9f2734002afd49f0bd6aa85d0d6c8a05432a9f3476a4287f7990ae74693f07",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://cdn.mysql.com/Downloads/MySQL-5.6/mysql-5.6.50-winx64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mysql/MySQL-5.6/mysql-5.6.50-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "5.5.62",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MySQL 5.5.62 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mysql-5.5.62-winx64/",
+                "size": 207688617,
+                "sha256": "3e8a7e2895e7643e11d83b9033ed13a2c9354c1815c3358da3dae21d7ad60547",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://cdn.mysql.com/Downloads/MySQL-5.5/mysql-5.5.62-winx64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mysql/MySQL-5.5/mysql-5.5.62-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "5.5.61",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "MySQL 5.5.61 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "mysql-5.5.61-winx64/",
+                "size": 207626146,
+                "sha256": "8f1da4c174411a87a6b6104886c029a2db230e99b1146df0c616389576cf196b",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://cdn.mysql.com/Downloads/MySQL-5.5/mysql-5.5.61-winx64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/mysql/MySQL-5.5/mysql-5.5.61-winx64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "llvm-mingw": {
+      "displayName": "LLVM MinGW",
+      "homepage": "https://github.com/mstorsjo/llvm-mingw",
+      "versions": [
+        {
+          "version": "20261202",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "LLVM MinGW 20261202 (UCRT, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "llvm-mingw-20261202-ucrt-x86_64/",
+                "size": 190692164,
+                "sha256": "89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-x86_64.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-x86_64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "20261117",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "LLVM MinGW 20261117 (UCRT, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "llvm-mingw-20261117-ucrt-x86_64/",
+                "size": 191082415,
+                "sha256": "4d002e330a0f703625aa5ccbc37e96f8f824413e163bfc7336774aabd2c3a412",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-x86_64.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-x86_64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "20261104",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "LLVM MinGW 20261104 (UCRT, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "llvm-mingw-20261104-ucrt-x86_64/",
+                "size": 191037046,
+                "sha256": "552191b5754c49a5a20723276a6fc56541ea1922c4c50b7b669022333fc1b40f",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/mstorsjo/llvm-mingw/releases/download/20261104/llvm-mingw-20261104-ucrt-x86_64.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261104/llvm-mingw-20261104-ucrt-x86_64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "20261020",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "LLVM MinGW 20261020 (UCRT, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "llvm-mingw-20261020-ucrt-x86_64/",
+                "size": 190612575,
+                "sha256": "fd5462b7f5d93b2ff981fcd3f9c7e427e47f3203c64ea91c27bcc444eebd74cd",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-x86_64.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-x86_64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "20261006",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "LLVM MinGW 20261006 (UCRT, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "llvm-mingw-20261006-ucrt-x86_64/",
+                "size": 190836485,
+                "sha256": "317492c456aa27ee607a5919f1d2d38dcdc1112516a24d0bf4b00d078f52d17a",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/mstorsjo/llvm-mingw/releases/download/20261006/llvm-mingw-20261006-ucrt-x86_64.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261006/llvm-mingw-20261006-ucrt-x86_64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "20260602",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "LLVM MinGW 20260602 (UCRT, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "llvm-mingw-20260602-ucrt-x86_64/",
+                "size": 187036484,
+                "sha256": "3de3eda9377bbaf35f8c9001f190380f63b8ee981fa55d3ae9d7cce7c6ad7c70",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/mstorsjo/llvm-mingw/releases/download/20260602/llvm-mingw-20260602-ucrt-x86_64.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20260602/llvm-mingw-20260602-ucrt-x86_64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirror.tuna.tsinghua.edu.cn/qt/development_releases/prebuilt/mingw_64/llvm-mingw-20260602-ucrt-x86_64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "tomcat": {
+      "displayName": "Apache Tomcat",
+      "homepage": "https://tomcat.apache.org/",
+      "versions": [
+        {
+          "version": "11.0.30",
+          "channel": "11.0",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 11.0.30 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-11.0.30/",
+                "size": 16851681,
+                "sha256": "bd692f832c6c16fa13973c26732aaa1d40f13b4c83ed3ca18dd599f231a9a69a",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-11/v11.0.30/bin/apache-tomcat-11.0.30-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/apache/tomcat/tomcat-11/v11.0.30/bin/apache-tomcat-11.0.30-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/apache/tomcat/tomcat-11/v11.0.30/bin/apache-tomcat-11.0.30-windows-x64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-11/v11.0.30/bin/apache-tomcat-11.0.30-windows-x64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "10.1.63",
+          "channel": "10.1",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 10.1.63 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-10.1.63/",
+                "size": 16795516,
+                "sha256": "a62518d74abef9cc8e029a735e3e50b66dc10045f0d7da7a8257697adcd4cf73",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-10/v10.1.63/bin/apache-tomcat-10.1.63-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/apache/tomcat/tomcat-10/v10.1.63/bin/apache-tomcat-10.1.63-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/apache/tomcat/tomcat-10/v10.1.63/bin/apache-tomcat-10.1.63-windows-x64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-10/v10.1.63/bin/apache-tomcat-10.1.63-windows-x64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "10.0.27",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 10.0.27 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-10.0.27/",
+                "size": 13243661,
+                "sha256": "e27c52ab8c14d0526d5eb944dc769bd42a0f4646f54fb4a2368a0ee9ee99c12d",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-10/v10.0.27/bin/apache-tomcat-10.0.27-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-10/v10.0.27/bin/apache-tomcat-10.0.27-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "10.0.0",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 10.0.0 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-10.0.0/",
+                "size": 12556184,
+                "sha256": "bd183f5f9cae05f41d54a85a4849f8fce44a3cfe61238881f1c724f281319e32",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-10/v10.0.0/bin/apache-tomcat-10.0.0-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-10/v10.0.0/bin/apache-tomcat-10.0.0-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "9.0.125",
+          "channel": "9.0",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 9.0.125 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-9.0.125/",
+                "size": 15714927,
+                "sha256": "5fdc796eb328bc5310cb684aca6077f85a6aece75780cd38ed5aa1f71a44bd0e",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.125/bin/apache-tomcat-9.0.125-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/apache/tomcat/tomcat-9/v9.0.125/bin/apache-tomcat-9.0.125-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/apache/tomcat/tomcat-9/v9.0.125/bin/apache-tomcat-9.0.125-windows-x64.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-9/v9.0.125/bin/apache-tomcat-9.0.125-windows-x64.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "9.0.30",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 9.0.30 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-9.0.30/",
+                "size": 12346787,
+                "sha256": "fca3f924b8859af24c1ad1b14ebad9babf535c7a1631456ccfdfcf7a3e2eb41a",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.30/bin/apache-tomcat-9.0.30-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-9/v9.0.30/bin/apache-tomcat-9.0.30-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.5.100",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 8.5.100 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-8.5.100/",
+                "size": 12493974,
+                "sha256": "1618a065a6630ebf1d812f21125371ab055b9403a70a22d580b733a1eb7fb0af",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-8/v8.5.100/bin/apache-tomcat-8.5.100-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-8/v8.5.100/bin/apache-tomcat-8.5.100-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.5.50",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 8.5.50 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-8.5.50/",
+                "size": 11602560,
+                "sha256": "dad07ffaf35e06dd1d75df043ab418973a17e103d2fbbd36a411c95f92d76786",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-8/v8.5.50/bin/apache-tomcat-8.5.50-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-8/v8.5.50/bin/apache-tomcat-8.5.50-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.0.53",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 8.0.53 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-8.0.53/",
+                "size": 11060845,
+                "sha256": "afa9653aa2efd1b671d4c4f7affdc789a53e473281fd85bd472d054b230b5957",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-8/v8.0.53/bin/apache-tomcat-8.0.53-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-8/v8.0.53/bin/apache-tomcat-8.0.53-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "8.0.52",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 8.0.52 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-8.0.52/",
+                "size": 11080415,
+                "sha256": "c5e5bc7cc5d1d25bc06b9fbaab0f2c1d864806a9b209247841ff99ce42ffe0ef",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-8/v8.0.52/bin/apache-tomcat-8.0.52-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-8/v8.0.52/bin/apache-tomcat-8.0.52-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "7.0.109",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 7.0.109 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-7.0.109/",
+                "size": 10920106,
+                "sha256": "2c0f2d6d76bd4fedf4e11400fdae8bbd05c0b5c8c2a5b45f3baf82f45d4eff27",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-7/v7.0.109/bin/apache-tomcat-7.0.109-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-7/v7.0.109/bin/apache-tomcat-7.0.109-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "7.0.99",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 7.0.99 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-7.0.99/",
+                "size": 10901328,
+                "sha256": "088e733427132755a1fad94e393dfe9562b76811b05a30968144c978cbb8aa00",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-7/v7.0.99/bin/apache-tomcat-7.0.99-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-7/v7.0.99/bin/apache-tomcat-7.0.99-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "7.0.79",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 7.0.79 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-7.0.79/",
+                "size": 10612535,
+                "sha256": "9b84bfa916788613d34e7ea39a136c611a4e9a358e7d673c63c849ac8b7fc702",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-7/v7.0.79/bin/apache-tomcat-7.0.79-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "6.0.53",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 6.0.53 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-6.0.53/",
+                "size": 8562366,
+                "sha256": "e9a0ab5f9cfd0aecf887105dbec68f3e9be5143eb1c3a157c8476eb4e59e3609",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-6/v6.0.53/bin/apache-tomcat-6.0.53-windows-x64.zip",
+                    "priority": 10,
+                    "region": "global"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/tomcat/tomcat-6/v6.0.53/bin/apache-tomcat-6.0.53-windows-x64.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "5.5.36",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Apache Tomcat 5.5.36 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-tomcat-5.5.36/",
+                "size": 10540286,
+                "sha256": "01e1e7c09ded34a68e95b0a4eea60ef3d85c1b40c340ef14d6bc007bf93cdcea",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://archive.apache.org/dist/tomcat/tomcat-5/v5.5.36/bin/apache-tomcat-5.5.36.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sqlite": {
+      "displayName": "SQLite",
+      "homepage": "https://www.sqlite.org/",
+      "versions": [
+        {
+          "version": "3.55.0",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "SQLite 3.55.0 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 4676892,
+                "sha256": "dc37d68b0009281e489531dbd76b078161e5d002a08056ec4f79e6e31542ebfe",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.sqlite.org/2026/sqlite-tools-win-x64-3550000.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.54.1",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "SQLite 3.54.1 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 6984432,
+                "sha256": "fb20997ade5583a5fbf1e36db7bc3c82c9416b3f314f16961e1572aa4e49487d",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.sqlite.org/2026/sqlite-tools-win-x64-3540100.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.53.4",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "SQLite 3.53.4 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 6557792,
+                "sha256": "f46ee2475de4cbe287e6e5f7d43c838796b14e7379cd216bdbb28d391429f9fc",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.sqlite.org/2026/sqlite-tools-win-x64-3530400.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.52.0",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "SQLite 3.52.0 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 6489326,
+                "sha256": "145064e57fa51c4da495d5e2560ccfeba9c4065c3519445804b2de0bc09854f3",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.sqlite.org/2026/sqlite-tools-win-x64-3520000.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.51.3",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "SQLite 3.51.3 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 6441915,
+                "sha256": "2f48e443a7a9c523532cabee55ee81565b52b4aceb926dc86ba86f45cd744910",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.sqlite.org/2026/sqlite-tools-win-x64-3510300.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.50.4",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "SQLite 3.50.4 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 6430656,
+                "sha256": "8ce18347ea86a1ce65f33b533d2f144d8d1237140529fbf818574ca11fa13ad5",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.sqlite.org/2025/sqlite-tools-win-x64-3500400.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.44.2",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "SQLite 3.44.2 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 4942061,
+                "sha256": "5844b24d61bb2103d7c1c6a589c341ffd1cfc165acf98292619a9d11192c03ff",
+                "sources": [
+                  {
+                    "id": "official",
+                    "url": "https://www.sqlite.org/2023/sqlite-tools-win-x64-3440200.zip",
+                    "priority": 10,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "caddy": {
+      "displayName": "Caddy",
+      "homepage": "https://caddyserver.com/",
+      "versions": [
+        {
+          "version": "2.11.9",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Caddy 2.11.9 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 18384117,
+                "sha256": "ad93112d335ee687100c4c9f11bced16ca590377976b7fe7883882b9e797e472",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_windows_amd64.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_windows_amd64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.11.8",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Caddy 2.11.8 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 18387917,
+                "sha256": "eaf062366aeba9d782af7f70edb4b49097652be1af31e8141f9f2761aa25cb1f",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/caddyserver/caddy/releases/download/v2.11.8/caddy_2.11.8_windows_amd64.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/caddyserver/caddy/releases/download/v2.11.8/caddy_2.11.8_windows_amd64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.11.7",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Caddy 2.11.7 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 18479498,
+                "sha256": "0a1edc0b799512051c57071ce0e798d3f2cf67dc98171366f1d2b326072e3b06",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/caddyserver/caddy/releases/download/v2.11.7/caddy_2.11.7_windows_amd64.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/caddyserver/caddy/releases/download/v2.11.7/caddy_2.11.7_windows_amd64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.11.4",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "windows",
+              "displayName": "Caddy 2.11.4 (Windows, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "",
+                "size": 17559418,
+                "sha256": "1708333f79e274c7697285afe6d592ab39314e0b131e9ec6bea08ad27df62ebf",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/caddyserver/caddy/releases/download/v2.11.4/caddy_2.11.4_windows_amd64.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/caddyserver/caddy/releases/download/v2.11.4/caddy_2.11.4_windows_amd64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

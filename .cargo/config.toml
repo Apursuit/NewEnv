@@ -1,0 +1,4 @@
+# Keep local builds from saturating every CPU core.
+# Override for a one-off fast build: `cargo build -j 8`.
+[build]
+jobs = 2
