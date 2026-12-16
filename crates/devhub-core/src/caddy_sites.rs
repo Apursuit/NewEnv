@@ -17,9 +17,24 @@ use std::{
     fs,
     net::TcpListener,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
     sync::Mutex,
 };
+
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+/// Run a short-lived Caddy command without flashing a console window.
+/// Every `caddy validate/reload/stop` invocation goes through here.
+fn caddy_output(exe: &Path, args: &[&str]) -> std::io::Result<std::process::Output> {
+    let mut command = Command::new(exe);
+    command.args(args).stdin(Stdio::null());
+    #[cfg(windows)]
+    command.creation_flags(CREATE_NO_WINDOW);
+    command.output()
+}
 
 pub const CADDY_SITES_SCHEMA_VERSION: u32 = 1;
 const CADDYFILE_NAME: &str = "Caddyfile";
@@ -103,9 +118,11 @@ fn read_pidfile(install_root: &Path) -> Option<u32> {
 }
 
 fn pid_alive(pid: u32) -> bool {
-    let output = Command::new("tasklist")
-        .args(["/FI", &format!("PID eq {pid}"), "/NH"])
-        .output();
+    let mut command = Command::new("tasklist");
+    command.args(["/FI", &format!("PID eq {pid}"), "/NH"]).stdin(Stdio::null());
+    #[cfg(windows)]
+    command.creation_flags(CREATE_NO_WINDOW);
+    let output = command.output();
     match output {
         Ok(out) if out.status.success() => {
             let text = String::from_utf8_lossy(&out.stdout);
@@ -125,9 +142,14 @@ pub fn cli_status(install_root: &Path) -> CaddyStatus {
     }
 }
 
-/// Start Caddy for CLI use. Uses `caddy run --pidfile` in the background via
-/// `spawn_managed`, so the process is still Job-Object-managed while DevHub
-/// runs; the pidfile lets later CLI invocations find and stop it.
+/// Start Caddy for CLI use.
+///
+/// Uses the official `caddy start --pidfile` background command. A previous
+/// version used `spawn_managed` here, but the returned `ManagedProcess` was
+/// dropped when this function returned; its JobHandle has
+/// KILL_ON_JOB_CLOSE, so closing the handle killed the child immediately.
+/// `caddy start` keeps the instance alive across CLI invocations, and the
+/// pidfile plus the admin API provide status/stop without a local handle.
 pub fn cli_start(install_root: &Path, state: &State) -> Result<()> {
     let version = active_caddy_version(state)
         .ok_or_else(|| crate::error::DevHubError::NotFound("Caddy 未启用".into()))?;
@@ -151,16 +173,20 @@ pub fn cli_start(install_root: &Path, state: &State) -> Result<()> {
     }
 
     let pidfile = caddy_pidfile_path(install_root);
-    let args = vec![
-        "run".to_string(),
-        "--config".to_string(),
-        config.to_string_lossy().to_string(),
-        "--pidfile".to_string(),
-        pidfile.to_string_lossy().to_string(),
-    ];
-    let log = caddy_log_path(install_root);
-    let _process = spawn_managed(&exe, &args, &root, &log, &[])
-        .map_err(|err| crate::error::DevHubError::Unsupported(err))?;
+    let config_arg = config.to_string_lossy().to_string();
+    let pidfile_arg = pidfile.to_string_lossy().to_string();
+    let output = caddy_output(
+        &exe,
+        &["start", "--config", &config_arg, "--pidfile", &pidfile_arg],
+    )
+    .map_err(|err| crate::error::DevHubError::Unsupported(format!("Caddy start 失败：{err}")))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(crate::error::DevHubError::Unsupported(format!(
+            "Caddy start 失败：{}",
+            stderr.trim()
+        )));
+    }
     Ok(())
 }
 
@@ -171,10 +197,14 @@ pub fn cli_stop(install_root: &Path, state: &State) -> Result<()> {
         .ok_or_else(|| crate::error::DevHubError::NotFound("Caddy 未启用".into()))?;
     let root = installed_caddy_root(state, &version)
         .ok_or_else(|| crate::error::DevHubError::NotFound(format!("Caddy {version} 未安装")))?;
+    if cli_status(install_root).state != ProcessState::Running {
+        // Nothing to stop. Treat as idempotent: the user asked for "stopped"
+        // and that is already true.
+        let _ = fs::remove_file(caddy_pidfile_path(install_root));
+        return Ok(());
+    }
     let exe = root.join("caddy.exe");
-    let output = Command::new(&exe)
-        .arg("stop")
-        .output()
+    let output = caddy_output(&exe, &["stop"])
         .map_err(|err| crate::error::DevHubError::Unsupported(format!("Caddy stop 失败：{err}")))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -194,13 +224,15 @@ pub fn cli_reload(install_root: &Path, state: &State) -> Result<()> {
     let root = installed_caddy_root(state, &version)
         .ok_or_else(|| crate::error::DevHubError::NotFound(format!("Caddy {version} 未安装")))?;
     let exe = root.join("caddy.exe");
+    if cli_status(install_root).state != ProcessState::Running {
+        return Err(crate::error::DevHubError::Unsupported(
+            "Caddy 未运行，无法重载；请先点击启动".into(),
+        ));
+    }
     let config = caddyfile_path(install_root);
     validate_caddyfile(&root, &config).map_err(crate::error::DevHubError::Unsupported)?;
-    let output = Command::new(&exe)
-        .arg("reload")
-        .arg("--config")
-        .arg(&config)
-        .output()
+    let config_arg = config.to_string_lossy().to_string();
+    let output = caddy_output(&exe, &["reload", "--config", &config_arg])
         .map_err(|err| crate::error::DevHubError::Unsupported(format!("Caddy reload 失败：{err}")))?;
     if output.status.success() {
         Ok(())
@@ -453,12 +485,11 @@ pub fn validate_caddyfile(root: &Path, path: &Path) -> SiteResult<()> {
     if !exe.is_file() {
         return Err(format!("未找到 Caddy 可执行文件：{}", exe.display()));
     }
-    let output = Command::new(&exe)
-        .arg("validate")
-        .arg("--config")
-        .arg(path)
-        .output()
-        .map_err(|err| format!("无法执行 Caddy 校验：{err}"))?;
+    let output = caddy_output(
+        &exe,
+        &["validate", "--config", &path.to_string_lossy()],
+    )
+    .map_err(|err| format!("无法执行 Caddy 校验：{err}"))?;
     if output.status.success() {
         Ok(())
     } else {
@@ -593,11 +624,8 @@ impl CaddyRuntime {
         validate_caddyfile(&root, &config)
             .map_err(crate::error::DevHubError::Unsupported)?;
 
-        let output = Command::new(&exe)
-            .arg("reload")
-            .arg("--config")
-            .arg(&config)
-            .output()
+        let config_arg = config.to_string_lossy().to_string();
+        let output = caddy_output(&exe, &["reload", "--config", &config_arg])
             .map_err(|err| crate::error::DevHubError::Unsupported(format!("Caddy reload 失败：{err}")))?;
         if output.status.success() {
             Ok(())
