@@ -1096,6 +1096,40 @@ impl AppView {
         }
     }
 
+    pub fn caddy_start(&mut self, cx: &mut Context<Self>) {
+        self.run_caddy_action("start", cx);
+    }
+
+    pub fn caddy_reload(&mut self, cx: &mut Context<Self>) {
+        self.run_caddy_action("reload", cx);
+    }
+
+    pub fn caddy_stop(&mut self, cx: &mut Context<Self>) {
+        self.run_caddy_action("stop", cx);
+    }
+
+    fn run_caddy_action(&mut self, action: &str, cx: &mut Context<Self>) {
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Err(_) => return,
+        };
+        let result = match action {
+            "start" => devhub_core::caddy_cli_start(&install_root, &state),
+            "reload" => devhub_core::caddy_cli_reload(&install_root, &state),
+            _ => devhub_core::caddy_cli_stop(&install_root, &state),
+        };
+        match result {
+            Ok(()) => {
+                self.log_info(&format!("Caddy {action} 已完成"));
+                self.set_message(false, format!("Caddy 已{action}"), cx);
+            }
+            Err(err) => {
+                self.log_error(&format!("Caddy {action} 失败：{err}"));
+                self.show_site_error(format!("Caddy {action} 失败"), err.to_string(), cx);
+            }
+        }
+    }
+
     pub fn start_tomcat_global(&mut self, cx: &mut Context<Self>) {
         self.run_global_tomcat_action(GlobalTomcatAction::Start, cx);
     }
@@ -3005,6 +3039,7 @@ impl AppView {
                         pending,
                         sites_view.as_ref(),
                         tomcat_runtime,
+                        self.page == Page::Website && self.tab == RuntimeTab::Caddy,
                         cx,
                     )
                     .into_any_element()

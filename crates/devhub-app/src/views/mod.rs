@@ -1,4 +1,5 @@
 pub mod about;
+pub mod caddy_sites;
 pub mod downloads;
 pub mod home;
 pub mod logs;

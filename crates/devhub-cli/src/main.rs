@@ -45,6 +45,7 @@ fn run(args: Vec<String>) -> i32 {
         "install" => cmd_install(&args[1..]),
         "use" => cmd_use(&args[1..]),
         "unuse" | "deactivate" => cmd_unuse(&args[1..]),
+        "caddy-site" => cmd_caddy_site(&args[1..]),
         "uninstall" => cmd_uninstall(&args[1..]),
         "config" => cmd_config(&args[1..]),
         "list" => cmd_list(),
@@ -1230,6 +1231,271 @@ fn enable_ansi_for(handle_id: u32) {
 #[cfg(not(target_os = "windows"))]
 fn enable_ansi_for(_handle_id: u32) {}
 
+/// Manage static sites served by the globally enabled Caddy version.
+///
+/// Stage 1 supports only static sites. Port conflicts are detected before a
+/// site is saved; configuration changes use `caddy reload` when running.
+fn cmd_caddy_site(args: &[String]) -> i32 {
+    const USAGE: &str = "usage: devhub caddy-site <list|add|edit|remove|enable|disable|start|reload|stop|status> [options]\n  add/edit options: --name <n> --address <127.0.0.1|0.0.0.0> --port <p> --root <abs-path> [--domain <d>]... [--index <f>]...";
+
+    let config = match Config::load() {
+        Ok(config) => config,
+        Err(err) => {
+            eprintln!("caddy-site: {err}");
+            return 1;
+        }
+    };
+    let state = match State::load(&config.install_root) {
+        Ok(state) => state,
+        Err(err) => {
+            eprintln!("caddy-site: state.json 读取失败：{err}");
+            return 1;
+        }
+    };
+
+    let action = match args.first().map(String::as_str) {
+        Some("--help") | Some("-h") | None => {
+            println!("{USAGE}");
+            return 0;
+        }
+        Some(value) => value,
+    };
+
+    let mut store = match devhub_core::load_caddy_sites(&config.install_root) {
+        Ok(store) => store,
+        Err(err) => {
+            eprintln!("caddy-site: {err}");
+            return 1;
+        }
+    };
+
+    match action {
+        "list" => {
+            if store.sites.is_empty() {
+                println!("暂无 Caddy 站点");
+            } else {
+                for site in &store.sites {
+                    println!(
+                        "{}  {}  {}  {}:{}  {}  [{}]",
+                        site.id,
+                        if site.enabled { "启用" } else { "停用" },
+                        site.name,
+                        site.address,
+                        site.port,
+                        site.root,
+                        site.index.join(", ")
+                    );
+                }
+            }
+            0
+        }
+        "status" => {
+            let status = devhub_core::caddy_cli_status(&config.install_root);
+            let label = match status.state {
+                devhub_core::CaddyProcessState::Running => "运行中",
+                devhub_core::CaddyProcessState::Stopped => "已停止",
+                devhub_core::CaddyProcessState::Error => "异常",
+            };
+            println!("Caddy 状态：{label}");
+            if let Some(err) = status.last_error {
+                println!("错误：{err}");
+            }
+            0
+        }
+        "start" | "stop" | "reload" => {
+            let result = match action {
+                "start" => devhub_core::caddy_cli_start(&config.install_root, &state),
+                "stop" => devhub_core::caddy_cli_stop(&config.install_root, &state),
+                _ => devhub_core::caddy_cli_reload(&config.install_root, &state),
+            };
+            match result {
+                Ok(()) => {
+                    println!("caddy {action} 已完成");
+                    0
+                }
+                Err(err) => {
+                    eprintln!("caddy {action} 失败：{err}");
+                    1
+                }
+            }
+        }
+        "add" | "edit" => {
+            let mut name: Option<String> = None;
+            let mut address = "127.0.0.1".to_string();
+            let mut port: Option<u16> = None;
+            let mut root: Option<String> = None;
+            let mut domains: Vec<String> = Vec::new();
+            let mut index: Vec<String> = vec!["index.html".to_string()];
+            let mut id: Option<String> = None;
+            let mut i = 1;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--id" if action == "edit" => {
+                        id = args.get(i + 1).cloned();
+                        i += 2;
+                    }
+                    "--name" => {
+                        name = args.get(i + 1).cloned();
+                        i += 2;
+                    }
+                    "--address" => {
+                        address = args.get(i + 1).cloned().unwrap_or(address);
+                        i += 2;
+                    }
+                    "--port" => {
+                        port = args.get(i + 1).and_then(|v| v.parse().ok());
+                        i += 2;
+                    }
+                    "--root" => {
+                        root = args.get(i + 1).cloned();
+                        i += 2;
+                    }
+                    "--domain" => {
+                        if let Some(value) = args.get(i + 1) {
+                            domains.push(value.clone());
+                        }
+                        i += 2;
+                    }
+                    "--index" => {
+                        if let Some(value) = args.get(i + 1) {
+                            index.push(value.clone());
+                        }
+                        i += 2;
+                    }
+                    other => {
+                        eprintln!("caddy-site {action}: 未知参数 {other}");
+                        eprintln!("{USAGE}");
+                        return 2;
+                    }
+                }
+            }
+
+            let existing_id = id.clone();
+            let candidate_id = if action == "add" {
+                devhub_core::generate_site_id(&store)
+            } else {
+                match existing_id {
+                    Some(value) => value,
+                    None => {
+                        eprintln!("caddy-site edit: 缺少 --id");
+                        return 2;
+                    }
+                }
+            };
+            let enabled = if action == "edit" {
+                store.site(&candidate_id).map(|site| site.enabled).unwrap_or(true)
+            } else {
+                false
+            };
+            let candidate = devhub_core::CaddySite {
+                id: candidate_id.clone(),
+                name: name.unwrap_or_else(|| format!("站点 {candidate_id}")),
+                enabled,
+                address,
+                port: match port {
+                    Some(port) => port,
+                    None => {
+                        eprintln!("caddy-site {action}: 缺少 --port");
+                        return 2;
+                    }
+                },
+                domains,
+                root: match root {
+                    Some(root) => root,
+                    None => {
+                        eprintln!("caddy-site {action}: 缺少 --root");
+                        return 2;
+                    }
+                },
+                index,
+            };
+
+            let errors = devhub_core::validate_caddy_site(&store, &candidate, &state);
+            if !errors.is_empty() {
+                for error in errors {
+                    eprintln!("caddy-site {action}: {error}");
+                }
+                return 1;
+            }
+            if !devhub_core::caddy_port_available(&candidate.address, candidate.port) {
+                eprintln!(
+                    "caddy-site {action}: 端口 {}:{} 已被占用",
+                    candidate.address, candidate.port
+                );
+                return 1;
+            }
+
+            if action == "add" {
+                store.sites.push(candidate);
+            } else if let Some(position) = store.sites.iter().position(|s| s.id == candidate_id) {
+                store.sites[position] = candidate;
+            } else {
+                eprintln!("caddy-site edit: 未找到站点 {candidate_id}");
+                return 1;
+            }
+
+            match devhub_core::apply_site_change(&config.install_root, &state, &devhub_core::CaddyRuntime::new(), &store) {
+                Ok(()) => {
+                    println!("caddy-site {action} 已保存 {}", candidate_id);
+                    0
+                }
+                Err(err) => {
+                    eprintln!("caddy-site {action} 失败：{err}");
+                    1
+                }
+            }
+        }
+        "enable" | "disable" => {
+            let Some(id) = args.get(1) else {
+                eprintln!("caddy-site {action}: 缺少站点 id");
+                return 2;
+            };
+            let Some(position) = store.sites.iter().position(|site| &site.id == id) else {
+                eprintln!("caddy-site {action}: 未找到站点 {id}");
+                return 1;
+            };
+            store.sites[position].enabled = action == "enable";
+            match devhub_core::apply_site_change(&config.install_root, &state, &devhub_core::CaddyRuntime::new(), &store) {
+                Ok(()) => {
+                    println!("站点 {id} 已{}", if action == "enable" { "启用" } else { "停用" });
+                    0
+                }
+                Err(err) => {
+                    eprintln!("caddy-site {action} 失败：{err}");
+                    1
+                }
+            }
+        }
+        "remove" => {
+            let Some(id) = args.get(1) else {
+                eprintln!("caddy-site remove: 缺少站点 id");
+                return 2;
+            };
+            let before = store.sites.len();
+            store.sites.retain(|site| &site.id != id);
+            if store.sites.len() == before {
+                eprintln!("caddy-site remove: 未找到站点 {id}");
+                return 1;
+            }
+            match devhub_core::apply_site_change(&config.install_root, &state, &devhub_core::CaddyRuntime::new(), &store) {
+                Ok(()) => {
+                    println!("站点 {id} 已删除");
+                    0
+                }
+                Err(err) => {
+                    eprintln!("caddy-site remove 失败：{err}");
+                    1
+                }
+            }
+        }
+        other => {
+            eprintln!("caddy-site: 未知操作 {other}");
+            eprintln!("{USAGE}");
+            2
+        }
+    }
+}
+
 fn print_help() {
     println!("devhub {} - Windows runtime manager", env!("CARGO_PKG_VERSION"));
     println!();
@@ -1275,6 +1541,7 @@ fn print_help() {
     println!("  devhub uninstall mysql <version> [--variant windows-x64] [--deactivate]");
     println!("  devhub uninstall llvm-mingw <version> [--variant windows-x64] [--deactivate]");
     println!("  devhub unuse <runtime>");
+    println!("  devhub caddy-site <list|add|edit|remove|enable|disable|start|reload|stop|status> [options]");
     println!("  devhub config show");
     println!("  devhub config path add|remove");
     println!("  devhub list");

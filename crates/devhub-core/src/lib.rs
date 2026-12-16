@@ -2,6 +2,7 @@ mod util;
 
 pub mod apply;
 pub mod cache;
+pub mod caddy_sites;
 pub mod capabilities;
 pub mod config;
 pub mod downloads;
@@ -21,6 +22,15 @@ pub mod state;
 pub mod state_writer;
 
 pub use cache::{CacheCleanup, cache_size, clear_cache};
+pub use caddy_sites::{
+    CaddyRuntime, CaddySite, CaddySiteStore, CaddyStatus, ProcessState as CaddyProcessState,
+    active_caddy_version, apply_site_change, caddy_log_path, caddy_pidfile_path, caddy_sites_path,
+    caddyfile_path, cli_reload as caddy_cli_reload, cli_start as caddy_cli_start,
+    cli_status as caddy_cli_status, cli_stop as caddy_cli_stop, generate_caddyfile,
+    generate_site_id, installed_caddy_root, load_sites as load_caddy_sites,
+    port_available as caddy_port_available, save_sites as save_caddy_sites,
+    validate_caddyfile as validate_caddyfile_config, validate_site as validate_caddy_site,
+};
 pub use config::{Config, InitOptions, PathMode, init};
 pub use downloads::{
     DownloadHistory, DownloadHistoryJob, DownloadRecord, DownloadSnapshot, read_history,

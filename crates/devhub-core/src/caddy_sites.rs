@@ -1,0 +1,734 @@
+//! Static-site configuration for the Caddy runtime.
+//!
+//! Caddy is deliberately modelled independently from Nginx: a Caddyfile is a
+//! single file holding one site block per site, while Nginx uses one `.conf`
+//! per site plus an enabled list. Keeping the two models separate leaves the
+//! VM-verified Nginx path untouched.
+
+use crate::{
+    error::Result,
+    site_runtime::{ManagedProcess, spawn_managed},
+    state::State,
+    util,
+};
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::BTreeSet,
+    fs,
+    net::TcpListener,
+    path::{Path, PathBuf},
+    process::Command,
+    sync::Mutex,
+};
+
+pub const CADDY_SITES_SCHEMA_VERSION: u32 = 1;
+const CADDYFILE_NAME: &str = "Caddyfile";
+const CADDY_LOG_NAME: &str = "devhub.log";
+const ADMIN_PORT: u16 = 2019;
+
+type SiteResult<T> = std::result::Result<T, String>;
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CaddySiteStore {
+    pub schema_version: u32,
+    #[serde(default)]
+    pub sites: Vec<CaddySite>,
+}
+
+impl CaddySiteStore {
+    pub fn empty() -> Self {
+        Self {
+            schema_version: CADDY_SITES_SCHEMA_VERSION,
+            sites: Vec::new(),
+        }
+    }
+
+    pub fn site(&self, id: &str) -> Option<&CaddySite> {
+        self.sites.iter().find(|site| site.id == id)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CaddySite {
+    pub id: String,
+    pub name: String,
+    pub enabled: bool,
+    pub address: String,
+    pub port: u16,
+    pub domains: Vec<String>,
+    pub root: String,
+    pub index: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProcessState {
+    Stopped,
+    Running,
+    Error,
+}
+
+#[derive(Debug, Clone)]
+pub struct CaddyStatus {
+    pub state: ProcessState,
+    pub last_error: Option<String>,
+}
+
+pub fn caddy_sites_path(install_root: &Path) -> PathBuf {
+    install_root.join("config").join("caddy-sites.json")
+}
+
+pub fn caddy_config_dir(install_root: &Path) -> PathBuf {
+    install_root.join("config").join("caddy")
+}
+
+pub fn caddyfile_path(install_root: &Path) -> PathBuf {
+    caddy_config_dir(install_root).join(CADDYFILE_NAME)
+}
+
+pub fn caddy_log_path(install_root: &Path) -> PathBuf {
+    caddy_config_dir(install_root).join(CADDY_LOG_NAME)
+}
+
+/// PID file written by `caddy run --pidfile`. Used by the CLI, where each
+/// invocation is a new process and cannot hold an in-memory handle.
+pub fn caddy_pidfile_path(install_root: &Path) -> PathBuf {
+    caddy_config_dir(install_root).join("caddy.pid")
+}
+
+fn read_pidfile(install_root: &Path) -> Option<u32> {
+    let text = fs::read_to_string(caddy_pidfile_path(install_root)).ok()?;
+    text.trim().parse::<u32>().ok()
+}
+
+fn pid_alive(pid: u32) -> bool {
+    let output = Command::new("tasklist")
+        .args(["/FI", &format!("PID eq {pid}"), "/NH"])
+        .output();
+    match output {
+        Ok(out) if out.status.success() => {
+            let text = String::from_utf8_lossy(&out.stdout);
+            text.contains(&format!(" {pid} ")) || text.contains(&pid.to_string())
+        }
+        _ => false,
+    }
+}
+
+/// Status for CLI use: derived from the pidfile rather than an in-memory
+/// process handle, so it survives across CLI invocations.
+pub fn cli_status(install_root: &Path) -> CaddyStatus {
+    let alive = read_pidfile(install_root).map(pid_alive).unwrap_or(false);
+    CaddyStatus {
+        state: if alive { ProcessState::Running } else { ProcessState::Stopped },
+        last_error: None,
+    }
+}
+
+/// Start Caddy for CLI use. Uses `caddy run --pidfile` in the background via
+/// `spawn_managed`, so the process is still Job-Object-managed while DevHub
+/// runs; the pidfile lets later CLI invocations find and stop it.
+pub fn cli_start(install_root: &Path, state: &State) -> Result<()> {
+    let version = active_caddy_version(state)
+        .ok_or_else(|| crate::error::DevHubError::NotFound("Caddy 未启用".into()))?;
+    let root = installed_caddy_root(state, &version)
+        .ok_or_else(|| crate::error::DevHubError::NotFound(format!("Caddy {version} 未安装")))?;
+    let exe = root.join("caddy.exe");
+    let config = caddyfile_path(install_root);
+    if !config.is_file() {
+        let store = load_sites(install_root).unwrap_or_default();
+        write_caddyfile(install_root, &generate_caddyfile(install_root, &store))
+            .map_err(crate::error::DevHubError::Unsupported)?;
+    }
+    validate_caddyfile(&root, &config).map_err(crate::error::DevHubError::Unsupported)?;
+    if !port_available("127.0.0.1", ADMIN_PORT) {
+        return Err(crate::error::DevHubError::Unsupported(format!(
+            "Caddy admin 端口 {ADMIN_PORT} 已被占用，无法启动"
+        )));
+    }
+    if cli_status(install_root).state == ProcessState::Running {
+        return Err(crate::error::DevHubError::Unsupported("Caddy 已在运行".into()));
+    }
+
+    let pidfile = caddy_pidfile_path(install_root);
+    let args = vec![
+        "run".to_string(),
+        "--config".to_string(),
+        config.to_string_lossy().to_string(),
+        "--pidfile".to_string(),
+        pidfile.to_string_lossy().to_string(),
+    ];
+    let log = caddy_log_path(install_root);
+    let _process = spawn_managed(&exe, &args, &root, &log, &[])
+        .map_err(|err| crate::error::DevHubError::Unsupported(err))?;
+    Ok(())
+}
+
+/// Stop via the admin API. Works across CLI invocations because it targets
+/// the running instance, not a local process handle.
+pub fn cli_stop(install_root: &Path, state: &State) -> Result<()> {
+    let version = active_caddy_version(state)
+        .ok_or_else(|| crate::error::DevHubError::NotFound("Caddy 未启用".into()))?;
+    let root = installed_caddy_root(state, &version)
+        .ok_or_else(|| crate::error::DevHubError::NotFound(format!("Caddy {version} 未安装")))?;
+    let exe = root.join("caddy.exe");
+    let output = Command::new(&exe)
+        .arg("stop")
+        .output()
+        .map_err(|err| crate::error::DevHubError::Unsupported(format!("Caddy stop 失败：{err}")))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(crate::error::DevHubError::Unsupported(format!(
+            "Caddy stop 失败：{}",
+            stderr.trim()
+        )));
+    }
+    let _ = fs::remove_file(caddy_pidfile_path(install_root));
+    Ok(())
+}
+
+/// Reload via the admin API. Cross-process safe, like `cli_stop`.
+pub fn cli_reload(install_root: &Path, state: &State) -> Result<()> {
+    let version = active_caddy_version(state)
+        .ok_or_else(|| crate::error::DevHubError::NotFound("Caddy 未启用".into()))?;
+    let root = installed_caddy_root(state, &version)
+        .ok_or_else(|| crate::error::DevHubError::NotFound(format!("Caddy {version} 未安装")))?;
+    let exe = root.join("caddy.exe");
+    let config = caddyfile_path(install_root);
+    validate_caddyfile(&root, &config).map_err(crate::error::DevHubError::Unsupported)?;
+    let output = Command::new(&exe)
+        .arg("reload")
+        .arg("--config")
+        .arg(&config)
+        .output()
+        .map_err(|err| crate::error::DevHubError::Unsupported(format!("Caddy reload 失败：{err}")))?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        Err(crate::error::DevHubError::Unsupported(format!(
+            "Caddy reload 失败：{}",
+            stderr.trim()
+        )))
+    }
+}
+
+pub fn load_sites(install_root: &Path) -> SiteResult<CaddySiteStore> {
+    let path = caddy_sites_path(install_root);
+    if !path.is_file() {
+        return Ok(CaddySiteStore::empty());
+    }
+    let text = fs::read_to_string(&path)
+        .map_err(|err| format!("读取 Caddy 站点配置失败：{err}"))?;
+    let mut store: CaddySiteStore = serde_json::from_str(&text)
+        .map_err(|err| format!("解析 Caddy 站点配置失败：{err}"))?;
+    if store.schema_version != CADDY_SITES_SCHEMA_VERSION {
+        return Err(format!(
+            "不支持的 Caddy 站点配置版本 {}（期望 {}）",
+            store.schema_version, CADDY_SITES_SCHEMA_VERSION
+        ));
+    }
+    for site in &mut store.sites {
+        normalize_site(site);
+    }
+    Ok(store)
+}
+
+pub fn save_sites(install_root: &Path, store: &CaddySiteStore) -> SiteResult<()> {
+    let path = caddy_sites_path(install_root);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|err| format!("创建 Caddy 配置目录失败：{err}"))?;
+    }
+    util::write_json_atomic(&path, store)
+        .map_err(|err| format!("保存 Caddy 站点配置失败：{err}"))
+}
+
+fn normalize_site(site: &mut CaddySite) {
+    site.name = site.name.trim().to_string();
+    site.address = site.address.trim().to_string();
+    site.root = site.root.trim().to_string();
+    for domain in &mut site.domains {
+        *domain = domain.trim().to_lowercase();
+    }
+}
+
+fn is_valid_site_id(id: &str) -> bool {
+    let chars = id.chars();
+    let Some(prefix) = chars.as_str().strip_prefix("caddy-site-") else {
+        return false;
+    };
+    !prefix.is_empty() && chars.count() > 0 && prefix.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// Generate a fresh id that does not collide with any existing site.
+pub fn generate_site_id(store: &CaddySiteStore) -> String {
+    let counter = std::sync::atomic::AtomicU64::new(1);
+    loop {
+        let n = counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let id = format!("caddy-site-{n}");
+        if store.site(&id).is_none() {
+            return id;
+        }
+    }
+}
+
+/// Validate a site before it is persisted.
+///
+/// Stage 1 is static sites only: no PHP, no HTTPS. Every address is forced to
+/// carry an explicit `http://` scheme so Caddy never attempts automatic HTTPS.
+pub fn validate_site(store: &CaddySiteStore, candidate: &CaddySite, state: &State) -> Vec<String> {
+    let mut errors = Vec::new();
+
+    if !is_valid_site_id(&candidate.id) {
+        errors.push("站点 id 格式不正确（应为 caddy-site-<小写字母数字->）".to_string());
+    }
+    if candidate.name.trim().is_empty() {
+        errors.push("站点名称不能为空".to_string());
+    } else if candidate.name.chars().count() > 120 {
+        errors.push("站点名称不能超过 120 个字符".to_string());
+    }
+    if candidate.address != "127.0.0.1" && candidate.address != "0.0.0.0" {
+        errors.push("监听地址只能是 127.0.0.1 或 0.0.0.0".to_string());
+    }
+    if candidate.port == 0 {
+        errors.push("监听端口必须在 1–65535 之间".to_string());
+    }
+    if candidate.port == ADMIN_PORT {
+        errors.push(format!("端口 {ADMIN_PORT} 被 Caddy admin 接口占用，请换一个端口"));
+    }
+
+    if candidate.root.is_empty() {
+        errors.push("站点根目录不能为空".to_string());
+    } else if candidate.root.contains('"')
+        || candidate.root.chars().any(|c| c == '\r' || c == '\n')
+    {
+        errors.push("站点根目录不能包含引号或换行符".to_string());
+    } else {
+        let root = Path::new(&candidate.root);
+        if !root.is_absolute() {
+            errors.push("站点根目录必须是绝对路径".to_string());
+        } else if !root.is_dir() {
+            errors.push(format!("站点根目录不存在或不是目录：{}", candidate.root));
+        }
+    }
+
+    if candidate.index.is_empty() {
+        errors.push("入口文件至少需要选择一个".to_string());
+    }
+    let mut seen = BTreeSet::new();
+    for entry in &candidate.index {
+        if entry.is_empty()
+            || entry == "."
+            || entry == ".."
+            || entry.contains('/')
+            || entry.contains('\\')
+            || entry.contains('"')
+            || entry.chars().any(|c| c == '\r' || c == '\n')
+        {
+            errors.push(format!("入口文件名不合法：{entry}"));
+            continue;
+        }
+        if !seen.insert(entry.as_str()) {
+            errors.push(format!("入口文件重复：{entry}"));
+        }
+    }
+
+    for domain in &candidate.domains {
+        if let Some(message) = validate_domain(domain) {
+            errors.push(message);
+        }
+    }
+
+    // Address collisions: same listen address + port, or same domain.
+    for other in &store.sites {
+        if other.id == candidate.id {
+            continue;
+        }
+        if other.enabled
+            && other.address == candidate.address
+            && other.port == candidate.port
+        {
+            errors.push(format!(
+                "端口 {}:{} 已被站点「{}」使用",
+                candidate.address, candidate.port, other.name
+            ));
+        }
+        for domain in &candidate.domains {
+            if other.domains.iter().any(|value| value == domain) {
+                errors.push(format!("域名 {domain} 已被站点「{}」使用", other.name));
+            }
+        }
+    }
+
+    if active_caddy_version(state).is_none() {
+        errors.push("请先在「环境 → Caddy」启用一个已安装的 Caddy 版本，再保存站点".to_string());
+    }
+
+    errors
+}
+
+fn validate_domain(domain: &str) -> Option<String> {
+    if domain.is_empty() || domain.len() > 253 {
+        return Some(format!("域名不合法：{domain}"));
+    }
+    if domain.contains(char::is_whitespace) || domain.contains('"') {
+        return Some(format!("域名不合法：{domain}"));
+    }
+    let permitted = domain
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '*');
+    if !permitted {
+        return Some(format!("域名不合法：{domain}"));
+    }
+    None
+}
+
+pub fn active_caddy_version(state: &State) -> Option<String> {
+    let version = state.active.get("caddy")?.version.clone();
+    state.installed.iter().any(|entry| {
+        entry.runtime == "caddy" && entry.version == version
+    }).then_some(version)
+}
+
+pub fn installed_caddy_root(state: &State, version: &str) -> Option<PathBuf> {
+    state.installed.iter().find(|entry| {
+        entry.runtime == "caddy" && entry.version == version
+    }).map(|entry| entry.path.clone())
+}
+
+/// Check whether the given address:port can be bound right now.
+pub fn port_available(address: &str, port: u16) -> bool {
+    TcpListener::bind((address, port)).is_ok()
+}
+
+fn caddy_escaped_path(path: &str) -> String {
+    path.replace('\\', "/").replace('"', "\\\"")
+}
+
+fn site_address(site: &CaddySite) -> String {
+    let host = site
+        .domains
+        .first()
+        .cloned()
+        .unwrap_or_else(|| site.address.clone());
+    format!("http://{host}:{}", site.port)
+}
+
+/// Render the entire Caddyfile from the site store.
+///
+/// `auto_https off` is mandatory for local development: without it Caddy tries
+/// to obtain certificates for any hostname or IP present in an address.
+pub fn generate_caddyfile(_install_root: &Path, store: &CaddySiteStore) -> String {
+    let mut lines = vec![
+        "{".to_string(),
+        format!("\thttp_port {}", 8080),
+        "\tauto_https off".to_string(),
+        "}".to_string(),
+        String::new(),
+    ];
+
+    for site in &store.sites {
+        lines.push(format!("# {} ({})", site.name, site.id));
+        if !site.enabled {
+            lines.push("# disabled".to_string());
+        }
+        let address = site_address(site);
+        lines.push(format!("{address} {{"));
+        lines.push(format!("\troot * \"{}\"", caddy_escaped_path(&site.root)));
+        lines.push("\tfile_server".to_string());
+        if !site.index.is_empty() {
+            lines.push(format!("\t# index: {}", site.index.join(", ")));
+        }
+        lines.push("}".to_string());
+        lines.push(String::new());
+    }
+
+    lines.join("\n")
+}
+
+/// Validate a Caddyfile with `caddy validate --config`.
+pub fn validate_caddyfile(root: &Path, path: &Path) -> SiteResult<()> {
+    let exe = root.join("caddy.exe");
+    if !exe.is_file() {
+        return Err(format!("未找到 Caddy 可执行文件：{}", exe.display()));
+    }
+    let output = Command::new(&exe)
+        .arg("validate")
+        .arg("--config")
+        .arg(path)
+        .output()
+        .map_err(|err| format!("无法执行 Caddy 校验：{err}"))?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let detail = if stderr.trim().is_empty() { &stdout } else { &stderr };
+        Err(format!("Caddy 配置校验失败：\n{}", detail.trim()))
+    }
+}
+
+/// Write the generated Caddyfile with a one-generation backup.
+pub fn write_caddyfile(install_root: &Path, content: &str) -> SiteResult<()> {
+    let dir = caddy_config_dir(install_root);
+    fs::create_dir_all(&dir)
+        .map_err(|err| format!("创建 Caddy 配置目录失败：{err}"))?;
+    let path = caddyfile_path(install_root);
+    if path.is_file() {
+        let backup = dir.join("Caddyfile.bak");
+        let _ = fs::copy(&path, &backup);
+    }
+    fs::write(&path, content).map_err(|err| format!("写入 Caddyfile 失败：{err}"))
+}
+
+struct RuntimeInner {
+    managed: Option<ManagedProcess>,
+    last_error: Option<String>,
+}
+
+/// Single-instance Caddy process manager.
+///
+/// The process lifecycle uses `site_runtime::spawn_managed`, which already
+/// implements Windows Job Object (KILL_ON_JOB_CLOSE), stdout/stderr capture
+/// and process-tree termination.
+pub struct CaddyRuntime {
+    inner: Mutex<RuntimeInner>,
+}
+
+impl Default for CaddyRuntime {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl CaddyRuntime {
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(RuntimeInner {
+                managed: None,
+                last_error: None,
+            }),
+        }
+    }
+
+    pub fn status(&self) -> CaddyStatus {
+        let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
+        if let Some(process) = inner.managed.as_mut() {
+            match process.poll() {
+                Ok(None) => {
+                    return CaddyStatus {
+                        state: ProcessState::Running,
+                        last_error: None,
+                    }
+                }
+                Ok(Some(status)) => {
+                    inner.managed = None;
+                    if !status.success() {
+                        inner.last_error = Some(format!("Caddy 意外退出（{status}）"));
+                    }
+                }
+                Err(err) => {
+                    inner.managed = None;
+                    inner.last_error = Some(format!("检查 Caddy 进程失败：{err}"));
+                }
+            }
+        }
+        CaddyStatus {
+            state: if inner.last_error.is_some() {
+                ProcessState::Error
+            } else {
+                ProcessState::Stopped
+            },
+            last_error: inner.last_error.clone(),
+        }
+    }
+
+    pub fn start(&self, install_root: &Path, state: &State) -> Result<()> {
+        let version = active_caddy_version(state)
+            .ok_or_else(|| crate::error::DevHubError::NotFound("Caddy 未启用".into()))?;
+        let root = installed_caddy_root(state, &version)
+            .ok_or_else(|| crate::error::DevHubError::NotFound(format!("Caddy {version} 未安装")))?;
+        let exe = root.join("caddy.exe");
+        let config = caddyfile_path(install_root);
+        if !config.is_file() {
+            let content = generate_caddyfile(install_root, &load_sites(install_root).unwrap_or_default());
+            write_caddyfile(install_root, &content)
+                .map_err(crate::error::DevHubError::Unsupported)?;
+        }
+        validate_caddyfile(&root, &config)
+            .map_err(crate::error::DevHubError::Unsupported)?;
+        if !port_available("127.0.0.1", ADMIN_PORT) {
+            return Err(crate::error::DevHubError::Unsupported(format!(
+                "Caddy admin 端口 {ADMIN_PORT} 已被占用，无法启动"
+            )));
+        }
+
+        let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
+        if let Some(process) = inner.managed.as_mut() {
+            if matches!(process.poll(), Ok(None)) {
+                return Err(crate::error::DevHubError::Unsupported("Caddy 已在运行".into()));
+            }
+        }
+        let args = vec![
+            "run".to_string(),
+            "--config".to_string(),
+            config.to_string_lossy().to_string(),
+        ];
+        let log = caddy_log_path(install_root);
+        let process = spawn_managed(&exe, &args, &root, &log, &[])
+            .map_err(|err| crate::error::DevHubError::Unsupported(err))?;
+        inner.managed = Some(process);
+        inner.last_error = None;
+        Ok(())
+    }
+
+    pub fn reload(&self, install_root: &Path, state: &State) -> Result<()> {
+        let version = active_caddy_version(state)
+            .ok_or_else(|| crate::error::DevHubError::NotFound("Caddy 未启用".into()))?;
+        let root = installed_caddy_root(state, &version)
+            .ok_or_else(|| crate::error::DevHubError::NotFound(format!("Caddy {version} 未安装")))?;
+        let exe = root.join("caddy.exe");
+        let config = caddyfile_path(install_root);
+        validate_caddyfile(&root, &config)
+            .map_err(crate::error::DevHubError::Unsupported)?;
+
+        let output = Command::new(&exe)
+            .arg("reload")
+            .arg("--config")
+            .arg(&config)
+            .output()
+            .map_err(|err| crate::error::DevHubError::Unsupported(format!("Caddy reload 失败：{err}")))?;
+        if output.status.success() {
+            Ok(())
+        } else {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            Err(crate::error::DevHubError::Unsupported(format!(
+                "Caddy reload 失败：{}",
+                stderr.trim()
+            )))
+        }
+    }
+
+    pub fn stop(&self) -> Result<()> {
+        let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
+        if let Some(process) = inner.managed.as_mut() {
+            process.terminate().map_err(|err| crate::error::DevHubError::Unsupported(err))?;
+        }
+        inner.managed = None;
+        Ok(())
+    }
+}
+
+/// Apply a site-store change: persist data, regenerate and validate the
+/// Caddyfile, and reload the running process. Any failure restores the previous
+/// store and Caddyfile.
+pub fn apply_site_change(
+    install_root: &Path,
+    state: &State,
+    runtime: &CaddyRuntime,
+    store_after: &CaddySiteStore,
+) -> Result<()> {
+    let previous = load_sites(install_root).unwrap_or_default();
+    let previous_config = fs::read_to_string(caddyfile_path(install_root)).unwrap_or_default();
+
+    let result = (|| -> Result<()> {
+        save_sites(install_root, store_after)
+            .map_err(crate::error::DevHubError::Unsupported)?;
+        let content = generate_caddyfile(install_root, store_after);
+        write_caddyfile(install_root, &content)
+            .map_err(crate::error::DevHubError::Unsupported)?;
+        let version = active_caddy_version(state);
+        if let Some(version) = version {
+            if let Some(root) = installed_caddy_root(state, &version) {
+                validate_caddyfile(&root, &caddyfile_path(install_root))
+                    .map_err(crate::error::DevHubError::Unsupported)?;
+                if runtime.status().state == ProcessState::Running {
+                    runtime.reload(install_root, state)?;
+                }
+            }
+        }
+        Ok(())
+    })();
+
+    if result.is_err() {
+        let _ = save_sites(install_root, &previous);
+        let _ = write_caddyfile(install_root, &previous_config);
+    }
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn site(id: &str, name: &str, port: u16, enabled: bool) -> CaddySite {
+        CaddySite {
+            id: id.to_string(),
+            name: name.to_string(),
+            enabled,
+            address: "127.0.0.1".to_string(),
+            port,
+            domains: vec![],
+            root: std::env::temp_dir().to_string_lossy().to_string(),
+            index: vec!["index.html".to_string()],
+        }
+    }
+
+    #[test]
+    fn caddyfile_disables_https_and_emits_one_block_per_site() {
+        let store = CaddySiteStore {
+            schema_version: 1,
+            sites: vec![
+                site("caddy-site-1", "one", 8081, true),
+                site("caddy-site-2", "two", 8082, false),
+            ],
+        };
+        let text = generate_caddyfile(Path::new("unused"), &store);
+        assert!(text.contains("auto_https off"));
+        assert!(text.contains("http://127.0.0.1:8081 {"));
+        assert!(text.contains("http://127.0.0.1:8082 {"));
+        assert!(text.contains("file_server"));
+        // Disabled marker is emitted for the second block.
+        assert!(text.contains("# disabled"));
+    }
+
+    #[test]
+    fn site_ids_are_validated() {
+        assert!(is_valid_site_id("caddy-site-1"));
+        assert!(is_valid_site_id("caddy-site-abc123"));
+        assert!(!is_valid_site_id("site-1"));
+        assert!(!is_valid_site_id("caddy-site-"));
+        assert!(!is_valid_site_id("caddy-site-ABC"));
+    }
+
+    #[test]
+    fn port_conflicts_and_admin_port_are_rejected() {
+        let mut store = CaddySiteStore::empty();
+        let first = site("caddy-site-1", "one", 8081, true);
+        store.sites.push(first.clone());
+        let state = State::empty();
+
+        let duplicate = site("caddy-site-2", "two", 8081, true);
+        let errors = validate_site(&store, &duplicate, &state);
+        assert!(errors.iter().any(|e| e.contains("已被站点")));
+        assert!(errors.iter().any(|e| e.contains("环境 → Caddy")));
+
+        let admin = site("caddy-site-3", "admin", ADMIN_PORT, true);
+        let errors = validate_site(&store, &admin, &state);
+        assert!(errors.iter().any(|e| e.contains("2019")));
+    }
+
+    #[test]
+    fn load_and_save_roundtrip() {
+        let root = std::env::temp_dir().join(format!("devhub-caddy-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let mut store = CaddySiteStore::empty();
+        store.sites.push(site("caddy-site-1", " one ", 8081, true));
+        save_sites(&root, &store).unwrap();
+        let loaded = load_sites(&root).unwrap();
+        assert_eq!(loaded.sites[0].name, "one");
+        assert_eq!(loaded.sites[0].port, 8081);
+        fs::remove_dir_all(&root).unwrap();
+    }
+}
