@@ -563,9 +563,7 @@ pub(crate) fn form_modal(
     } else {
         "编辑站点"
     };
-    let log_dir = devhub_core::sites::site_log_dir(&data.install_root, &form.site_id);
-    let access_log = log_dir.join("access.log").display().to_string();
-    let error_log = log_dir.join("error.log").display().to_string();
+    let _ = data;
 
     let addr_local = if form.listen_address == "127.0.0.1" {
         Button::new("site-addr-local").compact().primary()
@@ -748,20 +746,6 @@ pub(crate) fn form_modal(
                                 })),
                         ),
                 ),
-        )
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(palette.muted)
-                        .child("日志"),
-                )
-                .child(div().text_xs().text_color(palette.muted).child(format!("access: {access_log}")))
-                .child(div().text_xs().text_color(palette.muted).child(format!("error:  {error_log}"))),
         );
 
     let dialog = crate::views::modal_dialog(palette, 640.0, modal_offset)

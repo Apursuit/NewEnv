@@ -565,6 +565,11 @@ pub(crate) fn form_modal(
                 palette,
             ))
             .child(field_row(
+                "FastCGI 地址",
+                div().text_sm().child("127.0.0.1").into_any_element(),
+                palette,
+            ))
+            .child(field_row(
                 "FastCGI 端口",
                 div()
                     .text_sm()
