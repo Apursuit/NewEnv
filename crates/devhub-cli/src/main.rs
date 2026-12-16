@@ -1261,7 +1261,7 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
         Some(value) => value,
     };
 
-    let mut store = match devhub_core::load_caddy_sites(&config.install_root) {
+    let store = match devhub_core::load_caddy_sites(&config.install_root) {
         Ok(store) => store,
         Err(err) => {
             eprintln!("caddy-site: {err}");
@@ -1410,37 +1410,24 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
                 index,
             };
 
-            let errors = devhub_core::validate_caddy_site(&store, &candidate, &state);
-            if !errors.is_empty() {
-                for error in errors {
-                    eprintln!("caddy-site {action}: {error}");
-                }
-                return 1;
-            }
-            if !devhub_core::caddy_port_available(&candidate.address, candidate.port) {
-                eprintln!(
-                    "caddy-site {action}: 端口 {}:{} 已被占用",
-                    candidate.address, candidate.port
-                );
-                return 1;
-            }
-
-            if action == "add" {
-                store.sites.push(candidate);
-            } else if let Some(position) = store.sites.iter().position(|s| s.id == candidate_id) {
-                store.sites[position] = candidate;
-            } else {
+            if action == "edit" && store.site(&candidate_id).is_none() {
                 eprintln!("caddy-site edit: 未找到站点 {candidate_id}");
                 return 1;
             }
-
-            match devhub_core::apply_site_change(&config.install_root, &state, &devhub_core::CaddyRuntime::new(), &store) {
+            match devhub_core::caddy_save_site(
+                &config.install_root,
+                &state,
+                &devhub_core::CaddyRuntime::new(),
+                &candidate,
+            ) {
                 Ok(()) => {
                     println!("caddy-site {action} 已保存 {}", candidate_id);
                     0
                 }
-                Err(err) => {
-                    eprintln!("caddy-site {action} 失败：{err}");
+                Err(errors) => {
+                    for error in errors {
+                        eprintln!("caddy-site {action}: {error}");
+                    }
                     1
                 }
             }
@@ -1450,12 +1437,13 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
                 eprintln!("caddy-site {action}: 缺少站点 id");
                 return 2;
             };
-            let Some(position) = store.sites.iter().position(|site| &site.id == id) else {
-                eprintln!("caddy-site {action}: 未找到站点 {id}");
-                return 1;
-            };
-            store.sites[position].enabled = action == "enable";
-            match devhub_core::apply_site_change(&config.install_root, &state, &devhub_core::CaddyRuntime::new(), &store) {
+            match devhub_core::caddy_set_site_enabled(
+                &config.install_root,
+                &state,
+                &devhub_core::CaddyRuntime::new(),
+                id,
+                action == "enable",
+            ) {
                 Ok(()) => {
                     println!("站点 {id} 已{}", if action == "enable" { "启用" } else { "停用" });
                     0
@@ -1471,13 +1459,12 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
                 eprintln!("caddy-site remove: 缺少站点 id");
                 return 2;
             };
-            let before = store.sites.len();
-            store.sites.retain(|site| &site.id != id);
-            if store.sites.len() == before {
-                eprintln!("caddy-site remove: 未找到站点 {id}");
-                return 1;
-            }
-            match devhub_core::apply_site_change(&config.install_root, &state, &devhub_core::CaddyRuntime::new(), &store) {
+            match devhub_core::caddy_remove_site(
+                &config.install_root,
+                &state,
+                &devhub_core::CaddyRuntime::new(),
+                id,
+            ) {
                 Ok(()) => {
                     println!("站点 {id} 已删除");
                     0

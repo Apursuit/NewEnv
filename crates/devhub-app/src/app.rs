@@ -184,6 +184,8 @@ pub struct AppView {
     #[allow(dead_code)]
     metrics_task: Option<Task<()>>,
     site_form: Option<SiteFormState>,
+    caddy_form: Option<views::caddy_sites::CaddyFormState>,
+    caddy_delete: Option<views::caddy_sites::CaddyDeleteState>,
     site_error: Option<SiteErrorState>,
     pending_site_delete: Option<DeleteSiteState>,
     pending_exit: Option<ExitConfirmState>,
@@ -326,6 +328,8 @@ impl AppView {
             metrics_sampler,
             metrics_task: Some(metrics_task),
             site_form: None,
+            caddy_form: None,
+            caddy_delete: None,
             site_error: None,
             pending_site_delete: None,
             pending_exit: None,
@@ -521,6 +525,24 @@ impl AppView {
                 self.close_site_form(cx);
             } else {
                 self.submit_site_form(cx);
+            }
+            cx.stop_propagation();
+            return;
+        }
+        if self.caddy_delete.is_some() {
+            if is_escape {
+                self.cancel_delete_caddy(cx);
+            } else {
+                self.confirm_delete_caddy(cx);
+            }
+            cx.stop_propagation();
+            return;
+        }
+        if self.caddy_form.is_some() {
+            if is_escape {
+                self.close_caddy_form(cx);
+            } else {
+                self.submit_caddy_form(cx);
             }
             cx.stop_propagation();
             return;
@@ -1135,19 +1157,302 @@ impl AppView {
             Ok(data) => (data.install_root.clone(), data.state.clone()),
             Err(_) => return,
         };
-        let result = match action {
-            "start" => self.caddy_runtime.start(&install_root, &state),
-            "reload" => self.caddy_runtime.reload(&install_root, &state),
-            _ => self.caddy_runtime.stop(),
+        let result = if action == "start" {
+            self.caddy_runtime.start(&install_root, &state)
+        } else {
+            self.caddy_runtime.stop()
         };
+        let done = if action == "start" { "已启动" } else { "已停止" };
         match result {
             Ok(()) => {
-                self.log_info(&format!("Caddy {action} 已完成"));
-                self.set_message(false, format!("Caddy 已{action}"), cx);
+                self.log_info(&format!("Caddy {done}"));
+                self.set_message(false, format!("Caddy {done}"), cx);
             }
             Err(err) => {
-                self.log_error(&format!("Caddy {action} 失败：{err}"));
-                self.show_site_error(format!("Caddy {action} 失败"), err.to_string(), cx);
+                self.log_error(&format!("Caddy 操作失败：{err}"));
+                self.show_site_error("Caddy 操作失败".to_string(), err.to_string(), cx);
+            }
+        }
+    }
+
+    pub fn open_new_caddy_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let install_root = match &self.data {
+            Ok(data) => {
+                if devhub_core::active_caddy_version(&data.state).is_none() {
+                    self.set_message(
+                        true,
+                        "请先在「环境 → Caddy」启用一个已安装的 Caddy 版本".into(),
+                        cx,
+                    );
+                    return;
+                }
+                data.install_root.clone()
+            }
+            Err(_) => return,
+        };
+        let store = match devhub_core::load_caddy_sites(&install_root) {
+            Ok(store) => store,
+            Err(err) => {
+                self.set_message(true, err, cx);
+                return;
+            }
+        };
+        self.caddy_form = Some(views::caddy_sites::CaddyFormState {
+            is_new: true,
+            site_id: devhub_core::generate_site_id(&store),
+            name: new_input(window, cx, "", ""),
+            enabled: false,
+            address: "127.0.0.1".into(),
+            port: new_input(window, cx, "8080", ""),
+            domains: new_input(window, cx, "", "demo.test（可选，逗号或空格分隔）"),
+            root: new_input(window, cx, "", ""),
+            index: new_input(window, cx, "index.html", ""),
+            error: None,
+        });
+        self.caddy_delete = None;
+        self.reset_site_modal_position();
+        cx.notify();
+    }
+
+    pub fn open_edit_caddy_form(
+        &mut self,
+        site_id: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let install_root = match &self.data {
+            Ok(data) => data.install_root.clone(),
+            Err(_) => return,
+        };
+        let store = match devhub_core::load_caddy_sites(&install_root) {
+            Ok(store) => store,
+            Err(err) => {
+                self.set_message(true, err, cx);
+                return;
+            }
+        };
+        let Some(site) = store.site(site_id).cloned() else {
+            self.set_message(true, "站点不存在".into(), cx);
+            return;
+        };
+        self.caddy_form = Some(views::caddy_sites::CaddyFormState {
+            is_new: false,
+            site_id: site.id.clone(),
+            name: new_input(window, cx, &site.name, ""),
+            enabled: site.enabled,
+            address: site.address.clone(),
+            port: new_input(window, cx, &site.port.to_string(), ""),
+            domains: new_input(
+                window,
+                cx,
+                &site.domains.join(", "),
+                "demo.test（可选，逗号或空格分隔）",
+            ),
+            root: new_input(window, cx, &site.root, ""),
+            index: new_input(window, cx, &site.index.join(", "), ""),
+            error: None,
+        });
+        self.caddy_delete = None;
+        self.reset_site_modal_position();
+        cx.notify();
+    }
+
+    pub fn close_caddy_form(&mut self, cx: &mut Context<Self>) {
+        self.caddy_form = None;
+        cx.notify();
+    }
+
+    pub fn set_caddy_form_address(&mut self, address: &str, cx: &mut Context<Self>) {
+        if let Some(form) = self.caddy_form.as_mut() {
+            form.address = address.to_string();
+        }
+        cx.notify();
+    }
+
+    pub fn pick_caddy_root(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let receiver = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(SharedString::from("选择站点根目录")),
+        });
+        cx.spawn_in(window, async move |this, cx| {
+            let result = receiver.await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                match result {
+                    Ok(Ok(Some(paths))) => {
+                        if let Some(path) = paths.into_iter().next() {
+                            let root = this.caddy_form.as_ref().map(|form| form.root.clone());
+                            if let Some(root) = root {
+                                let value = path.to_string_lossy().to_string();
+                                root.update(cx, |state, cx| {
+                                    state.set_value(value, window, cx);
+                                });
+                            }
+                        }
+                    }
+                    Ok(Err(err)) => {
+                        this.set_message(true, format!("选择目录失败：{err}"), cx);
+                    }
+                    _ => {}
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn collect_caddy_form(&self, cx: &mut Context<Self>) -> Result<(bool, devhub_core::CaddySite), String> {
+        let form = self
+            .caddy_form
+            .as_ref()
+            .ok_or_else(|| "站点表单未打开".to_string())?;
+        let name = form.name.read(cx).value().to_string();
+        let port: u16 = form
+            .port
+            .read(cx)
+            .value()
+            .to_string()
+            .trim()
+            .parse()
+            .map_err(|_| "端口必须是 1–65535 的整数".to_string())?;
+        let domains = form
+            .domains
+            .read(cx)
+            .value()
+            .to_string()
+            .split(|c: char| c == ',' || c.is_whitespace())
+            .filter(|part| !part.is_empty())
+            .map(|part| part.to_string())
+            .collect::<Vec<_>>();
+        let root = form.root.read(cx).value().to_string();
+        let index = form
+            .index
+            .read(cx)
+            .value()
+            .to_string()
+            .split(|c: char| c == ',' || c.is_whitespace())
+            .filter(|part| !part.is_empty())
+            .map(|part| part.to_string())
+            .collect::<Vec<_>>();
+        Ok((
+            form.is_new,
+            devhub_core::CaddySite {
+                id: form.site_id.clone(),
+                name,
+                enabled: form.enabled,
+                address: form.address.clone(),
+                port,
+                domains,
+                root,
+                index,
+            },
+        ))
+    }
+
+    pub fn submit_caddy_form(&mut self, cx: &mut Context<Self>) {
+        let (_is_new, candidate) = match self.collect_caddy_form(cx) {
+            Ok(value) => value,
+            Err(err) => {
+                if let Some(form) = self.caddy_form.as_mut() {
+                    form.error = Some(err);
+                }
+                cx.notify();
+                return;
+            }
+        };
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Err(_) => return,
+        };
+        match devhub_core::caddy_save_site(&install_root, &state, &self.caddy_runtime, &candidate) {
+            Ok(()) => {
+                self.log_info(&format!("保存 Caddy 站点 {}", candidate.name));
+                self.data = load_data();
+                self.caddy_form = None;
+                self.set_message(false, format!("站点 {} 已保存", candidate.name), cx);
+            }
+            Err(errors) => {
+                let message = errors.join("\n");
+                self.log_error(&format!("保存 Caddy 站点失败：{message}"));
+                if let Some(form) = self.caddy_form.as_mut() {
+                    form.error = Some(message);
+                }
+                cx.notify();
+            }
+        }
+    }
+
+    pub fn toggle_caddy_enabled(
+        &mut self,
+        site_id: &str,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Err(_) => return,
+        };
+        match devhub_core::caddy_set_site_enabled(
+            &install_root,
+            &state,
+            &self.caddy_runtime,
+            site_id,
+            enabled,
+        ) {
+            Ok(()) => {
+                self.data = load_data();
+                let action = if enabled { "已启用" } else { "已停用" };
+                self.set_message(false, format!("站点 {site_id} {action}"), cx);
+            }
+            Err(err) => {
+                self.show_site_error(
+                    if enabled { "启用站点失败" } else { "停用站点失败" }.to_string(),
+                    err,
+                    cx,
+                );
+            }
+        }
+    }
+
+    pub fn request_delete_caddy(&mut self, site_id: &str, cx: &mut Context<Self>) {
+        let name = match &self.data {
+            Ok(data) => devhub_core::load_caddy_sites(&data.install_root)
+                .ok()
+                .and_then(|store| store.site(site_id).map(|site| site.name.clone())),
+            Err(_) => None,
+        };
+        if let Some(name) = name {
+            self.caddy_delete = Some(views::caddy_sites::CaddyDeleteState {
+                site_id: site_id.to_string(),
+                name,
+            });
+            self.reset_site_modal_position();
+            cx.notify();
+        }
+    }
+
+    pub fn cancel_delete_caddy(&mut self, cx: &mut Context<Self>) {
+        self.caddy_delete = None;
+        cx.notify();
+    }
+
+    pub fn confirm_delete_caddy(&mut self, cx: &mut Context<Self>) {
+        let Some(pending) = self.caddy_delete.take() else {
+            return;
+        };
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Err(_) => return,
+        };
+        match devhub_core::caddy_remove_site(&install_root, &state, &self.caddy_runtime, &pending.site_id) {
+            Ok(()) => {
+                self.log_info(&format!("删除 Caddy 站点 {}", pending.name));
+                self.data = load_data();
+                self.set_message(false, format!("站点 {} 已删除", pending.name), cx);
+            }
+            Err(err) => {
+                self.show_site_error("删除站点失败".to_string(), err, cx);
             }
         }
     }
@@ -1182,43 +1487,6 @@ impl AppView {
                 self.log_error(&format!("启用 Caddy {version} 失败：{err}"));
                 self.set_message(true, format!("启用 Caddy 失败：{err}"), cx);
             }
-        }
-    }
-
-    pub fn open_caddy_config(&mut self, cx: &mut Context<Self>) {
-        let install_root = match &self.data {
-            Ok(data) => data.install_root.clone(),
-            Err(_) => return,
-        };
-        let dir = install_root.join("config").join("caddy");
-        let _ = std::fs::create_dir_all(&dir);
-        self.open_caddy_dir(&dir, "配置", cx);
-    }
-
-    pub fn open_caddy_logs(&mut self, cx: &mut Context<Self>) {
-        let install_root = match &self.data {
-            Ok(data) => data.install_root.clone(),
-            Err(_) => return,
-        };
-        let path = install_root.join("config").join("caddy").join("devhub.log");
-        if !path.is_file() {
-            self.set_message(true, format!("Caddy 日志不存在：{}", path.display()), cx);
-            return;
-        }
-        match std::process::Command::new("explorer.exe").arg(&path).spawn() {
-            Ok(_) => self.log_info(&format!("打开 Caddy 日志 {}", path.display())),
-            Err(err) => self.set_message(true, format!("无法打开 Caddy 日志：{err}"), cx),
-        }
-    }
-
-    fn open_caddy_dir(&mut self, dir: &std::path::Path, label: &str, cx: &mut Context<Self>) {
-        if !dir.is_dir() {
-            self.set_message(true, format!("Caddy {label}目录不存在：{}", dir.display()), cx);
-            return;
-        }
-        match std::process::Command::new("explorer.exe").arg(dir).spawn() {
-            Ok(_) => self.log_info(&format!("打开 Caddy {label}目录 {}", dir.display())),
-            Err(err) => self.set_message(true, format!("无法打开 Caddy {label}目录：{err}"), cx),
         }
     }
 
@@ -3185,6 +3453,22 @@ impl AppView {
         }
         if let Some(pending) = self.pending_site_delete.as_ref() {
             return Some(views::nginx_sites::delete_modal(
+                pending,
+                palette,
+                self.site_modal_offset,
+                cx,
+            ));
+        }
+        if let Some(form) = self.caddy_form.as_ref() {
+            return Some(views::caddy_sites::form_modal(
+                form,
+                palette,
+                self.site_modal_offset,
+                cx,
+            ));
+        }
+        if let Some(pending) = self.caddy_delete.as_ref() {
+            return Some(views::caddy_sites::delete_modal(
                 pending,
                 palette,
                 self.site_modal_offset,

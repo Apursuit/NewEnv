@@ -1,10 +1,14 @@
+use devhub_core::CaddySite;
 use gpui_kit::{
-    AnyElement, Context, IntoElement, ParentElement, Styled,
+    AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled,
     component::{
         Disableable,
         button::{Button, ButtonVariants},
+        input::{Input, InputState},
         menu::{DropdownMenu as _, PopupMenuItem},
         scroll::ScrollableElement,
+        tooltip::Tooltip,
     },
     div, px,
 };
@@ -13,9 +17,28 @@ use crate::{
     app::{AppData, AppView},
     views::{
         Palette,
+        nginx_sites::{field_row, modal_titlebar},
         runtimes::{InstallProgress, RuntimeTab, runtime_header, version_cmp},
     },
 };
+
+pub struct CaddyFormState {
+    pub is_new: bool,
+    pub site_id: String,
+    pub name: Entity<InputState>,
+    pub enabled: bool,
+    pub address: String,
+    pub port: Entity<InputState>,
+    pub domains: Entity<InputState>,
+    pub root: Entity<InputState>,
+    pub index: Entity<InputState>,
+    pub error: Option<String>,
+}
+
+pub struct CaddyDeleteState {
+    pub site_id: String,
+    pub name: String,
+}
 
 pub fn caddy_website_detail(
     data: &AppData,
@@ -36,8 +59,18 @@ pub fn caddy_website_detail(
         .gap_4()
         .child(runtime_header(RuntimeTab::Caddy))
         .child(caddy_status_bar(data, runtime, palette, cx))
-        .child(caddy_sites_list(data, palette))
+        .child(caddy_sites_list(data, palette, cx))
         .into_any_element()
+}
+
+fn clamp_display(text: &str, max_chars: usize) -> String {
+    let mut chars = text.chars();
+    let collected = chars.by_ref().take(max_chars).collect::<String>();
+    if chars.next().is_some() {
+        format!("{collected}…")
+    } else {
+        text.to_string()
+    }
 }
 
 fn caddy_status_bar(
@@ -86,7 +119,7 @@ fn caddy_status_bar(
     } else {
         active
             .map(|key| key.version.clone())
-            .unwrap_or_else(|| "选择 Caddy 版本".to_string())
+            .unwrap_or_else(|| "选择版本".to_string())
     };
     let entity = cx.entity().downgrade();
     let menu_entries = entries.clone();
@@ -132,13 +165,9 @@ fn caddy_status_bar(
                 .flex_row()
                 .items_center()
                 .gap_2()
+                .child(div().text_sm().child("Caddy"))
                 .child(dropdown)
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(state_color)
-                        .child(state_text),
-                ),
+                .child(div().text_sm().text_color(state_color).child(state_text)),
         );
 
     if let Some(error) = &status.last_error {
@@ -147,7 +176,7 @@ fn caddy_status_bar(
                 .text_xs()
                 .text_color(palette.danger)
                 .whitespace_normal()
-                .child(error.clone()),
+                .child(clamp_display(error, 240)),
         );
     }
 
@@ -205,107 +234,397 @@ fn caddy_status_bar(
                         ),
                 ),
         )
+        .into_any_element()
+}
+
+fn caddy_sites_list(
+    data: &AppData,
+    palette: Palette,
+    cx: &mut Context<AppView>,
+) -> AnyElement {
+    let store = devhub_core::load_caddy_sites(&data.install_root).unwrap_or_default();
+
+    let mut root = div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w(px(0.0))
+        .min_h_0()
+        .gap_4()
         .child(
             div()
                 .flex()
                 .flex_row()
                 .items_center()
+                .justify_between()
+                .gap_3()
+                .child(div().text_lg().child(format!("站点 ({})", store.sites.len())))
+                .child(
+                    Button::new("caddy-site-new")
+                        .compact()
+                        .primary()
+                        .label("+ 新建站点")
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.open_new_caddy_form(window, cx);
+                        })),
+                ),
+        );
+
+    if store.sites.is_empty() {
+        root = root.child(
+            div()
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .flex_1()
+                .min_h_0()
+                .gap_2()
+                .text_color(palette.muted)
+                .child("还没有站点")
+                .child(div().text_sm().child("点击右上角「新建站点」创建第一个 Caddy 站点配置")),
+        );
+    } else {
+        root = root.child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .gap_2()
+                .overflow_y_scrollbar()
+                .id("caddy-sites-list")
+                .children(
+                    store
+                        .sites
+                        .iter()
+                        .map(|site| caddy_site_row(site, palette, cx)),
+                ),
+        );
+    }
+
+    root.into_any_element()
+}
+
+fn caddy_site_row(
+    site: &CaddySite,
+    palette: Palette,
+    cx: &mut Context<AppView>,
+) -> AnyElement {
+    let status_square = div()
+        .flex_shrink_0()
+        .w(px(8.0))
+        .h(px(8.0))
+        .rounded_md()
+        .bg(if site.enabled {
+            palette.success
+        } else {
+            palette.muted
+        });
+
+    let full_name = site.name.clone();
+    let name_row = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .min_w(px(0.0))
+        .gap_2()
+        .child(status_square)
+        .child(
+            div()
+                .id(format!("caddy-site-name-{}", site.id))
+                .flex_1()
+                .min_w(px(0.0))
+                .truncate()
+                .text_sm()
+                .tooltip(move |window, cx| {
+                    Tooltip::new(SharedString::from(full_name.clone())).build(window, cx)
+                })
+                .child(site.name.clone()),
+        );
+
+    let full_address = if site.domains.is_empty() {
+        format!("{}:{}", site.address, site.port)
+    } else {
+        site.domains.join(", ")
+    };
+    let address_text = clamp_display(&full_address, 21);
+    let address = div()
+        .id(format!("caddy-site-address-{}", site.id))
+        .w(px(160.0))
+        .flex_shrink_0()
+        .truncate()
+        .font_family("Consolas")
+        .text_xs()
+        .text_color(palette.muted)
+        .tooltip(move |window, cx| {
+            Tooltip::new(SharedString::from(full_address.clone())).build(window, cx)
+        })
+        .child(address_text);
+
+    let full_root = site.root.clone();
+    let root_link = div()
+        .id(format!("caddy-site-root-{}", site.id))
+        .flex_1()
+        .min_w(px(0.0))
+        .truncate()
+        .font_family("Consolas")
+        .text_xs()
+        .text_color(palette.muted)
+        .tooltip(move |window, cx| {
+            Tooltip::new(SharedString::from(full_root.clone())).build(window, cx)
+        })
+        .child(site.root.clone());
+
+    let meta_row = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .min_w(px(0.0))
+        .gap_2()
+        .child(address)
+        .child(root_link);
+
+    let edit_id = site.id.clone();
+    let toggle_id = site.id.clone();
+    let delete_id = site.id.clone();
+    let toggle_enabled = !site.enabled;
+    let toggle_label = if site.enabled { "禁用" } else { "启用" };
+
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_3()
+        .p_3()
+        .rounded_md()
+        .border_1()
+        .border_color(palette.border)
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(px(0.0))
+                .gap_2()
+                .child(name_row)
+                .child(meta_row),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .flex_shrink_0()
                 .gap_2()
                 .child(
-                    Button::new("caddy-open-config")
+                    Button::new(format!("caddy-site-edit-{edit_id}"))
                         .compact()
-                        .ghost()
-                        .label("打开配置目录")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.open_caddy_config(cx);
+                        .secondary()
+                        .label("编辑")
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.open_edit_caddy_form(&edit_id, window, cx);
                         })),
                 )
                 .child(
-                    Button::new("caddy-open-logs")
+                    Button::new(format!("caddy-site-toggle-{toggle_id}"))
                         .compact()
-                        .ghost()
-                        .label("打开日志")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.open_caddy_logs(cx);
+                        .secondary()
+                        .label(toggle_label)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.toggle_caddy_enabled(&toggle_id, toggle_enabled, cx);
+                        })),
+                )
+                .child(
+                    Button::new(format!("caddy-site-delete-{delete_id}"))
+                        .compact()
+                        .danger()
+                        .label("删除")
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.request_delete_caddy(&delete_id, cx);
                         })),
                 ),
         )
         .into_any_element()
 }
 
-fn caddy_sites_list(data: &AppData, palette: Palette) -> AnyElement {
-    let install_root = &data.install_root;
-    let store = devhub_core::load_caddy_sites(install_root).unwrap_or_default();
+pub(crate) fn form_modal(
+    form: &CaddyFormState,
+    palette: Palette,
+    modal_offset: (f32, f32),
+    cx: &mut Context<AppView>,
+) -> AnyElement {
+    let title = if form.is_new { "新建站点" } else { "编辑站点" };
 
-    let mut column = div()
+    let addr_local = if form.address == "127.0.0.1" {
+        Button::new("caddy-site-addr-local").compact().primary()
+    } else {
+        Button::new("caddy-site-addr-local").compact().ghost()
+    };
+    let addr_any = if form.address == "0.0.0.0" {
+        Button::new("caddy-site-addr-any").compact().primary()
+    } else {
+        Button::new("caddy-site-addr-any").compact().ghost()
+    };
+
+    let root_row = div()
         .flex()
-        .flex_col()
+        .flex_row()
+        .items_center()
         .gap_2()
         .child(
             div()
-                .text_sm()
-                .text_color(palette.muted)
-                .child(format!("站点（{}）", store.sites.len())),
+                .flex_1()
+                .min_w(px(0.0))
+                .child(Input::new(&form.root).id("caddy-site-form-root").w_full()),
+        )
+        .child(
+            Button::new("caddy-site-form-pick-root")
+                .compact()
+                .secondary()
+                .label("选择目录")
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.pick_caddy_root(window, cx);
+                })),
         );
 
-    if !store.sites.is_empty() {
-        for site in &store.sites {
-            let status_text = if site.enabled { "启用" } else { "停用" };
-            let status_color = if site.enabled { palette.success } else { palette.muted };
-            let address = if site.domains.is_empty() {
-                format!("{}:{}", site.address, site.port)
-            } else {
-                format!("{}  ({}:{})", site.domains.join(", "), site.address, site.port)
-            };
-            column = column.child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap_3()
-                    .rounded_md()
-                    .border_1()
-                    .border_color(palette.border)
-                    .p_3()
-                    .child(
-                        div()
-                            .text_sm()
-                            .flex_shrink_0()
-                            .child(site.name.clone()),
-                    )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(status_color)
-                            .flex_shrink_0()
-                            .child(status_text),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(px(0.0))
-                            .text_xs()
-                            .text_color(palette.muted)
-                            .child(address),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(px(0.0))
-                            .text_xs()
-                            .text_color(palette.muted)
-                            .child(site.root.clone()),
-                    ),
-            );
-        }
-    }
-
-    div()
+    let body = div()
         .flex()
         .flex_col()
         .flex_1()
+        .gap_3()
         .min_h_0()
-        .overflow_scrollbar()
-        .child(column)
-        .into_any_element()
+        .overflow_y_scrollbar()
+        .id("caddy-site-form-scroll")
+        .child(field_row(
+            "名称",
+            Input::new(&form.name).id("caddy-site-form-name").w_full(),
+            palette,
+        ))
+        .child(field_row(
+            "监听地址",
+            div()
+                .flex()
+                .flex_row()
+                .gap_2()
+                .child(
+                    addr_local.label("127.0.0.1").on_click(cx.listener(
+                        |this, _, _, cx| this.set_caddy_form_address("127.0.0.1", cx),
+                    )),
+                )
+                .child(
+                    addr_any.label("0.0.0.0").on_click(cx.listener(
+                        |this, _, _, cx| this.set_caddy_form_address("0.0.0.0", cx),
+                    )),
+                ),
+            palette,
+        ))
+        .child(field_row(
+            "端口",
+            Input::new(&form.port).id("caddy-site-form-port").w_full(),
+            palette,
+        ))
+        .child(field_row(
+            "域名（可选）",
+            Input::new(&form.domains).id("caddy-site-form-domains").w_full(),
+            palette,
+        ))
+        .child(field_row("站点目录", root_row, palette))
+        .child(field_row(
+            "入口文件",
+            Input::new(&form.index).id("caddy-site-form-index").w_full(),
+            palette,
+        ));
+
+    let dialog = crate::views::modal_dialog(palette, 640.0, modal_offset)
+        .h(px(560.0))
+        .child(modal_titlebar(
+            "caddy-site-form",
+            title.to_string(),
+            palette,
+            |this, cx| this.close_caddy_form(cx),
+            cx,
+        ))
+        .child(body);
+
+    let dialog = if let Some(error) = form.error.as_ref() {
+        dialog.child(
+            div()
+                .id("caddy-site-form-error")
+                .max_h(px(180.0))
+                .overflow_y_scrollbar()
+                .p_2()
+                .rounded_md()
+                .border_1()
+                .border_color(palette.danger)
+                .text_xs()
+                .text_color(palette.danger)
+                .whitespace_normal()
+                .child(error.clone()),
+        )
+    } else {
+        dialog
+    };
+
+    let dialog = dialog.child(
+        div()
+            .flex()
+            .flex_row()
+            .justify_end()
+            .gap_2()
+            .child(
+                Button::new("caddy-site-form-cancel")
+                    .compact()
+                    .secondary()
+                    .label("取消")
+                    .on_click(cx.listener(|this, _, _, cx| this.close_caddy_form(cx))),
+            )
+            .child(
+                Button::new("caddy-site-form-submit")
+                    .compact()
+                    .primary()
+                    .label("保存")
+                    .on_click(cx.listener(|this, _, _, cx| this.submit_caddy_form(cx))),
+            ),
+    );
+    crate::views::modal_backdrop(palette, dialog).into_any_element()
+}
+
+pub(crate) fn delete_modal(
+    pending: &CaddyDeleteState,
+    palette: Palette,
+    modal_offset: (f32, f32),
+    cx: &mut Context<AppView>,
+) -> AnyElement {
+    let dialog = crate::views::modal_dialog(palette, 460.0, modal_offset)
+        .child(modal_titlebar(
+            "caddy-site-delete",
+            "删除站点".to_string(),
+            palette,
+            |this, cx| this.cancel_delete_caddy(cx),
+            cx,
+        ))
+        .child(div().text_sm().child(format!("确定删除站点「{}」吗？", pending.name)))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .justify_end()
+                .gap_2()
+                .child(
+                    Button::new("caddy-site-delete-cancel")
+                        .compact()
+                        .secondary()
+                        .label("取消")
+                        .on_click(cx.listener(|this, _, _, cx| this.cancel_delete_caddy(cx))),
+                )
+                .child(
+                    Button::new("caddy-site-delete-confirm")
+                        .compact()
+                        .danger()
+                        .label("确认删除")
+                        .on_click(cx.listener(|this, _, _, cx| this.confirm_delete_caddy(cx))),
+                ),
+        );
+    crate::views::modal_backdrop(palette, dialog).into_any_element()
 }

@@ -783,6 +783,67 @@ pub fn apply_site_change(
     result
 }
 
+/// Add or update a single site after validation.
+///
+/// Returns the validation errors as a list when the candidate is rejected,
+/// so callers (CLI and GUI) can present them differently.
+pub fn save_site(
+    install_root: &Path,
+    state: &State,
+    runtime: &CaddyRuntime,
+    candidate: &CaddySite,
+) -> std::result::Result<(), Vec<String>> {
+    let store = load_sites(install_root)
+        .map_err(|err| vec![err])?;
+    let errors = validate_site(&store, candidate, state);
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    let mut store_after = store.clone();
+    let is_new = store.site(&candidate.id).is_none();
+    if is_new {
+        store_after.sites.push(candidate.clone());
+    } else if let Some(slot) = store_after.sites.iter_mut().find(|site| site.id == candidate.id) {
+        *slot = candidate.clone();
+    }
+    apply_site_change(install_root, state, runtime, &store_after).map_err(|err| vec![err.to_string()])
+}
+
+/// Enable or disable a single site.
+pub fn set_site_enabled(
+    install_root: &Path,
+    state: &State,
+    runtime: &CaddyRuntime,
+    site_id: &str,
+    enabled: bool,
+) -> std::result::Result<(), String> {
+    let store = load_sites(install_root)?;
+    if store.site(site_id).is_none() {
+        return Err(format!("未找到站点 {site_id}"));
+    }
+    let mut store_after = store.clone();
+    if let Some(slot) = store_after.sites.iter_mut().find(|site| site.id == site_id) {
+        slot.enabled = enabled;
+    }
+    apply_site_change(install_root, state, runtime, &store_after).map_err(|err| err.to_string())
+}
+
+/// Remove a single site.
+pub fn remove_site(
+    install_root: &Path,
+    state: &State,
+    runtime: &CaddyRuntime,
+    site_id: &str,
+) -> std::result::Result<(), String> {
+    let store = load_sites(install_root)?;
+    if store.site(site_id).is_none() {
+        return Err(format!("未找到站点 {site_id}"));
+    }
+    let mut store_after = store.clone();
+    store_after.sites.retain(|site| site.id != site_id);
+    apply_site_change(install_root, state, runtime, &store_after).map_err(|err| err.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

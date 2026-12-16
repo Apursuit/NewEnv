@@ -476,7 +476,7 @@ fn site_row(site: &Site, palette: Palette, cx: &mut Context<AppView>) -> AnyElem
         .into_any_element()
 }
 
-fn field_row(label: &str, control: impl IntoElement, palette: Palette) -> AnyElement {
+pub(crate) fn field_row(label: &str, control: impl IntoElement, palette: Palette) -> AnyElement {
     div()
         .flex()
         .flex_row()
@@ -501,7 +501,7 @@ fn field_row(label: &str, control: impl IntoElement, palette: Palette) -> AnyEle
         .into_any_element()
 }
 
-fn modal_titlebar(
+pub(crate) fn modal_titlebar(
     id: &str,
     title: String,
     palette: Palette,

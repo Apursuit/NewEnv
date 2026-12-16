@@ -29,6 +29,8 @@ pub use caddy_sites::{
     cli_status as caddy_cli_status, cli_stop as caddy_cli_stop, generate_caddyfile,
     generate_site_id, installed_caddy_root, load_sites as load_caddy_sites,
     port_available as caddy_port_available, save_sites as save_caddy_sites,
+    save_site as caddy_save_site, set_site_enabled as caddy_set_site_enabled,
+    remove_site as caddy_remove_site,
     validate_caddyfile as validate_caddyfile_config, validate_site as validate_caddy_site,
 };
 pub use config::{Config, InitOptions, PathMode, init};
