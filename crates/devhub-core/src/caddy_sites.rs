@@ -40,6 +40,8 @@ pub const CADDY_SITES_SCHEMA_VERSION: u32 = 1;
 const CADDYFILE_NAME: &str = "Caddyfile";
 const CADDY_LOG_NAME: &str = "devhub.log";
 const ADMIN_PORT: u16 = 2019;
+pub const CADDY_FASTCGI_PORT_START: u16 = 9101;
+pub const CADDY_FASTCGI_PORT_END: u16 = 9300;
 
 type SiteResult<T> = std::result::Result<T, String>;
 
@@ -75,6 +77,21 @@ pub struct CaddySite {
     pub domains: Vec<String>,
     pub root: String,
     pub index: Vec<String>,
+    #[serde(default)]
+    pub php: CaddySitePhp,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CaddySitePhp {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub version: Option<String>,
+    #[serde(default)]
+    pub fastcgi_address: String,
+    #[serde(default)]
+    pub fastcgi_port: Option<u16>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,6 +127,156 @@ pub fn caddy_log_path(install_root: &Path) -> PathBuf {
 /// invocation is a new process and cannot hold an in-memory handle.
 pub fn caddy_pidfile_path(install_root: &Path) -> PathBuf {
     caddy_config_dir(install_root).join("caddy.pid")
+}
+
+/// PIDs of php-cgi processes spawned for Caddy sites, keyed by site id.
+/// Used to stop php-cgi processes across CLI invocations (and by the GUI).
+fn caddy_php_pids_path(install_root: &Path) -> PathBuf {
+    caddy_config_dir(install_root).join("php-cgi.json")
+}
+
+fn read_php_pids(install_root: &Path) -> std::collections::BTreeMap<String, u32> {
+    let path = caddy_php_pids_path(install_root);
+    fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+fn write_php_pids(install_root: &Path, pids: &std::collections::BTreeMap<String, u32>) {
+    let path = caddy_php_pids_path(install_root);
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if pids.is_empty() {
+        let _ = fs::remove_file(&path);
+    } else if let Ok(text) = serde_json::to_string(pids) {
+        let _ = fs::write(&path, text);
+    }
+}
+
+fn kill_pid_tree(pid: u32) {
+    let mut command = Command::new("taskkill");
+    command
+        .args(["/PID", &pid.to_string(), "/T", "/F"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    command.creation_flags(CREATE_NO_WINDOW);
+    let _ = command.status();
+}
+
+/// Spawn php-cgi for every enabled PHP site, recording PIDs so they can be
+/// stopped later (CLI path). Returns the number started.
+pub fn cli_start_php(install_root: &Path, state: &State) -> Result<()> {
+    let store = load_sites(install_root).unwrap_or_default();
+    let mut pids = read_php_pids(install_root);
+    let wanted: std::collections::BTreeSet<String> = store
+        .sites
+        .iter()
+        .filter(|site| site.enabled && site.php.enabled)
+        .map(|site| site.id.clone())
+        .collect();
+    // Remove pids that are no longer wanted.
+    let stale: Vec<String> = pids
+        .keys()
+        .filter(|id| !wanted.contains(*id))
+        .cloned()
+        .collect();
+    for id in stale {
+        if let Some(pid) = pids.remove(&id) {
+            kill_pid_tree(pid);
+        }
+    }
+    for site in &store.sites {
+        if !site.enabled || !site.php.enabled {
+            continue;
+        }
+        if let Some(pid) = pids.get(&site.id) {
+            if pid_alive(*pid) {
+                continue;
+            }
+        }
+        match spawn_php_detached(install_root, state, site) {
+            Ok(pid) => {
+                pids.insert(site.id.clone(), pid);
+            }
+            Err(err) => {
+                write_php_pids(install_root, &pids);
+                return Err(crate::error::DevHubError::Unsupported(err));
+            }
+        }
+    }
+    write_php_pids(install_root, &pids);
+    Ok(())
+}
+
+pub fn cli_stop_php(install_root: &Path) {
+    let pids = read_php_pids(install_root);
+    for pid in pids.values() {
+        if pid_alive(*pid) {
+            kill_pid_tree(*pid);
+        }
+    }
+    let _ = fs::remove_file(caddy_php_pids_path(install_root));
+}
+
+fn spawn_php_detached(
+    install_root: &Path,
+    state: &State,
+    site: &CaddySite,
+) -> std::result::Result<u32, String> {
+    let version = site
+        .php
+        .version
+        .as_deref()
+        .ok_or_else(|| format!("站点「{}」启用了 PHP 但未指定 PHP 版本", site.name))?;
+    let port = site
+        .php
+        .fastcgi_port
+        .ok_or_else(|| format!("站点「{}」启用了 PHP 但未分配 FastCGI 端口", site.name))?;
+    let php_root = state
+        .installed
+        .iter()
+        .find(|entry| entry.runtime == "php" && entry.version == version)
+        .map(|entry| entry.path.clone())
+        .ok_or_else(|| format!("PHP 版本 {version} 尚未安装"))?;
+    let exe = php_root.join("php-cgi.exe");
+    if !exe.is_file() {
+        return Err(format!("未找到 php-cgi.exe：{}", exe.display()));
+    }
+    crate::site_runtime::check_port_free(port)
+        .map_err(|err| format!("FastCGI 端口 127.0.0.1:{port} 不可用：{err}"))?;
+    let log_path = crate::site_runtime::php_cgi_log_path(install_root, &site.id);
+    if let Some(parent) = log_path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let log = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log_path)
+        .map_err(|err| format!("打开 php-cgi 日志失败：{err}"))?;
+    let log_err = log
+        .try_clone()
+        .map_err(|err| format!("复制 php-cgi 日志句柄失败：{err}"))?;
+    let mut command = Command::new(&exe);
+    command
+        .args(["-b", &format!("127.0.0.1:{port}")])
+        .current_dir(&php_root)
+        .env("PHPRC", php_root.to_string_lossy().to_string())
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(log))
+        .stderr(Stdio::from(log_err));
+    #[cfg(windows)]
+    {
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x00000200;
+        command.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
+    }
+    let child = command
+        .spawn()
+        .map_err(|err| format!("启动 php-cgi 失败：{err}"))?;
+    Ok(child.id())
 }
 
 fn read_pidfile(install_root: &Path) -> Option<u32> {
@@ -173,6 +340,7 @@ pub fn cli_start(install_root: &Path, state: &State) -> Result<()> {
     if cli_status(install_root).state == ProcessState::Running {
         return Err(crate::error::DevHubError::Unsupported("Caddy 已在运行".into()));
     }
+    cli_start_php(install_root, state)?;
 
     let log_path = caddy_log_path(install_root);
     if let Some(parent) = log_path.parent() {
@@ -243,6 +411,7 @@ pub fn cli_stop(install_root: &Path, state: &State) -> Result<()> {
         // Nothing to stop. Treat as idempotent: the user asked for "stopped"
         // and that is already true.
         let _ = fs::remove_file(caddy_pidfile_path(install_root));
+        cli_stop_php(install_root);
         return Ok(());
     }
     let exe = root.join("caddy.exe");
@@ -256,6 +425,7 @@ pub fn cli_stop(install_root: &Path, state: &State) -> Result<()> {
         )));
     }
     let _ = fs::remove_file(caddy_pidfile_path(install_root));
+    cli_stop_php(install_root);
     Ok(())
 }
 
@@ -325,6 +495,31 @@ fn normalize_site(site: &mut CaddySite) {
     for domain in &mut site.domains {
         *domain = domain.trim().to_lowercase();
     }
+    if site.php.fastcgi_address.trim().is_empty() {
+        site.php.fastcgi_address = "127.0.0.1".to_string();
+    }
+}
+
+/// Allocate a FastCGI port for a Caddy site, from the Caddy-only range
+/// (9101–9300, kept separate from Nginx's 9000–9100 php-cgi pool).
+pub fn allocate_fastcgi_port(store: &CaddySiteStore) -> SiteResult<u16> {
+    let reserved: BTreeSet<u16> = store
+        .sites
+        .iter()
+        .filter(|site| site.php.enabled)
+        .filter_map(|site| site.php.fastcgi_port)
+        .collect();
+    for port in CADDY_FASTCGI_PORT_START..=CADDY_FASTCGI_PORT_END {
+        if reserved.contains(&port) {
+            continue;
+        }
+        if TcpListener::bind(("127.0.0.1", port)).is_ok() {
+            return Ok(port);
+        }
+    }
+    Err(format!(
+        "Caddy FastCGI 端口 {CADDY_FASTCGI_PORT_START}–{CADDY_FASTCGI_PORT_END} 已全部被占用"
+    ))
 }
 
 fn is_valid_site_id(id: &str) -> bool {
@@ -444,6 +639,43 @@ pub fn validate_site(store: &CaddySiteStore, candidate: &CaddySite, state: &Stat
         }
     }
 
+    if candidate.php.enabled {
+        if candidate.php.fastcgi_address != "127.0.0.1" {
+            errors.push("FastCGI 地址目前仅支持 127.0.0.1".to_string());
+        }
+        match candidate.php.version.as_deref() {
+            Some(version) if !version.trim().is_empty() => {
+                let installed = state
+                    .installed
+                    .iter()
+                    .any(|entry| entry.runtime == "php" && entry.version == version);
+                if !installed {
+                    errors.push(format!("PHP 版本 {version} 尚未安装"));
+                }
+            }
+            _ => errors.push("启用 PHP 时必须选择 PHP 版本".to_string()),
+        }
+        match candidate.php.fastcgi_port {
+            Some(port) if (CADDY_FASTCGI_PORT_START..=CADDY_FASTCGI_PORT_END).contains(&port) => {
+                for other in &store.sites {
+                    if other.id != candidate.id
+                        && other.php.enabled
+                        && other.php.fastcgi_port == Some(port)
+                    {
+                        errors.push(format!(
+                            "FastCGI 端口 {port} 已被站点「{}」使用",
+                            other.name
+                        ));
+                    }
+                }
+            }
+            Some(_) => errors.push(format!(
+                "Caddy FastCGI 端口必须在 {CADDY_FASTCGI_PORT_START}–{CADDY_FASTCGI_PORT_END} 之间"
+            )),
+            None => errors.push("启用 PHP 时尚未分配 FastCGI 端口".to_string()),
+        }
+    }
+
     // Address collisions: same listen address + port, or same domain.
     // Mirrors the Nginx rules: a site without domains takes the address:port
     // exclusively; sites with domains may share a port only when domains differ.
@@ -554,6 +786,13 @@ pub fn generate_caddyfile(_install_root: &Path, store: &CaddySiteStore) -> Strin
         for address in site_addresses(site) {
             lines.push(format!("{address} {{"));
             lines.push(format!("\troot * \"{}\"", caddy_escaped_path(&site.root)));
+            if site.php.enabled {
+                let port = site.php.fastcgi_port.unwrap_or(CADDY_FASTCGI_PORT_START);
+                lines.push(format!(
+                    "\tphp_fastcgi {}:{}",
+                    site.php.fastcgi_address, port
+                ));
+            }
             if site.index.is_empty() {
                 lines.push("\tfile_server".to_string());
             } else {
@@ -603,9 +842,15 @@ pub fn write_caddyfile(install_root: &Path, content: &str) -> SiteResult<()> {
     fs::write(&path, content).map_err(|err| format!("写入 Caddyfile 失败：{err}"))
 }
 
+struct CaddyManagedPhp {
+    process: ManagedProcess,
+}
+
 struct RuntimeInner {
     managed: Option<ManagedProcess>,
     last_error: Option<String>,
+    php: std::collections::HashMap<String, CaddyManagedPhp>,
+    php_errors: std::collections::HashMap<String, String>,
 }
 
 /// Single-instance Caddy process manager.
@@ -629,6 +874,8 @@ impl CaddyRuntime {
             inner: Mutex::new(RuntimeInner {
                 managed: None,
                 last_error: None,
+                php: std::collections::HashMap::new(),
+                php_errors: std::collections::HashMap::new(),
             }),
         }
     }
@@ -695,6 +942,12 @@ impl CaddyRuntime {
             return Err(crate::error::DevHubError::Unsupported(detail));
         }
 
+        // Start php-cgi for enabled PHP sites before Caddy, so the FastCGI
+        // upstreams are listening when the Caddyfile is loaded.
+        let store = load_sites(install_root).unwrap_or_default();
+        self.start_php_sites(install_root, state, &store)
+            .map_err(crate::error::DevHubError::Unsupported)?;
+
         let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
         if let Some(process) = inner.managed.as_mut() {
             if matches!(process.poll(), Ok(None)) {
@@ -717,6 +970,91 @@ impl CaddyRuntime {
         Ok(())
     }
 
+    fn start_php_sites(
+        &self,
+        install_root: &Path,
+        state: &State,
+        store: &CaddySiteStore,
+    ) -> std::result::Result<(), String> {
+        for site in &store.sites {
+            if !site.enabled || !site.php.enabled {
+                continue;
+            }
+            self.start_php(install_root, state, site)?;
+        }
+        Ok(())
+    }
+
+    fn start_php(&self, install_root: &Path, state: &State, site: &CaddySite) -> std::result::Result<(), String> {
+        let version = site
+            .php
+            .version
+            .as_deref()
+            .ok_or_else(|| format!("站点「{}」启用了 PHP 但未指定 PHP 版本", site.name))?;
+        let port = site
+            .php
+            .fastcgi_port
+            .ok_or_else(|| format!("站点「{}」启用了 PHP 但未分配 FastCGI 端口", site.name))?;
+        let php_root = state
+            .installed
+            .iter()
+            .find(|entry| entry.runtime == "php" && entry.version == version)
+            .map(|entry| entry.path.clone())
+            .ok_or_else(|| format!("PHP 版本 {version} 尚未安装"))?;
+        let exe = php_root.join("php-cgi.exe");
+        if !exe.is_file() {
+            return Err(format!("未找到 php-cgi.exe：{}", exe.display()));
+        }
+        let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
+        if inner.php.contains_key(&site.id) {
+            return Ok(());
+        }
+        crate::site_runtime::check_port_free(port).map_err(|err| {
+            format!("FastCGI 端口 127.0.0.1:{port} 不可用：{err}")
+        })?;
+        let log_path = crate::site_runtime::php_cgi_log_path(install_root, &site.id);
+        if let Some(parent) = log_path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let php_root_text = php_root.to_string_lossy().to_string();
+        let args = vec!["-b".to_string(), format!("127.0.0.1:{port}")];
+        let mut process = spawn_managed(
+            &exe,
+            &args,
+            &php_root,
+            &log_path,
+            &[("PHPRC", php_root_text)],
+        )?;
+        if let Err(err) = crate::site_runtime::wait_php_ready(&mut process, port, &log_path) {
+            let _ = process.terminate();
+            return Err(format!("启动站点「{}」的 php-cgi 失败：{err}", site.name));
+        }
+        let pid = process.pid();
+        inner.php.insert(
+            site.id.clone(),
+            CaddyManagedPhp { process },
+        );
+        inner.php_errors.remove(&site.id);
+        drop(inner);
+        // Record the pid so the CLI / a later invocation can stop it too.
+        let mut pids = read_php_pids(install_root);
+        pids.insert(site.id.clone(), pid);
+        write_php_pids(install_root, &pids);
+        Ok(())
+    }
+
+    fn stop_all_php(&self, install_root: &Path) {
+        let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
+        let ids = inner.php.keys().cloned().collect::<Vec<_>>();
+        for id in ids {
+            if let Some(mut managed) = inner.php.remove(&id) {
+                let _ = managed.process.terminate();
+            }
+        }
+        drop(inner);
+        let _ = fs::remove_file(caddy_php_pids_path(install_root));
+    }
+
     pub fn reload(&self, install_root: &Path, state: &State) -> Result<()> {
         cli_reload(install_root, state)
     }
@@ -737,7 +1075,44 @@ impl CaddyRuntime {
             }
             inner.managed = None;
         }
+        drop(inner);
+        self.stop_all_php(install_root);
         admin
+    }
+
+    /// Reconcile the php-cgi pool with the store: start php for enabled PHP
+    /// sites, stop php processes whose site was disabled or removed.
+    pub fn reconcile_php(
+        &self,
+        install_root: &Path,
+        state: &State,
+        store: &CaddySiteStore,
+    ) -> Result<()> {
+        let wanted: Vec<&CaddySite> = store
+            .sites
+            .iter()
+            .filter(|site| site.enabled && site.php.enabled)
+            .collect();
+        {
+            let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
+            let wanted_ids: Vec<String> = wanted.iter().map(|site| site.id.clone()).collect();
+            let stale: Vec<String> = inner
+                .php
+                .keys()
+                .filter(|id| !wanted_ids.contains(id))
+                .cloned()
+                .collect();
+            for id in stale {
+                if let Some(mut managed) = inner.php.remove(&id) {
+                    let _ = managed.process.terminate();
+                }
+            }
+        }
+        for site in wanted {
+            self.start_php(install_root, state, site)
+                .map_err(crate::error::DevHubError::Unsupported)?;
+        }
+        Ok(())
     }
 }
 
@@ -765,6 +1140,7 @@ pub fn apply_site_change(
                 validate_caddyfile(&root, &caddyfile_path(install_root))
                     .map_err(crate::error::DevHubError::Unsupported)?;
                 if runtime.status(install_root).state == ProcessState::Running {
+                    runtime.reconcile_php(install_root, state, store_after)?;
                     runtime.reload(install_root, state)?;
                 }
             }
@@ -854,6 +1230,7 @@ mod tests {
             domains: vec![],
             root: std::env::temp_dir().to_string_lossy().to_string(),
             index: vec!["index.html".to_string()],
+            php: CaddySitePhp::default(),
         }
     }
 
@@ -962,5 +1339,29 @@ mod tests {
         assert_eq!(loaded.sites[0].name, "one");
         assert_eq!(loaded.sites[0].port, 8081);
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn caddyfile_emits_php_fastcgi_for_php_sites() {
+        let mut one = site("caddy-site-1", "one", 8081, true);
+        one.php = CaddySitePhp {
+            enabled: true,
+            version: Some("8.4.28".into()),
+            fastcgi_address: "127.0.0.1".into(),
+            fastcgi_port: Some(9101),
+        };
+        let store = CaddySiteStore {
+            schema_version: 1,
+            sites: vec![one],
+        };
+        let text = generate_caddyfile(Path::new("unused"), &store);
+        assert!(text.contains("php_fastcgi 127.0.0.1:9101"));
+        assert!(text.contains("file_server"));
+    }
+
+    #[test]
+    fn fastcgi_port_range_is_separate_from_nginx() {
+        assert!(CADDY_FASTCGI_PORT_START > 9100);
+        assert!(CADDY_FASTCGI_PORT_START <= CADDY_FASTCGI_PORT_END);
     }
 }

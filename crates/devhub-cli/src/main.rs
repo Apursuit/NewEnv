@@ -1236,7 +1236,7 @@ fn enable_ansi_for(_handle_id: u32) {}
 /// Stage 1 supports only static sites. Port conflicts are detected before a
 /// site is saved; configuration changes use `caddy reload` when running.
 fn cmd_caddy_site(args: &[String]) -> i32 {
-    const USAGE: &str = "usage: devhub caddy-site <list|add|edit|remove|enable|disable|start|reload|stop|status> [options]\n  add/edit options: --name <n> --address <127.0.0.1|0.0.0.0> --port <p> --root <abs-path> [--domain <d>]... [--index <f>]...";
+    const USAGE: &str = "usage: devhub caddy-site <list|add|edit|remove|enable|disable|start|reload|stop|status> [options]\n  add/edit options: --name <n> --address <127.0.0.1|0.0.0.0> --port <p> --root <abs-path> [--domain <d>]... [--index <f>]... [--php <version>] [--no-php]";
 
     let config = match Config::load() {
         Ok(config) => config,
@@ -1327,6 +1327,8 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
             let mut domains: Vec<String> = Vec::new();
             let mut index: Vec<String> = vec!["index.html".to_string()];
             let mut id: Option<String> = None;
+            let mut php_version: Option<String> = None;
+            let mut no_php = false;
             let mut i = 1;
             while i < args.len() {
                 match args[i].as_str() {
@@ -1362,6 +1364,15 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
                         }
                         i += 2;
                     }
+                    "--php" => {
+                        php_version = args.get(i + 1).cloned();
+                        i += 2;
+                    }
+                    "--no-php" => {
+                        php_version = None;
+                        no_php = true;
+                        i += 1;
+                    }
                     other => {
                         eprintln!("caddy-site {action}: 未知参数 {other}");
                         eprintln!("{USAGE}");
@@ -1387,6 +1398,31 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
             } else {
                 false
             };
+            // Inherit the existing PHP config when editing, unless overridden.
+            let existing_php = if action == "edit" {
+                store.site(&candidate_id).map(|site| site.php.clone())
+            } else {
+                None
+            };
+            let php = if no_php {
+                devhub_core::CaddySitePhp::default()
+            } else {
+                match php_version {
+                    Some(version) => {
+                        let port = existing_php
+                            .as_ref()
+                            .and_then(|php| if php.enabled { php.fastcgi_port } else { None })
+                            .or_else(|| devhub_core::caddy_allocate_fastcgi_port(&store).ok());
+                        devhub_core::CaddySitePhp {
+                            enabled: true,
+                            version: Some(version),
+                            fastcgi_address: "127.0.0.1".to_string(),
+                            fastcgi_port: port,
+                        }
+                    }
+                    None => existing_php.unwrap_or_default(),
+                }
+            };
             let candidate = devhub_core::CaddySite {
                 id: candidate_id.clone(),
                 name: name.unwrap_or_else(|| format!("站点 {candidate_id}")),
@@ -1408,6 +1444,7 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
                     }
                 },
                 index,
+                php,
             };
 
             if action == "edit" && store.site(&candidate_id).is_none() {

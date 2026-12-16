@@ -615,6 +615,10 @@ pub(crate) struct ManagedProcess {
 }
 
 impl ManagedProcess {
+    pub(crate) fn pid(&self) -> u32 {
+        self.pid
+    }
+
     pub(crate) fn poll(&mut self) -> std::io::Result<Option<std::process::ExitStatus>> {
         self.child.try_wait()
     }
@@ -752,7 +756,7 @@ fn read_pid_file(path: &Path) -> Option<u32> {
     text.trim().parse::<u32>().ok()
 }
 
-fn check_port_free(port: u16) -> std::io::Result<()> {
+pub(crate) fn check_port_free(port: u16) -> std::io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", port))?;
     drop(listener);
     Ok(())
@@ -911,7 +915,7 @@ fn port_listening(port: u16) -> bool {
     TcpStream::connect_timeout(&addr, Duration::from_millis(120)).is_ok()
 }
 
-fn wait_php_ready(process: &mut ManagedProcess, port: u16, log_path: &Path) -> RtResult<()> {
+pub(crate) fn wait_php_ready(process: &mut ManagedProcess, port: u16, log_path: &Path) -> RtResult<()> {
     let deadline = Instant::now() + PHP_START_TIMEOUT;
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     loop {

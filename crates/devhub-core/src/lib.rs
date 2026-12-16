@@ -23,8 +23,10 @@ pub mod state_writer;
 
 pub use cache::{CacheCleanup, cache_size, clear_cache};
 pub use caddy_sites::{
-    CaddyRuntime, CaddySite, CaddySiteStore, CaddyStatus, ProcessState as CaddyProcessState,
+    CaddyRuntime, CaddySite, CaddySitePhp, CaddySiteStore, CaddyStatus,
+    ProcessState as CaddyProcessState, allocate_fastcgi_port as caddy_allocate_fastcgi_port,
     active_caddy_version, apply_site_change, caddy_log_path, caddy_pidfile_path, caddy_sites_path,
+    CADDY_FASTCGI_PORT_START, CADDY_FASTCGI_PORT_END,
     caddyfile_path, cli_reload as caddy_cli_reload, cli_start as caddy_cli_start,
     cli_status as caddy_cli_status, cli_stop as caddy_cli_stop, generate_caddyfile,
     generate_site_id, installed_caddy_root, load_sites as load_caddy_sites,

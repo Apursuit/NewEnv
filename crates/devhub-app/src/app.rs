@@ -1190,7 +1190,7 @@ impl AppView {
     }
 
     pub fn open_new_caddy_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let install_root = match &self.data {
+        let (install_root, state) = match &self.data {
             Ok(data) => {
                 if devhub_core::active_caddy_version(&data.state).is_none() {
                     self.set_message(
@@ -1200,7 +1200,7 @@ impl AppView {
                     );
                     return;
                 }
-                data.install_root.clone()
+                (data.install_root.clone(), data.state.clone())
             }
             Err(_) => return,
         };
@@ -1211,6 +1211,9 @@ impl AppView {
                 return;
             }
         };
+        let php_versions = installed_versions(&state, "php");
+        let php_default = default_version(&state, "php", &php_versions);
+        let php_select = new_version_select(window, cx, &php_versions, php_default.as_deref());
         self.caddy_form = Some(views::caddy_sites::CaddyFormState {
             is_new: true,
             site_id: devhub_core::generate_site_id(&store),
@@ -1221,6 +1224,9 @@ impl AppView {
             domains: new_input(window, cx, "", "demo.test（可选，逗号或空格分隔）"),
             root: new_input(window, cx, "", ""),
             index: new_input(window, cx, "index.html", ""),
+            php_enabled: false,
+            php_select,
+            fastcgi_port: None,
             error: None,
         });
         self.caddy_delete = None;
@@ -1234,8 +1240,8 @@ impl AppView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let install_root = match &self.data {
-            Ok(data) => data.install_root.clone(),
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
             Err(_) => return,
         };
         let store = match devhub_core::load_caddy_sites(&install_root) {
@@ -1249,6 +1255,8 @@ impl AppView {
             self.set_message(true, "站点不存在".into(), cx);
             return;
         };
+        let php_versions = installed_versions(&state, "php");
+        let php_select = new_version_select(window, cx, &php_versions, site.php.version.as_deref());
         self.caddy_form = Some(views::caddy_sites::CaddyFormState {
             is_new: false,
             site_id: site.id.clone(),
@@ -1264,6 +1272,9 @@ impl AppView {
             ),
             root: new_input(window, cx, &site.root, ""),
             index: new_input(window, cx, &site.index.join(", "), ""),
+            php_enabled: site.php.enabled,
+            php_select,
+            fastcgi_port: site.php.fastcgi_port,
             error: None,
         });
         self.caddy_delete = None;
@@ -1279,6 +1290,27 @@ impl AppView {
     pub fn set_caddy_form_address(&mut self, address: &str, cx: &mut Context<Self>) {
         if let Some(form) = self.caddy_form.as_mut() {
             form.address = address.to_string();
+        }
+        cx.notify();
+    }
+
+    pub fn toggle_caddy_form_php(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        let store = self
+            .data
+            .as_ref()
+            .ok()
+            .map(|data| devhub_core::load_caddy_sites(&data.install_root).unwrap_or_default())
+            .unwrap_or_default();
+        let allocated = if enabled && self.caddy_form.as_ref().and_then(|f| f.fastcgi_port).is_none() {
+            devhub_core::caddy_allocate_fastcgi_port(&store).ok()
+        } else {
+            None
+        };
+        if let Some(form) = self.caddy_form.as_mut() {
+            form.php_enabled = enabled;
+            if enabled && form.fastcgi_port.is_none() {
+                form.fastcgi_port = allocated;
+            }
         }
         cx.notify();
     }
@@ -1349,6 +1381,29 @@ impl AppView {
             .filter(|part| !part.is_empty())
             .map(|part| part.to_string())
             .collect::<Vec<_>>();
+        let php = if form.php_enabled {
+            let version = form
+                .php_select
+                .read(cx)
+                .selected_value()
+                .map(|value| value.to_string());
+            let fastcgi_port = match form.fastcgi_port {
+                Some(port) => Some(port),
+                None => {
+                    let store = devhub_core::load_caddy_sites(&self.install_root_for_form())
+                        .unwrap_or_default();
+                    devhub_core::caddy_allocate_fastcgi_port(&store).ok()
+                }
+            };
+            devhub_core::CaddySitePhp {
+                enabled: true,
+                version,
+                fastcgi_address: "127.0.0.1".to_string(),
+                fastcgi_port,
+            }
+        } else {
+            devhub_core::CaddySitePhp::default()
+        };
         Ok((
             form.is_new,
             devhub_core::CaddySite {
@@ -1360,8 +1415,16 @@ impl AppView {
                 domains,
                 root,
                 index,
+                php,
             },
         ))
+    }
+
+    fn install_root_for_form(&self) -> std::path::PathBuf {
+        self.data
+            .as_ref()
+            .map(|data| data.install_root.clone())
+            .unwrap_or_default()
     }
 
     pub fn submit_caddy_form(&mut self, cx: &mut Context<Self>) {

@@ -5,9 +5,11 @@ use gpui_kit::{
     component::{
         Disableable,
         button::{Button, ButtonVariants},
+        checkbox::Checkbox,
         input::{Input, InputState},
         menu::{DropdownMenu as _, PopupMenuItem},
         scroll::ScrollableElement,
+        select::{SearchableVec, Select, SelectState},
         tooltip::Tooltip,
     },
     div, px,
@@ -32,6 +34,9 @@ pub struct CaddyFormState {
     pub domains: Entity<InputState>,
     pub root: Entity<InputState>,
     pub index: Entity<InputState>,
+    pub php_enabled: bool,
+    pub php_select: Entity<SelectState<SearchableVec<SharedString>>>,
+    pub fastcgi_port: Option<u16>,
     pub error: Option<String>,
 }
 
@@ -537,7 +542,40 @@ pub(crate) fn form_modal(
             "入口文件",
             Input::new(&form.index).id("caddy-site-form-index").w_full(),
             palette,
+        ))
+        .child(field_row(
+            "PHP",
+            Checkbox::new("caddy-site-form-php-enabled")
+                .label("启用 PHP")
+                .checked(form.php_enabled)
+                .on_change(cx.listener(|this, checked, _, cx| {
+                    this.toggle_caddy_form_php(*checked, cx);
+                })),
+            palette,
         ));
+
+    let mut body = body;
+    if form.php_enabled {
+        body = body
+            .child(field_row(
+                "PHP 版本",
+                Select::new(&form.php_select)
+                    .id("caddy-site-form-php-version")
+                    .w_full(),
+                palette,
+            ))
+            .child(field_row(
+                "FastCGI 端口",
+                div()
+                    .text_sm()
+                    .child(
+                        form.fastcgi_port
+                            .map(|port| port.to_string())
+                            .unwrap_or_else(|| "-".into()),
+                    ),
+                palette,
+            ));
+    }
 
     let dialog = crate::views::modal_dialog(palette, 640.0, modal_offset)
         .h(px(560.0))
