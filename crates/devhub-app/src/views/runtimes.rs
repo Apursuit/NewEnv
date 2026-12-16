@@ -102,7 +102,7 @@ impl RuntimeTab {
         }
     }
 
-    fn logo(self) -> &'static str {
+    pub(crate) fn logo(self) -> &'static str {
         match self {
             RuntimeTab::Php => "logos/php.png",
             RuntimeTab::Python => "logos/python.png",
@@ -351,7 +351,7 @@ fn secondary_nav_item(
         .into_any_element()
 }
 
-fn runtime_header(tab: RuntimeTab) -> impl IntoElement {
+pub(crate) fn runtime_header(tab: RuntimeTab) -> impl IntoElement {
     div()
         .flex()
         .flex_row()

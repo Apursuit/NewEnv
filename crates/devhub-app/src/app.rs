@@ -1102,8 +1102,27 @@ impl AppView {
         self.run_caddy_action("start", cx);
     }
 
-    pub fn caddy_reload(&mut self, cx: &mut Context<Self>) {
-        self.run_caddy_action("reload", cx);
+    /// Restart = stop then start, so the new process picks up the current
+    /// Caddyfile (matching the Tomcat/Nginx restart semantics).
+    pub fn caddy_restart(&mut self, cx: &mut Context<Self>) {
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Err(_) => return,
+        };
+        let result = self
+            .caddy_runtime
+            .stop()
+            .and_then(|()| self.caddy_runtime.start(&install_root, &state));
+        match result {
+            Ok(()) => {
+                self.log_info("Caddy 重启已完成");
+                self.set_message(false, "Caddy 已重启".to_string(), cx);
+            }
+            Err(err) => {
+                self.log_error(&format!("Caddy 重启失败：{err}"));
+                self.show_site_error("Caddy 重启失败".to_string(), err.to_string(), cx);
+            }
+        }
     }
 
     pub fn caddy_stop(&mut self, cx: &mut Context<Self>) {
@@ -1129,6 +1148,76 @@ impl AppView {
                 self.log_error(&format!("Caddy {action} 失败：{err}"));
                 self.show_site_error(format!("Caddy {action} 失败"), err.to_string(), cx);
             }
+        }
+    }
+
+    /// Select the globally active Caddy version (same as 环境 → Caddy).
+    pub fn select_caddy_version(
+        &mut self,
+        version: &str,
+        variant: &str,
+        cx: &mut Context<Self>,
+    ) {
+        if self.caddy_runtime.status().state == devhub_core::CaddyProcessState::Running {
+            self.set_message(true, "请先停止 Caddy 再切换版本".into(), cx);
+            return;
+        }
+        let same_active = self
+            .data
+            .as_ref()
+            .ok()
+            .and_then(|data| data.state.active.get("caddy"))
+            .is_some_and(|key| key.version == version && key.variant == variant);
+        if same_active {
+            return;
+        }
+        match devhub_core::use_caddy(version, variant) {
+            Ok(_) => {
+                self.log_info(&format!("启用 Caddy {version}"));
+                self.data = load_data();
+                self.set_message(false, format!("已启用 Caddy {version}"), cx);
+            }
+            Err(err) => {
+                self.log_error(&format!("启用 Caddy {version} 失败：{err}"));
+                self.set_message(true, format!("启用 Caddy 失败：{err}"), cx);
+            }
+        }
+    }
+
+    pub fn open_caddy_config(&mut self, cx: &mut Context<Self>) {
+        let install_root = match &self.data {
+            Ok(data) => data.install_root.clone(),
+            Err(_) => return,
+        };
+        let dir = install_root.join("config").join("caddy");
+        let _ = std::fs::create_dir_all(&dir);
+        self.open_caddy_dir(&dir, "配置", cx);
+    }
+
+    pub fn open_caddy_logs(&mut self, cx: &mut Context<Self>) {
+        let install_root = match &self.data {
+            Ok(data) => data.install_root.clone(),
+            Err(_) => return,
+        };
+        let path = install_root.join("config").join("caddy").join("devhub.log");
+        if !path.is_file() {
+            self.set_message(true, format!("Caddy 日志不存在：{}", path.display()), cx);
+            return;
+        }
+        match std::process::Command::new("explorer.exe").arg(&path).spawn() {
+            Ok(_) => self.log_info(&format!("打开 Caddy 日志 {}", path.display())),
+            Err(err) => self.set_message(true, format!("无法打开 Caddy 日志：{err}"), cx),
+        }
+    }
+
+    fn open_caddy_dir(&mut self, dir: &std::path::Path, label: &str, cx: &mut Context<Self>) {
+        if !dir.is_dir() {
+            self.set_message(true, format!("Caddy {label}目录不存在：{}", dir.display()), cx);
+            return;
+        }
+        match std::process::Command::new("explorer.exe").arg(dir).spawn() {
+            Ok(_) => self.log_info(&format!("打开 Caddy {label}目录 {}", dir.display())),
+            Err(err) => self.set_message(true, format!("无法打开 Caddy {label}目录：{err}"), cx),
         }
     }
 
