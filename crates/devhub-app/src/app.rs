@@ -1102,25 +1102,26 @@ impl AppView {
         self.run_caddy_action("start", cx);
     }
 
-    /// Restart = stop then start, so the new process picks up the current
-    /// Caddyfile (matching the Tomcat/Nginx restart semantics).
     pub fn caddy_restart(&mut self, cx: &mut Context<Self>) {
         let (install_root, state) = match &self.data {
             Ok(data) => (data.install_root.clone(), data.state.clone()),
             Err(_) => return,
         };
-        let result = self
-            .caddy_runtime
-            .stop()
-            .and_then(|()| self.caddy_runtime.start(&install_root, &state));
+        let result = if self.caddy_runtime.status().state
+            == devhub_core::CaddyProcessState::Running
+        {
+            self.caddy_runtime.reload(&install_root, &state)
+        } else {
+            devhub_core::caddy_cli_reload(&install_root, &state)
+        };
         match result {
             Ok(()) => {
-                self.log_info("Caddy 重启已完成");
-                self.set_message(false, "Caddy 已重启".to_string(), cx);
+                self.log_info("Caddy 配置已重新加载");
+                self.set_message(false, "Caddy 配置已重新加载".to_string(), cx);
             }
             Err(err) => {
-                self.log_error(&format!("Caddy 重启失败：{err}"));
-                self.show_site_error("Caddy 重启失败".to_string(), err.to_string(), cx);
+                self.log_error(&format!("Caddy 重载失败：{err}"));
+                self.show_site_error("Caddy 重载失败".to_string(), err.to_string(), cx);
             }
         }
     }

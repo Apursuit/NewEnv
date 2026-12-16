@@ -381,6 +381,27 @@ pub fn validate_site(store: &CaddySiteStore, candidate: &CaddySite, state: &Stat
         errors.push(format!("端口 {ADMIN_PORT} 被 Caddy admin 接口占用，请换一个端口"));
     }
 
+    // Reject ports already bound by another process. Skipped when:
+    // - the candidate already exists (editing it: the running Caddy may hold
+    //   the port under this very site), or
+    // - another site in the store already claims the port (reported below).
+    let exists = store.site(&candidate.id).is_some();
+    let claimed = store.sites.iter().any(|other| {
+        other.id != candidate.id && other.address == candidate.address && other.port == candidate.port
+    });
+    if candidate.port != 0
+        && candidate.port != ADMIN_PORT
+        && !exists
+        && !claimed
+        && (candidate.address == "127.0.0.1" || candidate.address == "0.0.0.0")
+        && !port_available(&candidate.address, candidate.port)
+    {
+        errors.push(format!(
+            "端口 {}:{} 已被其他进程占用",
+            candidate.address, candidate.port
+        ));
+    }
+
     if candidate.root.is_empty() {
         errors.push("站点根目录不能为空".to_string());
     } else if candidate.root.contains('"')

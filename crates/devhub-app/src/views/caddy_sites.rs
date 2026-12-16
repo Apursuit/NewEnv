@@ -139,12 +139,6 @@ fn caddy_status_bar(
                         .text_color(state_color)
                         .child(state_text),
                 ),
-        )
-        .child(
-            div()
-                .text_xs()
-                .text_color(palette.muted)
-                .child("站点由命令行 devhub caddy-site 管理；静态站点，HTTP 模式"),
         );
 
     if let Some(error) = &status.last_error {
@@ -254,14 +248,7 @@ fn caddy_sites_list(data: &AppData, palette: Palette) -> AnyElement {
                 .child(format!("站点（{}）", store.sites.len())),
         );
 
-    if store.sites.is_empty() {
-        column = column.child(
-            div()
-                .text_sm()
-                .text_color(palette.muted)
-                .child("暂无 Caddy 站点；使用 devhub caddy-site add 添加"),
-        );
-    } else {
+    if !store.sites.is_empty() {
         for site in &store.sites {
             let status_text = if site.enabled { "启用" } else { "停用" };
             let status_color = if site.enabled { palette.success } else { palette.muted };
