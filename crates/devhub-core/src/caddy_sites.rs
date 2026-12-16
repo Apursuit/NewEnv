@@ -135,7 +135,29 @@ fn caddy_php_pids_path(install_root: &Path) -> PathBuf {
     caddy_config_dir(install_root).join("php-cgi.json")
 }
 
-fn read_php_pids(install_root: &Path) -> std::collections::BTreeMap<String, u32> {
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+enum PhpPidEntry {
+    Record {
+        pid: u32,
+        #[serde(default)]
+        version: String,
+        #[serde(default)]
+        port: u16,
+    },
+    Legacy(u32),
+}
+
+impl PhpPidEntry {
+    fn pid(&self) -> u32 {
+        match self {
+            PhpPidEntry::Record { pid, .. } => *pid,
+            PhpPidEntry::Legacy(pid) => *pid,
+        }
+    }
+}
+
+fn read_php_pids(install_root: &Path) -> std::collections::BTreeMap<String, PhpPidEntry> {
     let path = caddy_php_pids_path(install_root);
     fs::read_to_string(&path)
         .ok()
@@ -143,7 +165,7 @@ fn read_php_pids(install_root: &Path) -> std::collections::BTreeMap<String, u32>
         .unwrap_or_default()
 }
 
-fn write_php_pids(install_root: &Path, pids: &std::collections::BTreeMap<String, u32>) {
+fn write_php_pids(install_root: &Path, pids: &std::collections::BTreeMap<String, PhpPidEntry>) {
     let path = caddy_php_pids_path(install_root);
     if let Some(parent) = path.parent() {
         let _ = fs::create_dir_all(parent);
@@ -153,6 +175,19 @@ fn write_php_pids(install_root: &Path, pids: &std::collections::BTreeMap<String,
     } else if let Ok(text) = serde_json::to_string(pids) {
         let _ = fs::write(&path, text);
     }
+}
+
+fn record_php_pid(install_root: &Path, site_id: &str, pid: u32, version: &str, port: u16) {
+    let mut pids = read_php_pids(install_root);
+    pids.insert(
+        site_id.to_string(),
+        PhpPidEntry::Record {
+            pid,
+            version: version.to_string(),
+            port,
+        },
+    );
+    write_php_pids(install_root, &pids);
 }
 
 fn kill_pid_tree(pid: u32) {
@@ -185,22 +220,46 @@ pub fn cli_start_php(install_root: &Path, state: &State) -> Result<()> {
         .cloned()
         .collect();
     for id in stale {
-        if let Some(pid) = pids.remove(&id) {
-            kill_pid_tree(pid);
+        if let Some(entry) = pids.remove(&id) {
+            let pid = entry.pid();
+            if pid_alive(pid) {
+                kill_pid_tree(pid);
+            }
         }
     }
     for site in &store.sites {
         if !site.enabled || !site.php.enabled {
             continue;
         }
-        if let Some(pid) = pids.get(&site.id) {
-            if pid_alive(*pid) {
+        let wanted_version = site.php.version.as_deref().unwrap_or("");
+        let wanted_port = site.php.fastcgi_port.unwrap_or(0);
+        if let Some(entry) = pids.get(&site.id) {
+            let same_config = match entry {
+                PhpPidEntry::Record { version, port, .. } => {
+                    version == wanted_version && *port == wanted_port
+                }
+                PhpPidEntry::Legacy(_) => false,
+            };
+            if same_config && pid_alive(entry.pid()) {
                 continue;
             }
+            // Config changed (version/port): stop the old process and respawn.
+            let old_pid = entry.pid();
+            if pid_alive(old_pid) {
+                kill_pid_tree(old_pid);
+            }
+            pids.remove(&site.id);
         }
         match spawn_php_detached(install_root, state, site) {
             Ok(pid) => {
-                pids.insert(site.id.clone(), pid);
+                pids.insert(
+                    site.id.clone(),
+                    PhpPidEntry::Record {
+                        pid,
+                        version: wanted_version.to_string(),
+                        port: wanted_port,
+                    },
+                );
             }
             Err(err) => {
                 write_php_pids(install_root, &pids);
@@ -214,9 +273,10 @@ pub fn cli_start_php(install_root: &Path, state: &State) -> Result<()> {
 
 pub fn cli_stop_php(install_root: &Path) {
     let pids = read_php_pids(install_root);
-    for pid in pids.values() {
-        if pid_alive(*pid) {
-            kill_pid_tree(*pid);
+    for entry in pids.values() {
+        let pid = entry.pid();
+        if pid_alive(pid) {
+            kill_pid_tree(pid);
         }
     }
     let _ = fs::remove_file(caddy_php_pids_path(install_root));
@@ -878,6 +938,8 @@ pub fn write_caddyfile(install_root: &Path, content: &str) -> SiteResult<()> {
 
 struct CaddyManagedPhp {
     process: ManagedProcess,
+    version: String,
+    port: u16,
 }
 
 struct RuntimeInner {
@@ -1041,8 +1103,15 @@ impl CaddyRuntime {
             return Err(format!("未找到 php-cgi.exe：{}", exe.display()));
         }
         let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
-        if inner.php.contains_key(&site.id) {
-            return Ok(());
+        if let Some(existing) = inner.php.get(&site.id) {
+            if existing.version == version && existing.port == port {
+                return Ok(());
+            }
+            // The site's PHP version or FastCGI port changed: restart its
+            // php-cgi so the change takes effect without disabling/re-enabling.
+            if let Some(mut managed) = inner.php.remove(&site.id) {
+                let _ = managed.process.terminate();
+            }
         }
         crate::site_runtime::check_port_free(port).map_err(|err| {
             format!("FastCGI 端口 127.0.0.1:{port} 不可用：{err}")
@@ -1067,14 +1136,16 @@ impl CaddyRuntime {
         let pid = process.pid();
         inner.php.insert(
             site.id.clone(),
-            CaddyManagedPhp { process },
+            CaddyManagedPhp {
+                process,
+                version: version.to_string(),
+                port,
+            },
         );
         inner.php_errors.remove(&site.id);
         drop(inner);
         // Record the pid so the CLI / a later invocation can stop it too.
-        let mut pids = read_php_pids(install_root);
-        pids.insert(site.id.clone(), pid);
-        write_php_pids(install_root, &pids);
+        record_php_pid(install_root, &site.id, pid, version, port);
         Ok(())
     }
 
