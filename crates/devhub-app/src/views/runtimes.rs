@@ -221,7 +221,7 @@ pub fn content(
     pending_uninstall: Option<(&str, &str)>,
     nginx_sites: Option<&NginxSitesView<'_>>,
     tomcat_runtime: Option<&TomcatRuntime>,
-    caddy_view: bool,
+    caddy_runtime: Option<&devhub_core::CaddyRuntime>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let right: AnyElement = if tab == RuntimeTab::Nginx {
@@ -245,14 +245,19 @@ pub fn content(
             detail_content(tab, data, palette, installs, pending_uninstall, cx)
                 .into_any_element()
         }
-    } else if tab == RuntimeTab::Caddy && caddy_view {
-        crate::views::caddy_sites::caddy_website_detail(
-            data,
-            palette,
-            installs,
-            pending_uninstall,
-            cx,
-        )
+    } else if tab == RuntimeTab::Caddy {
+        if let Some(runtime) = caddy_runtime {
+            crate::views::caddy_sites::caddy_website_detail(
+                data,
+                runtime,
+                palette,
+                installs,
+                pending_uninstall,
+                cx,
+            )
+        } else {
+            detail_content(tab, data, palette, installs, pending_uninstall, cx).into_any_element()
+        }
     } else {
         detail_content(tab, data, palette, installs, pending_uninstall, cx)
             .into_any_element()

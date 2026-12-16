@@ -21,6 +21,7 @@ use crate::{
 
 pub fn caddy_website_detail(
     data: &crate::app::AppData,
+    runtime: &devhub_core::CaddyRuntime,
     palette: Palette,
     installs: &[InstallProgress<'_>],
     pending_uninstall: Option<(&str, &str)>,
@@ -28,7 +29,9 @@ pub fn caddy_website_detail(
 ) -> AnyElement {
     let install_root = &data.install_root;
     let store = devhub_core::load_caddy_sites(install_root).unwrap_or_default();
-    let status = devhub_core::caddy_cli_status(install_root);
+    // GUI owns the process handle, so status comes from the in-memory runtime
+    // (the CLI pidfile path does not apply here).
+    let status = runtime.status();
     let enabled = devhub_core::active_caddy_version(&data.state).is_some();
     let state_label = match status.state {
         devhub_core::CaddyProcessState::Running => "运行中",

@@ -192,6 +192,7 @@ pub struct AppView {
     focus_handle: FocusHandle,
     modal_focus_active: bool,
     site_runtime: SiteRuntime,
+    caddy_runtime: devhub_core::CaddyRuntime,
     tomcat_runtime: TomcatRuntime,
     #[allow(dead_code)]
     tomcat_poll_task: Option<Task<()>>,
@@ -333,6 +334,7 @@ impl AppView {
             focus_handle,
             modal_focus_active: false,
             site_runtime: SiteRuntime::new(),
+            caddy_runtime: devhub_core::CaddyRuntime::new(),
             tomcat_runtime,
             tomcat_poll_task: Some(tomcat_poll_task),
         }
@@ -1114,9 +1116,9 @@ impl AppView {
             Err(_) => return,
         };
         let result = match action {
-            "start" => devhub_core::caddy_cli_start(&install_root, &state),
-            "reload" => devhub_core::caddy_cli_reload(&install_root, &state),
-            _ => devhub_core::caddy_cli_stop(&install_root, &state),
+            "start" => self.caddy_runtime.start(&install_root, &state),
+            "reload" => self.caddy_runtime.reload(&install_root, &state),
+            _ => self.caddy_runtime.stop(),
         };
         match result {
             Ok(()) => {
@@ -3039,7 +3041,8 @@ impl AppView {
                         pending,
                         sites_view.as_ref(),
                         tomcat_runtime,
-                        self.page == Page::Website && self.tab == RuntimeTab::Caddy,
+                        (self.page == Page::Website && self.tab == RuntimeTab::Caddy)
+                            .then_some(&self.caddy_runtime),
                         cx,
                     )
                     .into_any_element()

@@ -142,14 +142,16 @@ pub fn cli_status(install_root: &Path) -> CaddyStatus {
     }
 }
 
-/// Start Caddy for CLI use.
+/// Start Caddy for CLI use as a detached background process.
 ///
-/// Uses the official `caddy start --pidfile` background command. A previous
-/// version used `spawn_managed` here, but the returned `ManagedProcess` was
-/// dropped when this function returned; its JobHandle has
-/// KILL_ON_JOB_CLOSE, so closing the handle killed the child immediately.
-/// `caddy start` keeps the instance alive across CLI invocations, and the
-/// pidfile plus the admin API provide status/stop without a local handle.
+/// A previous version ran `caddy start` and captured its output with
+/// `Command::output()`. That deadlocks: `caddy start` hands its stdout/stderr
+/// pipe to the `caddy run` child, which never closes it, so `output()` waits
+/// for EOF forever.
+///
+/// Instead, spawn `caddy run` directly, redirect its output to the log file
+/// (a file handle, not a pipe), and do not wait for it. `--pidfile` lets later
+/// CLI invocations find the instance, and the admin API provides stop/reload.
 pub fn cli_start(install_root: &Path, state: &State) -> Result<()> {
     let version = active_caddy_version(state)
         .ok_or_else(|| crate::error::DevHubError::NotFound("Caddy 未启用".into()))?;
@@ -172,20 +174,60 @@ pub fn cli_start(install_root: &Path, state: &State) -> Result<()> {
         return Err(crate::error::DevHubError::Unsupported("Caddy 已在运行".into()));
     }
 
+    let log_path = caddy_log_path(install_root);
+    if let Some(parent) = log_path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|err| crate::error::DevHubError::Unsupported(format!("创建日志目录失败：{err}")))?;
+    }
+    let log = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log_path)
+        .map_err(|err| crate::error::DevHubError::Unsupported(format!("打开日志文件失败：{err}")))?;
+    let log_err = log
+        .try_clone()
+        .map_err(|err| crate::error::DevHubError::Unsupported(format!("复制日志句柄失败：{err}")))?;
+
     let pidfile = caddy_pidfile_path(install_root);
     let config_arg = config.to_string_lossy().to_string();
     let pidfile_arg = pidfile.to_string_lossy().to_string();
-    let output = caddy_output(
-        &exe,
-        &["start", "--config", &config_arg, "--pidfile", &pidfile_arg],
-    )
-    .map_err(|err| crate::error::DevHubError::Unsupported(format!("Caddy start 失败：{err}")))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(crate::error::DevHubError::Unsupported(format!(
-            "Caddy start 失败：{}",
-            stderr.trim()
-        )));
+
+    let mut command = Command::new(&exe);
+    command
+        .args(["run", "--config", &config_arg, "--pidfile", &pidfile_arg])
+        .current_dir(&root)
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(log))
+        .stderr(Stdio::from(log_err));
+    #[cfg(windows)]
+    {
+        // CREATE_NO_WINDOW: no console flash. CREATE_NEW_PROCESS_GROUP plus
+        // detaching from our console lets the child outlive this CLI call.
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x00000200;
+        command.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
+    }
+    command
+        .spawn()
+        .map_err(|err| crate::error::DevHubError::Unsupported(format!("Caddy 启动失败：{err}")))?;
+    // The child writes the pidfile itself; give it a brief moment to come up.
+    let mut ready = false;
+    for _ in 0..30 {
+        if pidfile.is_file() {
+            ready = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    if !ready {
+        // If the process failed immediately (bad config, port busy), surface
+        // the log tail instead of reporting a false success.
+        let tail = crate::site_runtime::read_log_tail(&log_path, 2048);
+        let detail = tail.trim();
+        return Err(crate::error::DevHubError::Unsupported(if detail.is_empty() {
+            "Caddy 启动超时，未生成 pidfile".to_string()
+        } else {
+            format!("Caddy 启动失败：\n{detail}")
+        }));
     }
     Ok(())
 }
