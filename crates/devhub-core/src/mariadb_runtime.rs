@@ -1158,6 +1158,21 @@ pub fn change_root_password(
     Ok(config)
 }
 
+/// Apply a new root password: try ALTER USER with the stored password first;
+/// if that fails (stored password out of sync), fall back to the forced
+/// `--skip-grant-tables` reset.
+pub fn change_or_reset_root_password(
+    install_root: &Path,
+    state: &State,
+    runtime: &MariaDbRuntime,
+    new_password: &str,
+) -> MariaDbResult<MariaDbConfig> {
+    match change_root_password(install_root, state, new_password) {
+        Ok(config) => Ok(config),
+        Err(_) => reset_root_password(install_root, state, runtime, new_password),
+    }
+}
+
 /// Force-reset the root password when the stored password no longer matches
 /// the database (e.g. the config was generated before the password was set).
 /// Stops the managed instance, starts a temporary `--skip-grant-tables`
@@ -1492,6 +1507,51 @@ pub fn list_databases(install_root: &Path, state: &State) -> MariaDbResult<Vec<S
         databases.push(name.to_string());
     }
     Ok(databases)
+}
+
+/// Built-in MariaDB databases that must not be dropped from the UI.
+pub fn is_system_database(name: &str) -> bool {
+    matches!(
+        name,
+        "mysql" | "information_schema" | "performance_schema" | "sys" | "test"
+    )
+}
+
+fn validate_database_name(name: &str) -> MariaDbResult<String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("数据库名不能为空".to_string());
+    }
+    if name.len() > 64 {
+        return Err("数据库名最长 64 个字符".to_string());
+    }
+    if name.contains('`') || name.contains('\'') || name.contains('\\') || name.contains('\0') {
+        return Err("数据库名不能包含 ` ' \\ 等字符".to_string());
+    }
+    Ok(name.to_string())
+}
+
+/// Create a database.
+pub fn create_database(install_root: &Path, state: &State, name: &str) -> MariaDbResult<()> {
+    let name = validate_database_name(name)?;
+    let sql = format!(
+        "CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
+    );
+    run_sql(install_root, state, &sql).map(|_| ())
+}
+
+/// Drop a database. Built-in databases are refused.
+pub fn drop_database(install_root: &Path, state: &State, name: &str) -> MariaDbResult<()> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("数据库名不能为空".to_string());
+    }
+    if is_system_database(name) {
+        return Err(format!("{name} 是自带数据库，不允许删除"));
+    }
+    let name = validate_database_name(name)?;
+    let sql = format!("DROP DATABASE `{name}`;");
+    run_sql(install_root, state, &sql).map(|_| ())
 }
 
 fn log_tail(path: &Path) -> String {

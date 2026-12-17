@@ -251,18 +251,20 @@ impl MariaDbTab {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MariaDbBusy {
     Restarting,
-    Resetting,
-    ChangingPassword,
+    Applying,
     CreatingUser,
+    CreatingDatabase,
+    DropDatabase,
 }
 
 impl MariaDbBusy {
     pub fn label(self) -> &'static str {
         match self {
             MariaDbBusy::Restarting => "重启中",
-            MariaDbBusy::Resetting => "重置中",
-            MariaDbBusy::ChangingPassword => "修改中",
+            MariaDbBusy::Applying => "应用中",
             MariaDbBusy::CreatingUser => "创建中",
+            MariaDbBusy::CreatingDatabase => "创建中",
+            MariaDbBusy::DropDatabase => "删除中",
         }
     }
 }
@@ -271,6 +273,8 @@ impl MariaDbBusy {
 pub struct MariaDbUi {
     pub active_tab: MariaDbTab,
     pub busy: Option<MariaDbBusy>,
+    /// Last observed "server is running" state, used to detect transitions.
+    pub running: bool,
     pub port_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
     pub bind_address: String,
     pub new_password_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
@@ -278,6 +282,7 @@ pub struct MariaDbUi {
     pub user_host_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
     pub user_password_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
     pub user_database_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
+    pub database_name_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
     pub privileges: String,
     pub users: Vec<devhub_core::mariadb_runtime::MariaDbUser>,
     pub databases: Vec<String>,
@@ -960,7 +965,7 @@ fn mariadb_config_panel(
     palette: Palette,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
-    let running = status.state == MariaDbState::Running;
+    let _ = status;
     let busy = ui.busy.is_some();
     let bind_local = if ui.bind_address == "127.0.0.1" {
         Button::new("mariadb-bind-local").compact().primary()
@@ -1066,17 +1071,7 @@ fn mariadb_config_panel(
                                 .child("监听"),
                         )
                         .child(bind_local)
-                        .child(bind_any)
-                        .child(
-                            Button::new("mariadb-settings-apply")
-                                .compact()
-                                .secondary()
-                                .label("应用")
-                                .disabled(busy)
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.apply_mariadb_settings(cx);
-                                })),
-                        ),
+                        .child(bind_any),
                 ),
         ))
         .child(mariadb_section(
@@ -1099,28 +1094,25 @@ fn mariadb_config_panel(
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.generate_mariadb_password(window, cx);
                         })),
-                )
-                .child(
-                    Button::new("mariadb-root-password-apply")
-                        .compact()
-                        .secondary()
-                        .label("修改")
-                        .disabled(!running || busy)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.submit_mariadb_root_password(cx);
-                        })),
-                )
-                .child(
-                    Button::new("mariadb-root-password-reset")
-                        .compact()
-                        .ghost()
-                        .label("重置")
-                        .disabled(busy)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.request_mariadb_password_reset(cx);
-                        })),
                 ),
         ))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_2()
+                .child(
+                    Button::new("mariadb-settings-apply")
+                        .compact()
+                        .primary()
+                        .label("应用")
+                        .disabled(busy)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.apply_mariadb_settings(cx);
+                        })),
+                ),
+        )
         .into_any_element()
 }
 
@@ -1227,18 +1219,66 @@ fn mariadb_databases_panel(
     palette: Palette,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
-    let _ = (status, running, palette, cx);
-    let mut db_rows = div().flex().flex_col().gap_1();
+    let _ = status;
+    let busy = ui.busy.is_some();
+    let mut db_rows = div().flex().flex_col().gap_2();
     for (index, name) in ui.databases.iter().enumerate() {
-        db_rows = db_rows.child(
-            div()
-                .text_xs()
-                .font_family("Consolas")
-                .text_color(palette.foreground)
-                .child(format!("#{} {}", index + 1, name)),
-        );
+        let system = devhub_core::mariadb_runtime::is_system_database(name);
+        let mut row = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .child(
+                div()
+                    .text_sm()
+                    .font_family("Consolas")
+                    .text_color(palette.foreground)
+                    .child(format!("#{} {}", index + 1, name)),
+            );
+        if !system {
+            let db_name = name.clone();
+            row = row.child(
+                Button::new(format!("mariadb-db-drop-{}", index))
+                    .compact()
+                    .ghost()
+                    .label("删除")
+                    .disabled(!running || busy)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.drop_mariadb_database(&db_name, cx);
+                    })),
+            );
+        }
+        db_rows = db_rows.child(row);
     }
-    db_rows.into_any_element()
+    div()
+        .flex()
+        .flex_col()
+        .gap_4()
+        .child(db_rows)
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_2()
+                .child(
+                    Input::new(&ui.database_name_input)
+                        .id("mariadb-database-name")
+                        .w(px(200.0)),
+                )
+                .child(
+                    Button::new("mariadb-database-create")
+                        .compact()
+                        .secondary()
+                        .label("新建数据库")
+                        .disabled(!running || busy)
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.create_mariadb_database(window, cx);
+                        })),
+                ),
+        )
+        .into_any_element()
 }
 
 fn mariadb_status_bar(
@@ -1251,38 +1291,22 @@ fn mariadb_status_bar(
     let busy_kind = ui.busy;
     let status = runtime.status(&data.install_root, &data.state);
     let has_version = status.version.is_some();
+    let base_text = || match status.state {
+        MariaDbState::Stopped => ("已停止", palette.muted),
+        MariaDbState::Initializing => ("初始化中", palette.info),
+        MariaDbState::Starting => ("启动中", palette.info),
+        MariaDbState::Stopping => ("停止中", palette.info),
+        MariaDbState::Running => ("运行中", palette.success),
+        MariaDbState::Error => ("异常", palette.danger),
+    };
     let (state_text, state_color): (&str, Hsla) = if !has_version {
         ("未启用", palette.muted)
-    } else if let Some(kind) = busy_kind {
-        if matches!(kind, MariaDbBusy::Restarting | MariaDbBusy::Resetting)
-            && status.state != MariaDbState::Error
-        {
-            (kind.label(), palette.info)
-        } else if matches!(kind, MariaDbBusy::ChangingPassword | MariaDbBusy::CreatingUser) {
-            match status.state {
-                MariaDbState::Error => ("异常", palette.danger),
-                MariaDbState::Stopped => ("已停止", palette.muted),
-                _ => ("运行中", palette.success),
-            }
-        } else {
-            match status.state {
-                MariaDbState::Stopped => ("已停止", palette.muted),
-                MariaDbState::Initializing => ("初始化中", palette.info),
-                MariaDbState::Starting => ("启动中", palette.info),
-                MariaDbState::Stopping => ("停止中", palette.info),
-                MariaDbState::Running => ("运行中", palette.success),
-                MariaDbState::Error => ("异常", palette.danger),
-            }
-        }
+    } else if matches!(busy_kind, Some(MariaDbBusy::Restarting | MariaDbBusy::Applying))
+        && status.state != MariaDbState::Error
+    {
+        (busy_kind.map(MariaDbBusy::label).unwrap_or(""), palette.info)
     } else {
-        match status.state {
-            MariaDbState::Stopped => ("已停止", palette.muted),
-            MariaDbState::Initializing => ("初始化中", palette.info),
-            MariaDbState::Starting => ("启动中", palette.info),
-            MariaDbState::Stopping => ("停止中", palette.info),
-            MariaDbState::Running => ("运行中", palette.success),
-            MariaDbState::Error => ("异常", palette.danger),
-        }
+        base_text()
     };
     let mut mariadb_entries = data
         .state

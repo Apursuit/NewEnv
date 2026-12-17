@@ -172,7 +172,6 @@ pub struct AppView {
     jobs_persisted_at: Instant,
     pending_clear_jobs: bool,
     pending_cache_clear: bool,
-    pending_mariadb_reset: bool,
     removing: Option<RemoveJob>,
     #[allow(dead_code)]
     uninstall_task: Option<Task<()>>,
@@ -269,17 +268,31 @@ impl AppView {
                     .await;
                 if mariadb_dirty.take_dirty() {
                     let result = this.update(cx, |this, cx| {
-                        if this.mariadb_ui.busy == Some(MariaDbBusy::Restarting) {
-                            // While an apply-triggered restart is in flight,
-                            // finish the indicator once the instance is back
-                            // up (or failed).
-                            if let Ok(data) = &this.data {
-                                let state = this
-                                    .mariadb_runtime
-                                    .status(&data.install_root, &data.state)
-                                    .state;
-                                if matches!(state, MariaDbState::Running | MariaDbState::Error) {
-                                    this.mariadb_ui.busy = None;
+                        if let Ok(data) = &this.data {
+                            let state = this
+                                .mariadb_runtime
+                                .status(&data.install_root, &data.state)
+                                .state;
+                            if this.mariadb_ui.busy == Some(MariaDbBusy::Restarting)
+                                && matches!(state, MariaDbState::Running | MariaDbState::Error)
+                            {
+                                this.mariadb_ui.busy = None;
+                            }
+                            // Auto-refresh the users/databases lists when the
+                            // server transitions to Running (initial start,
+                            // restart, reset, or switching version).
+                            let running = state == MariaDbState::Running;
+                            if running != this.mariadb_ui.running {
+                                this.mariadb_ui.running = running;
+                                if running {
+                                    if this.page == Page::Database
+                                        && this.tab == RuntimeTab::MariaDb
+                                    {
+                                        this.refresh_mariadb_lists(cx);
+                                    }
+                                } else {
+                                    this.mariadb_ui.users.clear();
+                                    this.mariadb_ui.databases.clear();
                                 }
                             }
                         }
@@ -350,6 +363,7 @@ impl AppView {
         let mariadb_ui = views::runtimes::MariaDbUi {
             active_tab: views::runtimes::MariaDbTab::Config,
             busy: None,
+            running: false,
             port_input: new_input(window, cx, "3306", ""),
             bind_address: "127.0.0.1".to_string(),
             new_password_input: new_input(window, cx, "", "新 root 密码（至少 8 位）"),
@@ -357,6 +371,7 @@ impl AppView {
             user_host_input: new_input(window, cx, "localhost", "主机（如 localhost 或 %）"),
             user_password_input: new_input(window, cx, "", "密码（至少 8 位）"),
             user_database_input: new_input(window, cx, "", "数据库（留空表示 *.*）"),
+            database_name_input: new_input(window, cx, "", "数据库名"),
             privileges: "ALL PRIVILEGES".to_string(),
             users: Vec::new(),
             databases: Vec::new(),
@@ -375,7 +390,6 @@ impl AppView {
             jobs_persisted_at: Instant::now(),
             pending_clear_jobs: false,
             pending_cache_clear: false,
-            pending_mariadb_reset: false,
             removing: None,
             uninstall_task: None,
             pending_uninstall: None,
@@ -412,6 +426,18 @@ impl AppView {
         self.tab = tab;
         self.message = None;
         self.pending_uninstall = None;
+        if tab == RuntimeTab::MariaDb && self.page == Page::Database {
+            if let Ok(data) = &self.data {
+                let running = self
+                    .mariadb_runtime
+                    .status(&data.install_root, &data.state)
+                    .state
+                    == MariaDbState::Running;
+                if running {
+                    self.refresh_mariadb_lists(cx);
+                }
+            }
+        }
         cx.notify();
     }
 
@@ -652,15 +678,6 @@ impl AppView {
                 self.close_caddy_form(cx);
             } else {
                 self.submit_caddy_form(cx);
-            }
-            cx.stop_propagation();
-            return;
-        }
-        if self.pending_mariadb_reset {
-            if is_escape {
-                self.cancel_mariadb_password_reset(cx);
-            } else {
-                self.confirm_mariadb_password_reset(cx);
             }
             cx.stop_propagation();
             return;
@@ -1877,6 +1894,9 @@ impl AppView {
         cx.notify();
     }
 
+    /// Unified "应用": saves port/bind changes, and if the password input has
+    /// a value, applies it too (trying ALTER USER first, falling back to a
+    /// forced reset when the stored password is out of sync).
     pub fn apply_mariadb_settings(&mut self, cx: &mut Context<Self>) {
         let (install_root, state) = match &self.data {
             Ok(data) => (data.install_root.clone(), data.state.clone()),
@@ -1899,34 +1919,111 @@ impl AppView {
             return;
         };
         let bind = self.mariadb_ui.bind_address.clone();
-        match devhub_core::mariadb_runtime::set_settings(&install_root, &entry.path, port, &bind) {
-            Ok(_) => {
-                self.log_info(&format!("更新 MariaDB 配置：端口 {port}，监听 {bind}"));
-                let running = self
-                    .mariadb_runtime
-                    .status(&install_root, &state)
-                    .state
-                    == MariaDbState::Running;
-                if running {
-                    // Show "重启中" while the apply-triggered restart is in
-                    // flight; the poll task clears it once Running/Error.
-                    self.mariadb_ui.busy = Some(MariaDbBusy::Restarting);
-                    if let Err(err) = self.mariadb_runtime.restart(&install_root, &state) {
-                        self.mariadb_ui.busy = None;
-                        self.log_error(&format!("重启 MariaDB 失败：{err}"));
-                        self.set_message(true, format!("配置已保存，但重启失败：{err}"), cx);
-                    }
-                } else {
-                    self.set_message(false, "MariaDB 配置已保存".into(), cx);
-                }
-                self.data = load_data();
-            }
-            Err(err) => {
-                self.log_error(&format!("更新 MariaDB 配置失败：{err}"));
-                self.set_message(true, format!("更新 MariaDB 配置失败：{err}"), cx);
-            }
+        let password = self
+            .mariadb_ui
+            .new_password_input
+            .read(cx)
+            .value()
+            .trim()
+            .to_string();
+        let current = devhub_core::mariadb_runtime::load_settings(&install_root);
+        let settings_changed = port != current.port || bind != current.bind_address;
+        let pw_requested = !password.is_empty();
+        if !settings_changed && !pw_requested {
+            return;
         }
+        if pw_requested && password.len() < 8 {
+            self.set_message(true, "密码至少 8 位".into(), cx);
+            return;
+        }
+        let was_running = self
+            .mariadb_runtime
+            .status(&install_root, &state)
+            .state
+            == MariaDbState::Running;
+
+        self.mariadb_ui.busy = Some(MariaDbBusy::Applying);
         cx.notify();
+
+        let runtime = self.mariadb_runtime.clone();
+        let entry_path = entry.path.clone();
+        let thread_install_root = install_root.clone();
+        let thread_state = state.clone();
+        let thread_bind = bind.clone();
+        let (tx, rx) = async_channel::unbounded::<Result<(), String>>();
+        std::thread::spawn(move || {
+            let result = (|| -> Result<(), String> {
+                if pw_requested {
+                    devhub_core::mariadb_runtime::change_or_reset_root_password(
+                        &thread_install_root,
+                        &thread_state,
+                        &runtime,
+                        &password,
+                    )
+                    .map(|_| ())?;
+                }
+                if settings_changed {
+                    devhub_core::mariadb_runtime::set_settings(
+                        &thread_install_root,
+                        &entry_path,
+                        port,
+                        &thread_bind,
+                    )
+                    .map(|_| ())
+                    .map_err(|err| {
+                        if pw_requested {
+                            format!("密码已修改，但保存配置失败：{err}")
+                        } else {
+                            format!("更新 MariaDB 配置失败：{err}")
+                        }
+                    })?;
+                }
+                Ok(())
+            })();
+            let _ = tx.send_blocking(result);
+        });
+        let task = cx.spawn(async move |this, cx| {
+            if let Ok(result) = rx.recv().await {
+                let _ = this.update(cx, |this, cx| {
+                    this.mariadb_ui.busy = None;
+                    match result {
+                        Ok(()) => {
+                            this.log_info(&format!(
+                                "更新 MariaDB 配置：端口 {port}，监听 {bind}，改密码 {pw_requested}"
+                            ));
+                            if (was_running && settings_changed)
+                                || (!was_running && pw_requested)
+                            {
+                                this.mariadb_ui.busy = Some(MariaDbBusy::Restarting);
+                                if let Err(err) =
+                                    this.mariadb_runtime.restart(&install_root, &state)
+                                {
+                                    this.mariadb_ui.busy = None;
+                                    if !was_running {
+                                        let _ = this.mariadb_runtime.start(&install_root, &state);
+                                    }
+                                    this.log_error(&format!("重启 MariaDB 失败：{err}"));
+                                    this.set_message(
+                                        true,
+                                        format!("配置已保存，但重启失败：{err}"),
+                                        cx,
+                                    );
+                                }
+                            } else {
+                                this.set_message(false, "已保存".into(), cx);
+                            }
+                            this.data = load_data();
+                        }
+                        Err(err) => {
+                            this.log_error(&format!("更新 MariaDB 配置失败：{err}"));
+                            this.set_message(true, err, cx);
+                        }
+                    }
+                    cx.notify();
+                });
+            }
+        });
+        self.mariadb_reset_task = Some(task);
     }
 
     pub fn generate_mariadb_password(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1939,143 +2036,6 @@ impl AppView {
         });
         cx.write_to_clipboard(ClipboardItem::new_string(password));
         self.set_message(false, "已生成随机密码".into(), cx);
-    }
-
-    pub fn submit_mariadb_root_password(&mut self, cx: &mut Context<Self>) {
-        let (install_root, state) = match &self.data {
-            Ok(data) => (data.install_root.clone(), data.state.clone()),
-            Err(_) => return,
-        };
-        if self.mariadb_ui.busy.is_some() {
-            return;
-        }
-        let new_password = self
-            .mariadb_ui
-            .new_password_input
-            .read(cx)
-            .value()
-            .to_string();
-        self.mariadb_ui.busy = Some(MariaDbBusy::ChangingPassword);
-        cx.notify();
-
-        let (tx, rx) = async_channel::unbounded::<Result<(), String>>();
-        std::thread::spawn(move || {
-            let result = devhub_core::mariadb_runtime::change_root_password(
-                &install_root,
-                &state,
-                &new_password,
-            )
-            .map(|_| ());
-            let _ = tx.send_blocking(result);
-        });
-        let task = cx.spawn(async move |this, cx| {
-            if let Ok(result) = rx.recv().await {
-                let _ = this.update(cx, |this, cx| {
-                    this.mariadb_ui.busy = None;
-                    match result {
-                        Ok(()) => {
-                            this.log_info("已修改 MariaDB root 密码");
-                            this.set_message(false, "root 密码已修改".into(), cx);
-                        }
-                        Err(err) => {
-                            this.log_error(&format!("修改 root 密码失败：{err}"));
-                            this.set_message(true, format!("修改 root 密码失败：{err}"), cx);
-                        }
-                    }
-                    cx.notify();
-                });
-            }
-        });
-        self.mariadb_reset_task = Some(task);
-    }
-
-    /// Ask for confirmation before the destructive password reset.
-    pub fn request_mariadb_password_reset(&mut self, cx: &mut Context<Self>) {
-        if self.mariadb_ui.busy.is_some() {
-            return;
-        }
-        self.pending_mariadb_reset = true;
-        cx.notify();
-    }
-
-    pub fn cancel_mariadb_password_reset(&mut self, cx: &mut Context<Self>) {
-        self.pending_mariadb_reset = false;
-        cx.notify();
-    }
-
-    pub fn confirm_mariadb_password_reset(&mut self, cx: &mut Context<Self>) {
-        self.pending_mariadb_reset = false;
-        self.reset_mariadb_root_password(cx);
-    }
-
-    /// Force-reset the root password when the stored one no longer matches the
-    /// database (e.g. after a config/db drift). Runs on a background thread
-    /// because stopping the server, starting a temporary `--skip-grant-tables`
-    /// instance and setting the password takes several seconds.
-    pub fn reset_mariadb_root_password(&mut self, cx: &mut Context<Self>) {
-        let (install_root, state) = match &self.data {
-            Ok(data) => (data.install_root.clone(), data.state.clone()),
-            Err(_) => return,
-        };
-        if self.mariadb_ui.busy.is_some() {
-            return;
-        }
-        let new_password = self
-            .mariadb_ui
-            .new_password_input
-            .read(cx)
-            .value()
-            .to_string();
-        self.mariadb_ui.busy = Some(MariaDbBusy::Resetting);
-        cx.notify();
-
-        let runtime = self.mariadb_runtime.clone();
-        let (tx, rx) = async_channel::unbounded::<Result<(), String>>();
-        std::thread::spawn(move || {
-            let result = devhub_core::mariadb_runtime::reset_root_password(
-                &install_root,
-                &state,
-                &runtime,
-                &new_password,
-            )
-            .map(|_| ());
-            let _ = tx.send_blocking(result);
-        });
-        let task = cx.spawn(async move |this, cx| {
-            if let Ok(result) = rx.recv().await {
-                let _ = this.update(cx, |this, cx| {
-                    this.mariadb_ui.busy = None;
-                    match result {
-                        Ok(()) => {
-                            this.log_info("已重置 MariaDB root 密码");
-                            // Start with the new password; report failures.
-                            let start_result = match &this.data {
-                                Ok(data) => this
-                                    .mariadb_runtime
-                                    .start(&data.install_root, &data.state),
-                                Err(_) => Ok(()),
-                            };
-                            if let Err(err) = start_result {
-                                this.log_error(&format!("重置后启动 MariaDB 失败：{err}"));
-                                this.set_message(
-                                    true,
-                                    format!("root 密码已重置，但启动失败：{err}"),
-                                    cx,
-                                );
-                            } else {
-                                this.set_message(false, "root 密码已重置".into(), cx);
-                            }
-                        }
-                        Err(err) => {
-                            this.log_error(&format!("重置 root 密码失败：{err}"));
-                            this.set_message(true, format!("重置 root 密码失败：{err}"), cx);
-                        }
-                    }
-                    cx.notify();
-                });
-            }
-        });
-        self.mariadb_reset_task = Some(task);
     }
 
     pub fn refresh_mariadb_lists(&mut self, cx: &mut Context<Self>) {
@@ -2198,6 +2158,108 @@ impl AppView {
     pub fn set_mariadb_privileges(&mut self, privileges: &str, cx: &mut Context<Self>) {
         self.mariadb_ui.privileges = privileges.to_string();
         cx.notify();
+    }
+
+    pub fn create_mariadb_database(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Err(_) => return,
+        };
+        if self.mariadb_ui.busy.is_some() {
+            return;
+        }
+        let name = self
+            .mariadb_ui
+            .database_name_input
+            .read(cx)
+            .value()
+            .to_string();
+        let name = name.trim().to_string();
+        if name.is_empty() {
+            self.set_message(true, "请输入数据库名".into(), cx);
+            return;
+        }
+        if devhub_core::mariadb_runtime::is_system_database(&name) {
+            self.set_message(true, format!("{name} 是自带数据库名，请换一个"), cx);
+            return;
+        }
+        self.mariadb_ui.busy = Some(MariaDbBusy::CreatingDatabase);
+        cx.notify();
+
+        let (tx, rx) = async_channel::unbounded::<Result<(), String>>();
+        let sql_name = name.clone();
+        std::thread::spawn(move || {
+            let result =
+                devhub_core::mariadb_runtime::create_database(&install_root, &state, &sql_name);
+            let _ = tx.send_blocking(result);
+        });
+        let task = cx.spawn_in(window, async move |this, cx| {
+            if let Ok(result) = rx.recv().await {
+                let _ = this.update_in(cx, |this, window, cx| {
+                    this.mariadb_ui.busy = None;
+                    match result {
+                        Ok(()) => {
+                            this.log_info(&format!("已创建 MariaDB 数据库 {name}"));
+                            this.set_message(false, format!("已创建数据库 {name}"), cx);
+                            this.mariadb_ui.database_name_input.update(cx, |input, cx| {
+                                input.set_value(String::new(), window, cx);
+                            });
+                            this.refresh_mariadb_lists(cx);
+                        }
+                        Err(err) => {
+                            this.log_error(&format!("创建数据库失败：{err}"));
+                            this.set_message(true, format!("创建数据库失败：{err}"), cx);
+                        }
+                    }
+                    cx.notify();
+                });
+            }
+        });
+        self.mariadb_reset_task = Some(task);
+    }
+
+    pub fn drop_mariadb_database(&mut self, name: &str, cx: &mut Context<Self>) {
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Err(_) => return,
+        };
+        if self.mariadb_ui.busy.is_some() {
+            return;
+        }
+        if devhub_core::mariadb_runtime::is_system_database(name) {
+            self.set_message(true, format!("{name} 是自带数据库，不允许删除"), cx);
+            return;
+        }
+        let name = name.to_string();
+        self.mariadb_ui.busy = Some(MariaDbBusy::DropDatabase);
+        cx.notify();
+
+        let (tx, rx) = async_channel::unbounded::<Result<(), String>>();
+        let sql_name = name.clone();
+        std::thread::spawn(move || {
+            let result = devhub_core::mariadb_runtime::drop_database(&install_root, &state, &sql_name);
+            let _ = tx.send_blocking(result);
+        });
+        let task = cx.spawn(async move |this, cx| {
+            if let Ok(result) = rx.recv().await {
+                let _ = this.update(cx, |this, cx| {
+                    this.mariadb_ui.busy = None;
+                    match result {
+                        Ok(()) => {
+                            this.log_info(&format!("已删除 MariaDB 数据库 {name}"));
+                            this.set_message(false, format!("已删除数据库 {name}"), cx);
+                            this.refresh_mariadb_lists(cx);
+                        }
+                        Err(err) => {
+                            this.log_error(&format!("删除数据库失败：{err}"));
+                            this.set_message(true, format!("删除数据库失败：{err}"), cx);
+                        }
+                    }
+                    cx.notify();
+                });
+            }
+        });
+        self.mariadb_reset_task = Some(task);
     }
 
     pub fn start_nginx_global(&mut self, cx: &mut Context<Self>) {
@@ -4094,39 +4156,6 @@ impl AppView {
         if let Some(modal) = self.cache_clear_modal(palette, cx) {
             return Some(modal);
         }
-        if self.pending_mariadb_reset {
-            let dialog = views::modal_dialog(palette, 460.0, (0.0, 0.0))
-                .child(div().text_lg().child("重置 root 密码"))
-                .child(div().text_sm().child(
-                    "将停止 MariaDB，强制重置 root 密码后重新启动。确定继续吗？",
-                ))
-                .child(
-                    div()
-                        .flex()
-                        .flex_row()
-                        .justify_end()
-                        .gap_2()
-                        .child(
-                            Button::new("mariadb-reset-cancel")
-                                .compact()
-                                .secondary()
-                                .label("取消")
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.cancel_mariadb_password_reset(cx);
-                                })),
-                        )
-                        .child(
-                            Button::new("mariadb-reset-confirm")
-                                .compact()
-                                .danger()
-                                .label("确认重置")
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.confirm_mariadb_password_reset(cx);
-                                })),
-                        ),
-                );
-            return Some(views::modal_backdrop(palette, dialog).into_any_element());
-        }
         if let Some(form) = self.site_form.as_ref() {
             if let Ok(data) = &self.data {
                 return Some(views::nginx_sites::form_modal(
@@ -4268,8 +4297,7 @@ impl Render for AppView {
             || self.site_error.is_some()
             || self.pending_site_delete.is_some()
             || self.site_form.is_some()
-            || self.pending_cache_clear
-            || self.pending_mariadb_reset;
+            || self.pending_cache_clear;
         if modal_open != self.modal_focus_active {
             self.modal_focus_active = modal_open;
             if modal_open {
