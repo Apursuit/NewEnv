@@ -68,14 +68,7 @@ fn job_time_text(job: &InstallJob) -> Option<String> {
                 devhub_core::format_duration_ms(job.duration_ms)
             )
         }),
-        JobStatus::Finished | JobStatus::Failed => job.finished_at.map(|finished| {
-            let verb = if job.status == JobStatus::Finished {
-                "完成于"
-            } else {
-                "失败于"
-            };
-            format!("{verb} {}", devhub_core::format_unix_local(finished))
-        }),
+        JobStatus::Finished | JobStatus::Failed => None,
     }
 }
 
@@ -742,9 +735,8 @@ mod tests {
         finished.started_at = Some(1_797_000_000);
         finished.finished_at = Some(1_797_000_075);
         finished.duration_ms = 75_000;
-        let text = job_time_text(&finished).expect("finished job should show its clock");
-        assert!(text.contains("完成于 "));
-        assert!(!text.contains("用时"));
+        let text = job_time_text(&finished);
+        assert!(text.is_none(), "finished job should not show a completion time line");
         assert_eq!(
             job_duration_text(&finished).as_deref(),
             Some("用时 1 分 15 秒")
@@ -754,9 +746,8 @@ mod tests {
         failed.status = JobStatus::Failed;
         failed.finished_at = Some(1_797_000_075);
         failed.duration_ms = 1_500;
-        let text = job_time_text(&failed).expect("failed job should show finish time");
-        assert!(text.contains("失败于 "));
-        assert!(!text.contains("用时"));
+        let text = job_time_text(&failed);
+        assert!(text.is_none(), "failed job should not show a failure time line");
         assert_eq!(job_duration_text(&failed).as_deref(), Some("用时 1.5 秒"));
 
         let mut running = job("go", "1.27.5", "amd64");
