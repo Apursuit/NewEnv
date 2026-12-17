@@ -2076,8 +2076,13 @@ impl AppView {
         let task = cx.spawn(async move |this, cx| {
             if let Ok((users, databases, error)) = rx.recv().await {
                 let _ = this.update(cx, |this, cx| {
-                    this.mariadb_ui.users = users;
-                    this.mariadb_ui.databases = databases;
+                    // Keep the existing order (so newly added entries stay at
+                    // the bottom) and append any entries not seen before.
+                    let old_users = std::mem::take(&mut this.mariadb_ui.users);
+                    this.mariadb_ui.users =
+                        merge_users_order(old_users, users);
+                    let old_dbs = std::mem::take(&mut this.mariadb_ui.databases);
+                    this.mariadb_ui.databases = merge_databases_order(old_dbs, databases);
                     if let Some(error) = error {
                         this.log_error(&format!("查询 MariaDB 信息失败：{error}"));
                         this.set_message(true, format!("查询 MariaDB 信息失败：{error}"), cx);
@@ -4483,6 +4488,44 @@ fn parse_theme_mode(value: &str) -> Option<ThemeMode> {
         "dark" => Some(ThemeMode::Dark),
         _ => None,
     }
+}
+
+/// Preserve the previous ordering so newly created entries stay at the bottom.
+fn merge_databases_order(
+    old: Vec<String>,
+    fetched: Vec<String>,
+) -> Vec<String> {
+    let mut result: Vec<String> = old
+        .into_iter()
+        .filter(|name| fetched.contains(name))
+        .collect();
+    for name in fetched {
+        if !result.contains(&name) {
+            result.push(name);
+        }
+    }
+    result
+}
+
+fn merge_users_order(
+    old: Vec<devhub_core::mariadb_runtime::MariaDbUser>,
+    fetched: Vec<devhub_core::mariadb_runtime::MariaDbUser>,
+) -> Vec<devhub_core::mariadb_runtime::MariaDbUser> {
+    let key = |user: &devhub_core::mariadb_runtime::MariaDbUser| {
+        format!("{}@{}", user.user, user.host)
+    };
+    let fetched_keys: Vec<String> = fetched.iter().map(key).collect();
+    let mut result: Vec<devhub_core::mariadb_runtime::MariaDbUser> = old
+        .into_iter()
+        .filter(|user| fetched_keys.contains(&key(user)))
+        .collect();
+    for user in fetched {
+        let k = key(&user);
+        if !result.iter().any(|existing| key(existing) == k) {
+            result.push(user);
+        }
+    }
+    result
 }
 
 fn save_theme_mode(mode: ThemeMode) -> std::io::Result<()> {

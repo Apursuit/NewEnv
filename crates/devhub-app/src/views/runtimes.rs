@@ -1131,11 +1131,11 @@ fn mariadb_users_panel(
         "SELECT",
     ];
 
-    let mut user_rows = div().flex().flex_col().gap_1();
+    let mut user_rows = div().flex().flex_col().gap_2();
     for user in &ui.users {
         user_rows = user_rows.child(
             div()
-                .text_xs()
+                .text_sm()
                 .font_family("Consolas")
                 .text_color(palette.foreground)
                 .child(format!("{}@{}", user.user, user.host)),
@@ -1163,7 +1163,6 @@ fn mariadb_users_panel(
         .flex()
         .flex_col()
         .gap_4()
-        .child(user_rows)
         .child(
             div()
                 .flex()
@@ -1209,6 +1208,7 @@ fn mariadb_users_panel(
                         })),
                 ),
         )
+        .child(user_rows)
         .into_any_element()
 }
 
@@ -1255,7 +1255,6 @@ fn mariadb_databases_panel(
         .flex()
         .flex_col()
         .gap_4()
-        .child(db_rows)
         .child(
             div()
                 .flex()
@@ -1278,6 +1277,7 @@ fn mariadb_databases_panel(
                         })),
                 ),
         )
+        .child(db_rows)
         .into_any_element()
 }
 
