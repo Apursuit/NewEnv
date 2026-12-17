@@ -946,6 +946,8 @@ fn read_password(install_root: &Path) -> Option<String> {
 pub struct MariaDbUser {
     pub user: String,
     pub host: String,
+    #[serde(default)]
+    pub password: String,
 }
 
 /// A database name shown in the UI.
@@ -1430,13 +1432,64 @@ pub fn generate_and_store_root_password(install_root: &Path) -> MariaDbResult<St
 // Users / databases (read queries + create user)
 // ---------------------------------------------------------------------------
 
-/// List non-system users. Returns an empty list when the server is not running.
+/// Stored passwords for users created through DevHub, keyed by `user@host`.
+/// MariaDB itself only keeps password hashes, so we remember the plaintext
+/// (only for display in the user list).
+fn user_password_store_path(install_root: &Path) -> PathBuf {
+    config_dir(install_root).join("user-passwords.json")
+}
+
+pub fn load_user_passwords(install_root: &Path) -> std::collections::BTreeMap<String, String> {
+    fs::read_to_string(user_password_store_path(install_root))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+fn save_user_passwords(
+    install_root: &Path,
+    store: &std::collections::BTreeMap<String, String>,
+) -> MariaDbResult<()> {
+    if let Some(parent) = user_password_store_path(install_root).parent() {
+        fs::create_dir_all(parent)
+            .map_err(|err| format!("创建 MariaDB 配置目录失败：{err}"))?;
+    }
+    let text = serde_json::to_string_pretty(store)
+        .map_err(|err| format!("序列化用户密码失败：{err}"))?;
+    fs::write(user_password_store_path(install_root), text)
+        .map_err(|err| format!("写入用户密码失败：{err}"))
+}
+
+fn remember_user_password(
+    install_root: &Path,
+    user: &str,
+    host: &str,
+    password: &str,
+) -> MariaDbResult<()> {
+    let mut store = load_user_passwords(install_root);
+    store.insert(format!("{user}@{host}"), password.to_string());
+    save_user_passwords(install_root, &store)
+}
+
+fn forget_user_password(install_root: &Path, user: &str, host: &str) -> MariaDbResult<()> {
+    let mut store = load_user_passwords(install_root);
+    if store.remove(&format!("{user}@{host}")).is_some() {
+        save_user_passwords(install_root, &store)?;
+    }
+    Ok(())
+}
+
+/// List users (including root). Returns an empty list when the server is not
+/// running. Passwords are filled from DevHub's own store; root's password
+/// comes from `mariadb.json`.
 pub fn list_users(install_root: &Path, state: &State) -> MariaDbResult<Vec<MariaDbUser>> {
     let output = run_sql(
         install_root,
         state,
-        "SELECT user, host FROM mysql.user WHERE user NOT IN ('root','mariadb.sys');",
+        "SELECT user, host FROM mysql.user WHERE user NOT IN ('mariadb.sys');",
     )?;
+    let stored = load_user_passwords(install_root);
+    let root_password = load_settings(install_root).root_password;
     let mut users = Vec::new();
     for line in output.lines() {
         let mut parts = line.split('\t');
@@ -1447,23 +1500,30 @@ pub fn list_users(install_root: &Path, state: &State) -> MariaDbResult<Vec<Maria
         if user.is_empty() {
             continue;
         }
+        let password = if user == "root" {
+            root_password.clone()
+        } else {
+            stored
+                .get(&format!("{user}@{host}"))
+                .cloned()
+                .unwrap_or_default()
+        };
         users.push(MariaDbUser {
             user: user.to_string(),
             host: host.to_string(),
+            password,
         });
     }
     Ok(users)
 }
 
-/// Create a MariaDB user and grant it a list of privileges.
+/// Create a MariaDB user (no database grants; bind databases separately).
 pub fn create_user(
     install_root: &Path,
     state: &State,
     user: &str,
     host: &str,
     password: &str,
-    database: &str,
-    privileges: &str,
 ) -> MariaDbResult<()> {
     let user = user.trim();
     let host = host.trim();
@@ -1473,25 +1533,86 @@ pub fn create_user(
     if host.is_empty() {
         return Err("主机不能为空".to_string());
     }
+    if user == "root" {
+        return Err("root 是内置用户，不能新建".to_string());
+    }
     if password.len() < 8 {
         return Err("密码至少 8 位".to_string());
     }
     let user_ident = format!("'{}'@'{}'", sql_escape(user), sql_escape(host));
     let quoted_password = sql_escape(password);
-    let mut sql = format!(
-        "CREATE USER IF NOT EXISTS {user_ident} IDENTIFIED BY '{quoted_password}';"
+    let sql = format!(
+        "CREATE USER IF NOT EXISTS {user_ident} IDENTIFIED BY '{quoted_password}'; FLUSH PRIVILEGES;"
     );
-    let db = database.trim();
-    let grant_scope = if db.is_empty() || db == "*" {
-        "*.*".to_string()
-    } else {
-        format!("`{}`.*", db.replace('`', ""))
-    };
-    let level = privileges.trim();
-    if !level.is_empty() {
-        sql.push_str(&format!("GRANT {level} ON {grant_scope} TO {user_ident}; "));
+    run_sql(install_root, state, &sql)?;
+    remember_user_password(install_root, user, host, password)?;
+    Ok(())
+}
+
+/// Change a (non-root) user's password.
+pub fn change_user_password(
+    install_root: &Path,
+    state: &State,
+    user: &str,
+    host: &str,
+    password: &str,
+) -> MariaDbResult<()> {
+    let user = user.trim();
+    let host = host.trim();
+    if user.is_empty() || host.is_empty() {
+        return Err("用户名和主机不能为空".to_string());
     }
-    sql.push_str("FLUSH PRIVILEGES;");
+    if password.len() < 8 {
+        return Err("密码至少 8 位".to_string());
+    }
+    let user_ident = format!("'{}'@'{}'", sql_escape(user), sql_escape(host));
+    let sql = format!(
+        "ALTER USER {user_ident} IDENTIFIED BY '{}'; FLUSH PRIVILEGES;",
+        sql_escape(password)
+    );
+    run_sql(install_root, state, &sql)?;
+    remember_user_password(install_root, user, host, password)?;
+    Ok(())
+}
+
+/// Drop a user. Built-in `root` (and `mariadb.sys`) cannot be deleted.
+pub fn drop_user(install_root: &Path, state: &State, user: &str, host: &str) -> MariaDbResult<()> {
+    let user = user.trim();
+    let host = host.trim();
+    if user.is_empty() || host.is_empty() {
+        return Err("用户名和主机不能为空".to_string());
+    }
+    if user == "root" {
+        return Err("root 是内置用户，不允许删除".to_string());
+    }
+    if user == "mariadb.sys" {
+        return Err("mariadb.sys 是系统用户，不允许删除".to_string());
+    }
+    let user_ident = format!("'{}'@'{}'", sql_escape(user), sql_escape(host));
+    let sql = format!("DROP USER {user_ident}; FLUSH PRIVILEGES;");
+    run_sql(install_root, state, &sql)?;
+    forget_user_password(install_root, user, host)?;
+    Ok(())
+}
+
+/// Bind a user to a database: grant ALL PRIVILEGES on `db`.* to `'user'@'host'`.
+pub fn bind_user_to_database(
+    install_root: &Path,
+    state: &State,
+    database: &str,
+    user: &str,
+    host: &str,
+) -> MariaDbResult<()> {
+    let database = validate_database_name(database)?;
+    let user = user.trim();
+    let host = host.trim();
+    if user.is_empty() || host.is_empty() {
+        return Err("用户名和主机不能为空".to_string());
+    }
+    let user_ident = format!("'{}'@'{}'", sql_escape(user), sql_escape(host));
+    let sql = format!(
+        "GRANT ALL PRIVILEGES ON `{database}`.* TO {user_ident}; FLUSH PRIVILEGES;"
+    );
     run_sql(install_root, state, &sql).map(|_| ())
 }
 

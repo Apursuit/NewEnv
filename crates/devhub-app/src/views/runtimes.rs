@@ -22,7 +22,10 @@ use gpui_kit::{
 
 use crate::{
     app::{AppData, AppView},
-    views::nginx_sites::{self, NginxSitesView},
+    views::{
+        modal_backdrop, modal_dialog,
+        nginx_sites::{self, NginxSitesView, field_row, modal_titlebar},
+    },
 };
 
 #[derive(Clone, Copy)]
@@ -255,6 +258,7 @@ pub enum MariaDbBusy {
     CreatingUser,
     CreatingDatabase,
     DropDatabase,
+    DropUser,
 }
 
 impl MariaDbBusy {
@@ -265,8 +269,29 @@ impl MariaDbBusy {
             MariaDbBusy::CreatingUser => "创建中",
             MariaDbBusy::CreatingDatabase => "创建中",
             MariaDbBusy::DropDatabase => "删除中",
+            MariaDbBusy::DropUser => "删除中",
         }
     }
+}
+
+/// Form state for the "新建用户 / 修改用户" modal.
+pub struct MariaDbUserFormState {
+    pub is_new: bool,
+    /// Original identity when editing (used as the SQL target).
+    pub edit_user: String,
+    pub edit_host: String,
+    pub user: gpui_kit::Entity<gpui_kit::component::input::InputState>,
+    pub host: gpui_kit::Entity<gpui_kit::component::input::InputState>,
+    pub password: gpui_kit::Entity<gpui_kit::component::input::InputState>,
+    pub error: Option<String>,
+}
+
+/// Form state for the "新建数据库" modal.
+pub struct MariaDbDatabaseFormState {
+    pub name: gpui_kit::Entity<gpui_kit::component::input::InputState>,
+    /// Selected user to bind (`user@host`), if any.
+    pub bind_user: Option<(String, String)>,
+    pub error: Option<String>,
 }
 
 /// Editable state for the MariaDB connection/config/users panel.
@@ -277,13 +302,6 @@ pub struct MariaDbUi {
     pub running: bool,
     pub port_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
     pub bind_address: String,
-    pub new_password_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
-    pub user_name_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
-    pub user_host_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
-    pub user_password_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
-    pub user_database_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
-    pub database_name_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
-    pub privileges: String,
     pub users: Vec<devhub_core::mariadb_runtime::MariaDbUser>,
     pub databases: Vec<String>,
 }
@@ -889,7 +907,6 @@ fn mariadb_database_detail(
     cx: &mut Context<AppView>,
 ) -> AnyElement {
     let status = runtime.status(&data.install_root, &data.state);
-    let config = devhub_core::mariadb_runtime::load_settings_cached(&data.install_root);
 
     let mut tab_bar = div()
         .flex()
@@ -917,7 +934,7 @@ fn mariadb_database_detail(
     let running = status.state == MariaDbState::Running;
     let panel = match ui.active_tab {
         MariaDbTab::Config => mariadb_config_panel(ui, palette, cx),
-        MariaDbTab::Users => mariadb_users_panel(&status, &config, running, ui, palette, cx),
+        MariaDbTab::Users => mariadb_users_panel(&status, running, ui, palette, cx),
         MariaDbTab::Databases => mariadb_databases_panel(&status, running, ui, palette, cx),
     };
 
@@ -948,15 +965,6 @@ fn mariadb_database_detail(
         .into_any_element()
 }
 
-fn mariadb_section(title: &str, content: impl IntoElement) -> AnyElement {
-    div()
-        .flex()
-        .flex_col()
-        .gap_2()
-        .child(div().text_sm().child(title.to_string()))
-        .child(content)
-        .into_any_element()
-}
 
 fn mariadb_config_panel(
     ui: &MariaDbUi,
@@ -1036,236 +1044,426 @@ fn mariadb_config_panel(
 }
 
 fn mariadb_users_panel(
-    status: &devhub_core::mariadb_runtime::MariaDbStatus,
-    config: &devhub_core::mariadb_runtime::MariaDbConfig,
+    _status: &devhub_core::mariadb_runtime::MariaDbStatus,
     running: bool,
     ui: &MariaDbUi,
     palette: Palette,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
-    let _ = status;
-    let privilege_options = [
-        "ALL PRIVILEGES",
-        "SELECT, INSERT, UPDATE, DELETE",
-        "SELECT",
-    ];
-
-    let mut user_rows = div().flex().flex_col().gap_2();
-    for user in &ui.users {
-        user_rows = user_rows.child(
-            div()
-                .text_sm()
-                .font_family("Consolas")
-                .text_color(palette.foreground)
-                .child(format!("{}@{}", user.user, user.host)),
-        );
-    }
-
-    let mut privilege_row = div().flex().flex_row().items_center().gap_1();
-    for option in privilege_options {
-        let selected = ui.privileges == option;
-        let value = option.to_string();
-        let id = format!("mariadb-priv-{}", option.replace(' ', "-"));
-        let button = if selected {
-            Button::new(id).compact().primary()
-        } else {
-            Button::new(id).compact().secondary()
-        };
-        privilege_row = privilege_row.child(button.label(option).on_click(cx.listener(
-            move |this, _, _, cx| {
-                this.set_mariadb_privileges(&value, cx);
-            },
-        )));
-    }
-
-    div()
-        .flex()
-        .flex_col()
-        .gap_4()
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .child(
-                    Input::new(&ui.user_name_input)
-                        .id("mariadb-user-name")
-                        .w(px(130.0)),
-                )
-                .child(
-                    Input::new(&ui.user_host_input)
-                        .id("mariadb-user-host")
-                        .w(px(130.0)),
-                )
-                .child(
-                    Input::new(&ui.user_password_input)
-                        .id("mariadb-user-password")
-                        .w(px(150.0)),
-                )
-                .child(
-                    Input::new(&ui.user_database_input)
-                        .id("mariadb-user-database")
-                        .w(px(150.0)),
-                ),
-        )
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .child(privilege_row)
-                .child(
-                    Button::new("mariadb-user-create")
-                        .compact()
-                        .secondary()
-                        .label("新增用户")
-                        .disabled(!running || ui.busy.is_some())
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.create_mariadb_user(cx);
-                        })),
-                ),
-        )
-        .child(user_rows)
-        .child(mariadb_section(
-            "修改 root 密码",
+    let mut root = div().flex().flex_col().gap_4();
+    root = root.child(
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap_3()
+            .child(
+                div()
+                    .text_lg()
+                    .child(format!("用户 ({})", ui.users.len())),
+            )
+            .child(
+                Button::new("mariadb-user-new")
+                    .compact()
+                    .primary()
+                    .label("+ 新建用户")
+                    .disabled(!running || ui.busy.is_some())
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_new_mariadb_user_form(window, cx);
+                    })),
+            ),
+    );
+    if ui.users.is_empty() {
+        root = root.child(
             div()
                 .flex()
                 .flex_col()
-                .gap_2()
-                .child(
-                    div()
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap_2()
-                        .child(
-                            div()
-                                .w(px(48.0))
-                                .text_xs()
-                                .text_color(palette.muted)
-                                .child("当前"),
-                        )
-                        .child(
-                            div()
-                                .font_family("Consolas")
-                                .text_xs()
-                                .text_color(palette.foreground)
-                                .child(config.root_password.clone()),
-                        )
-                        .child(
-                            Button::new("mariadb-password-copy")
+                .flex_1()
+                .items_center()
+                .justify_center()
+                .py_8()
+                .text_color(palette.muted)
+                .child("没有用户"),
+        );
+    } else {
+        let mut rows = div().flex().flex_col().gap_2();
+        for user in &ui.users {
+            let is_root = user.user == "root";
+            let edit_user = user.user.clone();
+            let edit_host = user.host.clone();
+            let del_user = user.user.clone();
+            let del_host = user.host.clone();
+            let password_text = if user.password.is_empty() {
+                "—".to_string()
+            } else {
+                user.password.clone()
+            };
+            rows = rows.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_3()
+                    .p_3()
+                    .rounded_md()
+                    .border_1()
+                    .border_color(palette.border)
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .gap_2()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .child(format!("{}@{}", user.user, user.host)),
+                            )
+                            .child(
+                                div()
+                                    .font_family("Consolas")
+                                    .text_xs()
+                                    .text_color(palette.muted)
+                                    .child(format!("密码  {password_text}")),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .flex_shrink_0()
+                            .gap_2()
+                            .child(
+                                Button::new(format!(
+                                    "mariadb-user-edit-{}-{}",
+                                    user.user, user.host
+                                ))
                                 .compact()
-                                .ghost()
-                                .label("复制")
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.copy_mariadb_password(cx);
-                                })),
-                        ),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap_2()
-                        .child(
-                            Input::new(&ui.new_password_input)
-                                .id("mariadb-new-password-input")
-                                .w(px(240.0)),
-                        )
-                        .child(
-                            Button::new("mariadb-generate-password")
-                                .compact()
-                                .ghost()
-                                .label("生成")
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.generate_mariadb_password(window, cx);
-                                })),
-                        )
-                        .child(
-                            Button::new("mariadb-root-password-apply")
-                                .compact()
-                                .primary()
+                                .secondary()
                                 .label("修改")
-                                .disabled(ui.busy.is_some())
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.apply_mariadb_root_password(cx);
+                                .disabled(!running || ui.busy.is_some())
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.open_edit_mariadb_user_form(
+                                        &edit_user, &edit_host, window, cx,
+                                    );
                                 })),
-                        ),
-                ),
-        ))
-        .into_any_element()
+                            )
+                            .child(
+                                Button::new(format!(
+                                    "mariadb-user-del-{}-{}",
+                                    user.user, user.host
+                                ))
+                                .compact()
+                                .danger()
+                                .label("删除")
+                                .disabled(is_root || !running || ui.busy.is_some())
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.delete_mariadb_user(&del_user, &del_host, cx);
+                                })),
+                            ),
+                    ),
+            );
+        }
+        root = root.child(rows);
+    }
+    root.into_any_element()
 }
 
 fn mariadb_databases_panel(
-    status: &devhub_core::mariadb_runtime::MariaDbStatus,
+    _status: &devhub_core::mariadb_runtime::MariaDbStatus,
     running: bool,
     ui: &MariaDbUi,
     palette: Palette,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
-    let _ = status;
-    let busy = ui.busy.is_some();
-    let mut db_rows = div().flex().flex_col().gap_2();
-    for (index, name) in ui.databases.iter().enumerate() {
-        let system = devhub_core::mariadb_runtime::is_system_database(name);
-        let mut row = div()
+    let mut root = div().flex().flex_col().gap_4();
+    root = root.child(
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .justify_between()
+            .gap_3()
+            .child(
+                div()
+                    .text_lg()
+                    .child(format!("数据库 ({})", ui.databases.len())),
+            )
+            .child(
+                Button::new("mariadb-db-new")
+                    .compact()
+                    .primary()
+                    .label("+ 新建数据库")
+                    .disabled(!running || ui.busy.is_some())
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.open_mariadb_db_form(window, cx);
+                    })),
+            ),
+    );
+    if ui.databases.is_empty() {
+        root = root.child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .items_center()
+                .justify_center()
+                .py_8()
+                .text_color(palette.muted)
+                .child("没有数据库"),
+        );
+    } else {
+        let mut rows = div().flex().flex_col().gap_2();
+        for (index, name) in ui.databases.iter().enumerate() {
+            let system = devhub_core::mariadb_runtime::is_system_database(name);
+            let db_name = name.clone();
+            rows = rows.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_3()
+                    .p_3()
+                    .rounded_md()
+                    .border_1()
+                    .border_color(palette.border)
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .text_sm()
+                            .font_family("Consolas")
+                            .text_color(palette.foreground)
+                            .child(format!("#{} {}", index + 1, name)),
+                    )
+                    .child(
+                        Button::new(format!("mariadb-db-del-{index}"))
+                            .compact()
+                            .danger()
+                            .label("删除")
+                            .disabled(system || !running || ui.busy.is_some())
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.drop_mariadb_database(&db_name, cx);
+                            })),
+                    ),
+            );
+        }
+        root = root.child(rows);
+    }
+    root.into_any_element()
+}
+
+pub(crate) fn mariadb_user_form_modal(
+    form: &MariaDbUserFormState,
+    palette: Palette,
+    modal_offset: (f32, f32),
+    cx: &mut Context<AppView>,
+) -> AnyElement {
+    let title = if form.is_new { "新建用户" } else { "修改密码" };
+    let mut body = div().flex().flex_col().flex_1().gap_3().min_h_0();
+    if form.is_new {
+        body = body
+            .child(field_row(
+                "用户名",
+                Input::new(&form.user).id("mariadb-user-form-user").w_full(),
+                palette,
+            ))
+            .child(field_row(
+                "主机",
+                Input::new(&form.host).id("mariadb-user-form-host").w_full(),
+                palette,
+            ));
+    } else {
+        body = body.child(field_row(
+            "用户",
+            div()
+                .text_sm()
+                .child(format!("{}@{}", form.edit_user, form.edit_host))
+                .into_any_element(),
+            palette,
+        ));
+    }
+    body = body.child(field_row(
+        "密码",
+        div()
             .flex()
             .flex_row()
             .items_center()
             .gap_2()
             .child(
                 div()
-                    .text_sm()
-                    .font_family("Consolas")
-                    .text_color(palette.foreground)
-                    .child(format!("#{} {}", index + 1, name)),
-            );
-        if !system {
-            let db_name = name.clone();
-            row = row.child(
-                Button::new(format!("mariadb-db-drop-{}", index))
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .child(
+                        Input::new(&form.password)
+                            .id("mariadb-user-form-password")
+                            .w_full(),
+                    ),
+            )
+            .child(
+                Button::new("mariadb-user-form-generate")
                     .compact()
                     .ghost()
-                    .label("删除")
-                    .disabled(!running || busy)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.drop_mariadb_database(&db_name, cx);
+                    .label("生成")
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.generate_mariadb_user_form_password(window, cx);
                     })),
-            );
-        }
-        db_rows = db_rows.child(row);
-    }
-    div()
-        .flex()
-        .flex_col()
-        .gap_4()
-        .child(
+            )
+            .into_any_element(),
+        palette,
+    ));
+
+    let mut dialog = modal_dialog(palette, 520.0, modal_offset)
+        .child(modal_titlebar(
+            "mariadb-user-form",
+            title.to_string(),
+            palette,
+            |this, cx| this.close_mariadb_user_form(cx),
+            cx,
+        ))
+        .child(body);
+    if let Some(error) = form.error.as_ref() {
+        dialog = dialog.child(
             div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .child(
-                    Input::new(&ui.database_name_input)
-                        .id("mariadb-database-name")
-                        .w(px(200.0)),
-                )
-                .child(
-                    Button::new("mariadb-database-create")
-                        .compact()
-                        .secondary()
-                        .label("新建数据库")
-                        .disabled(!running || busy)
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.create_mariadb_database(window, cx);
-                        })),
-                ),
+                .text_xs()
+                .text_color(palette.danger)
+                .whitespace_normal()
+                .child(error.clone()),
+        );
+    }
+    let dialog = dialog.child(
+        div()
+            .flex()
+            .flex_row()
+            .justify_end()
+            .gap_2()
+            .child(
+                Button::new("mariadb-user-form-cancel")
+                    .compact()
+                    .secondary()
+                    .label("取消")
+                    .on_click(cx.listener(|this, _, _, cx| this.close_mariadb_user_form(cx))),
+            )
+            .child(
+                Button::new("mariadb-user-form-submit")
+                    .compact()
+                    .primary()
+                    .label(if form.is_new { "创建" } else { "保存" })
+                    .on_click(cx.listener(|this, _, _, cx| this.submit_mariadb_user_form(cx))),
+            ),
+    );
+    modal_backdrop(palette, dialog).into_any_element()
+}
+
+pub(crate) fn mariadb_db_form_modal(
+    form: &MariaDbDatabaseFormState,
+    users: &[devhub_core::mariadb_runtime::MariaDbUser],
+    palette: Palette,
+    modal_offset: (f32, f32),
+    cx: &mut Context<AppView>,
+) -> AnyElement {
+    let bind_label = form
+        .bind_user
+        .as_ref()
+        .map(|(user, host)| format!("{user}@{host}"))
+        .unwrap_or_else(|| "不绑定".to_string());
+    let entity = cx.entity().downgrade();
+    let menu_users: Vec<(String, String)> = users
+        .iter()
+        .filter(|user| user.user != "root" && user.user != "mariadb.sys")
+        .map(|user| (user.user.clone(), user.host.clone()))
+        .collect();
+    let selected = form.bind_user.clone();
+    let dropdown = Button::new("mariadb-db-form-bind")
+        .compact()
+        .secondary()
+        .label(bind_label)
+        .dropdown_caret(true)
+        .dropdown_menu(move |mut menu, _, _| {
+            let entity_none = entity.clone();
+            menu = menu.item(
+                PopupMenuItem::new("不绑定")
+                    .checked(selected.is_none())
+                    .on_click(move |_, _, cx| {
+                        let _ = entity_none.update(cx, |this, cx| {
+                            this.set_mariadb_db_form_bind_user(None, cx);
+                        });
+                    }),
+            );
+            for (user, host) in &menu_users {
+                let checked = selected
+                    .as_ref()
+                    .map(|(u, h)| u == user && h == host)
+                    .unwrap_or(false);
+                let user_value = user.clone();
+                let host_value = host.clone();
+                let entity_click = entity.clone();
+                menu = menu.item(
+                    PopupMenuItem::new(format!("{user}@{host}"))
+                        .checked(checked)
+                        .on_click(move |_, _, cx| {
+                            let _ = entity_click.update(cx, |this, cx| {
+                                this.set_mariadb_db_form_bind_user(
+                                    Some((user_value.clone(), host_value.clone())),
+                                    cx,
+                                );
+                            });
+                        }),
+                );
+            }
+            menu
+        });
+
+    let dialog = modal_dialog(palette, 520.0, modal_offset)
+        .child(modal_titlebar(
+            "mariadb-db-form",
+            "新建数据库".to_string(),
+            palette,
+            |this, cx| this.close_mariadb_db_form(cx),
+            cx,
+        ))
+        .child(field_row(
+            "数据库名",
+            Input::new(&form.name).id("mariadb-db-form-name").w_full(),
+            palette,
+        ))
+        .child(field_row("绑定用户", dropdown.into_any_element(), palette));
+    let dialog = if let Some(error) = form.error.as_ref() {
+        dialog.child(
+            div()
+                .text_xs()
+                .text_color(palette.danger)
+                .whitespace_normal()
+                .child(error.clone()),
         )
-        .child(db_rows)
-        .into_any_element()
+    } else {
+        dialog
+    };
+    let dialog = dialog.child(
+        div()
+            .flex()
+            .flex_row()
+            .justify_end()
+            .gap_2()
+            .child(
+                Button::new("mariadb-db-form-cancel")
+                    .compact()
+                    .secondary()
+                    .label("取消")
+                    .on_click(cx.listener(|this, _, _, cx| this.close_mariadb_db_form(cx))),
+            )
+            .child(
+                Button::new("mariadb-db-form-submit")
+                    .compact()
+                    .primary()
+                    .label("创建")
+                    .on_click(cx.listener(|this, _, _, cx| this.submit_mariadb_db_form(cx))),
+            ),
+    );
+    modal_backdrop(palette, dialog).into_any_element()
 }
 
 fn mariadb_status_bar(
