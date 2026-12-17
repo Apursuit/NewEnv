@@ -1,5 +1,6 @@
 use crate::site_runtime::{read_log_tail, spawn_managed, ManagedProcess};
 use crate::state::{InstalledRuntime, State};
+use serde::{Deserialize, Serialize};
 use std::{
     fs,
     net::{SocketAddr, TcpListener, TcpStream},
@@ -119,45 +120,170 @@ pub fn active_mariadb_root(state: &State) -> Option<PathBuf> {
 // Initialization / password / config
 // ---------------------------------------------------------------------------
 
-/// Generate a 32-char strong password (letters + digits, grouped).
-fn generate_password() -> String {
+/// Characters used for generated passwords: letters + digits, no confusing
+/// glyphs (0/O, 1/l/I).
+const PASSWORD_CHARSET: &[u8] =
+    b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+const PASSWORD_LENGTH: usize = 32;
+
+/// Fill `buf` with cryptographically secure random bytes.
+#[cfg(windows)]
+fn fill_random(buf: &mut [u8]) {
+    // BCryptGenRandom from bcrypt.dll (Windows Vista+).
+    #[link(name = "bcrypt")]
+    unsafe extern "system" {
+        fn BCryptGenRandom(
+            hAlgorithm: *mut core::ffi::c_void,
+            pbBuffer: *mut u8,
+            cbBuffer: u32,
+            dwFlags: u32,
+        ) -> i32;
+    }
+    const BCRYPT_USE_SYSTEM_PREFERRED_RNG: u32 = 0x0000_0002;
+    let status = unsafe {
+        BCryptGenRandom(
+            std::ptr::null_mut(),
+            buf.as_mut_ptr(),
+            buf.len() as u32,
+            BCRYPT_USE_SYSTEM_PREFERRED_RNG,
+        )
+    };
+    if status != 0 {
+        // Fall back to a time-seeded PRNG if the system RNG is unavailable.
+        fallback_random(buf);
+    }
+}
+
+#[cfg(not(windows))]
+fn fill_random(buf: &mut [u8]) {
+    // Read from the OS entropy source on non-Windows hosts.
+    if let Ok(mut file) = fs::File::open("/dev/urandom") {
+        use std::io::Read;
+        if file.read_exact(buf).is_ok() {
+            return;
+        }
+    }
+    fallback_random(buf);
+}
+
+fn fallback_random(buf: &mut [u8]) {
     use std::time::{SystemTime, UNIX_EPOCH};
     static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    const CHARSET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-    let now = SystemTime::now()
+    let mut seed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos() as u64)
-        .unwrap_or(0);
-    let counter = COUNTER.fetch_add(1, Ordering::Relaxed);
-    let mut seed = now ^ counter.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xDEAD_BEEF_1234_5678;
-    let mut out = String::with_capacity(32);
-    for _ in 0..32 {
+        .unwrap_or(0)
+        ^ COUNTER
+            .fetch_add(1, Ordering::Relaxed)
+            .wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    for byte in buf.iter_mut() {
         seed ^= seed << 13;
         seed ^= seed >> 7;
         seed ^= seed << 17;
-        let idx = (seed % CHARSET.len() as u64) as usize;
-        out.push(CHARSET[idx] as char);
+        *byte = (seed & 0xFF) as u8;
+    }
+}
+
+/// Generate a strong random password (32 chars, letters + digits).
+pub fn generate_password() -> String {
+    let mut out = String::with_capacity(PASSWORD_LENGTH);
+    let mut random = [0u8; PASSWORD_LENGTH];
+    fill_random(&mut random);
+    for byte in random {
+        let idx = (byte as usize) % PASSWORD_CHARSET.len();
+        out.push(PASSWORD_CHARSET[idx] as char);
     }
     out
 }
 
-/// Read the stored root password, generating and persisting one when absent.
-fn ensure_root_password(install_root: &Path) -> MariaDbResult<String> {
-    let path = password_path(install_root);
-    if let Ok(existing) = fs::read_to_string(&path) {
-        let trimmed = existing.trim();
-        if !trimmed.is_empty() {
-            return Ok(trimmed.to_string());
+/// Configuration for the DevHub-managed MariaDB instance, persisted at
+/// `config/mariadb/mariadb.json`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct MariaDbConfig {
+    #[serde(default = "default_port_value")]
+    pub port: u16,
+    #[serde(default = "default_bind_address")]
+    pub bind_address: String,
+    #[serde(default)]
+    pub root_password: String,
+}
+
+fn default_port_value() -> u16 {
+    DEFAULT_PORT
+}
+
+fn default_bind_address() -> String {
+    "127.0.0.1".to_string()
+}
+
+impl Default for MariaDbConfig {
+    fn default() -> Self {
+        Self {
+            port: DEFAULT_PORT,
+            bind_address: default_bind_address(),
+            root_password: String::new(),
         }
     }
-    let password = generate_password();
-    if let Some(parent) = path.parent() {
+}
+
+/// Path of the structured MariaDB config (`config/mariadb/mariadb.json`).
+pub fn settings_path(install_root: &Path) -> PathBuf {
+    config_dir(install_root).join("mariadb.json")
+}
+
+/// Load `mariadb.json`. When missing or malformed, return defaults and, when
+/// a legacy `root-password.txt` exists, migrate its password over.
+pub fn load_settings(install_root: &Path) -> MariaDbConfig {
+    let path = settings_path(install_root);
+    if let Ok(text) = fs::read_to_string(&path) {
+        if let Ok(mut config) = serde_json::from_str::<MariaDbConfig>(&text) {
+            if config.root_password.is_empty() {
+                if let Some(legacy) = read_legacy_password(install_root) {
+                    config.root_password = legacy;
+                }
+            }
+            if config.bind_address.is_empty() {
+                config.bind_address = default_bind_address();
+            }
+            return config;
+        }
+    }
+    let mut config = MariaDbConfig::default();
+    if let Some(legacy) = read_legacy_password(install_root) {
+        config.root_password = legacy;
+    }
+    config
+}
+
+fn read_legacy_password(install_root: &Path) -> Option<String> {
+    fs::read_to_string(password_path(install_root))
+        .ok()
+        .map(|text| text.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+/// Persist `mariadb.json`.
+pub fn save_settings(install_root: &Path, config: &MariaDbConfig) -> MariaDbResult<()> {
+    if let Some(parent) = settings_path(install_root).parent() {
         fs::create_dir_all(parent)
             .map_err(|err| format!("创建 MariaDB 配置目录失败：{err}"))?;
     }
-    fs::write(&path, format!("{password}\n"))
-        .map_err(|err| format!("写入 MariaDB root 密码失败：{err}"))?;
-    Ok(password)
+    let text = serde_json::to_string_pretty(config)
+        .map_err(|err| format!("序列化 MariaDB 配置失败：{err}"))?;
+    fs::write(settings_path(install_root), text)
+        .map_err(|err| format!("写入 MariaDB 配置失败：{err}"))
+}
+
+/// Ensure the root password exists in `mariadb.json` (generating a fresh one
+/// when absent), returning the effective config.
+fn ensure_root_password(install_root: &Path) -> MariaDbResult<MariaDbConfig> {
+    let mut config = load_settings(install_root);
+    if config.root_password.trim().is_empty() {
+        config.root_password = generate_password();
+        save_settings(install_root, &config)?;
+    }
+    Ok(config)
 }
 
 /// True when the data directory contains an initialized system schema.
@@ -170,6 +296,7 @@ fn render_my_ini(
     data_dir: &Path,
     error_log: &Path,
     port: u16,
+    bind_address: &str,
 ) -> String {
     let root = mariadb_root.to_string_lossy().replace('\\', "/");
     let data = data_dir.to_string_lossy().replace('\\', "/");
@@ -180,7 +307,7 @@ fn render_my_ini(
          basedir={root}\n\
          datadir={data}\n\
          port={port}\n\
-         bind-address=127.0.0.1\n\
+         bind-address={bind_address}\n\
          character-set-server=utf8mb4\n\
          collation-server=utf8mb4_general_ci\n\
          log-error={log}\n\
@@ -194,7 +321,7 @@ fn render_my_ini(
 pub fn write_config(
     install_root: &Path,
     mariadb_root: &Path,
-    port: u16,
+    config: &MariaDbConfig,
 ) -> MariaDbResult<()> {
     let path = config_path(install_root);
     if let Some(parent) = path.parent() {
@@ -205,7 +332,8 @@ pub fn write_config(
         mariadb_root,
         &data_dir(install_root),
         &error_log_path(install_root),
-        port,
+        config.port,
+        &config.bind_address,
     );
     fs::write(&path, content).map_err(|err| format!("写入 MariaDB my.ini 失败：{err}"))
 }
@@ -343,11 +471,12 @@ impl MariaDbRuntime {
         if changed {
             self.mark_dirty();
         }
+        let config = load_settings(install_root);
         MariaDbStatus {
             version,
             state: runtime_state,
-            port: DEFAULT_PORT,
-            port_available: port_available(DEFAULT_PORT),
+            port: config.port,
+            port_available: port_available(config.port),
             data_dir: data_dir(install_root),
             config_path: config_path(install_root),
             initialized,
@@ -385,9 +514,11 @@ impl MariaDbRuntime {
             }
         }
 
-        if !port_available(DEFAULT_PORT) {
+        let config = ensure_root_password(install_root)?;
+        if !port_available(config.port) {
             return Err(format!(
-                "端口 {DEFAULT_PORT} 已被占用，请关闭占用端口的程序后再启动 MariaDB"
+                "端口 {} 已被占用，请关闭占用端口的程序后再启动 MariaDB",
+                config.port
             ));
         }
 
@@ -397,8 +528,8 @@ impl MariaDbRuntime {
         fs::create_dir_all(log_dir(install_root))
             .map_err(|err| format!("创建 MariaDB 日志目录失败：{err}"))?;
 
-        let password = ensure_root_password(install_root)?;
-        write_config(install_root, &root, DEFAULT_PORT)?;
+        let password = config.root_password.clone();
+        write_config(install_root, &root, &config)?;
 
         if !is_initialized(install_root) {
             // Initialize in the background so the UI never blocks.
@@ -414,13 +545,14 @@ impl MariaDbRuntime {
             let install_root = install_root.to_path_buf();
             let state_clone = state.clone();
             let root_clone = root.clone();
+            let port = config.port;
             thread::spawn(move || {
-                runtime.run_initialization(&install_root, &state_clone, &root_clone, &password);
+                runtime.run_initialization(&install_root, &state_clone, &root_clone, &password, port);
             });
             return Ok(());
         }
 
-        self.spawn_server(install_root, &state, &root, &mariadbd, &version)
+        self.spawn_server(install_root, &state, &root, &mariadbd, &version, config.port)
     }
 
     /// Spawn `mariadbd.exe --defaults-file=...` and start the readiness waiter.
@@ -431,6 +563,7 @@ impl MariaDbRuntime {
         root: &Path,
         mariadbd: &Path,
         version: &str,
+        port: u16,
     ) -> MariaDbResult<()> {
         let config = config_path(install_root);
         let log = console_log_path(install_root);
@@ -464,7 +597,7 @@ impl MariaDbRuntime {
         let install_root = install_root.to_path_buf();
         let log_path = log.clone();
         thread::spawn(move || {
-            runtime.wait_started(generation, DEFAULT_PORT, log_path, install_root);
+            runtime.wait_started(generation, port, log_path, install_root);
         });
         Ok(())
     }
@@ -475,6 +608,7 @@ impl MariaDbRuntime {
         state: &State,
         root: &Path,
         password: &str,
+        port: u16,
     ) {
         let bin = root.join("bin");
         let install_db = bin.join("mariadb-install-db.exe");
@@ -568,7 +702,7 @@ impl MariaDbRuntime {
                     let inner = self.lock();
                     inner.version.clone().unwrap_or_default()
                 };
-                match self.spawn_server(install_root, state, root, &mariadbd, &version) {
+                match self.spawn_server(install_root, state, root, &mariadbd, &version, port) {
                     Ok(()) => {}
                     Err(err) => {
                         let mut inner = self.lock();
@@ -684,7 +818,7 @@ impl MariaDbRuntime {
                             "root",
                             &format!("--password={password}"),
                             "--protocol=tcp",
-                            "--port=3306",
+                            &format!("--port={}", load_settings(install_root).port),
                             "shutdown",
                         ])
                         .current_dir(&root)
@@ -743,10 +877,282 @@ impl MariaDbRuntime {
 }
 
 fn read_password(install_root: &Path) -> Option<String> {
-    fs::read_to_string(password_path(install_root))
-        .ok()
-        .map(|text| text.trim().to_string())
-        .filter(|value| !value.is_empty())
+    let password = load_settings(install_root).root_password;
+    if password.trim().is_empty() {
+        None
+    } else {
+        Some(password)
+    }
+}
+
+/// A MariaDB user entry shown in the UI.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct MariaDbUser {
+    pub user: String,
+    pub host: String,
+}
+
+/// A database name shown in the UI.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct MariaDbDatabase {
+    pub name: String,
+}
+
+// ---------------------------------------------------------------------------
+// SQL execution via the bundled `mariadb.exe` client
+// ---------------------------------------------------------------------------
+
+fn sql_escape(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('\'', "\\'")
+}
+
+/// Execute a SQL statement against the running DevHub-managed instance using
+/// the bundled CLI client. Returns stdout on success.
+pub fn run_sql(
+    install_root: &Path,
+    state: &State,
+    sql: &str,
+) -> MariaDbResult<String> {
+    let entry = active_mariadb_entry(state)
+        .ok_or_else(|| "请先在「环境 → MariaDB」启用一个 MariaDB 版本".to_string())?;
+    let client = entry.path.join("bin").join("mariadb.exe");
+    if !client.is_file() {
+        return Err(format!("未找到 MariaDB 客户端：{}", client.display()));
+    }
+    let config = load_settings(install_root);
+    let mut command = Command::new(&client);
+    command
+        .args([
+            "--protocol=tcp",
+            "-h",
+            &config.bind_address,
+            "-P",
+            &config.port.to_string(),
+            "-u",
+            "root",
+            &format!("--password={}", config.root_password),
+            "-e",
+            sql,
+        ])
+        .current_dir(&entry.path)
+        .stdin(Stdio::null());
+    #[cfg(windows)]
+    {
+        command.creation_flags(0x0800_0000);
+    }
+    let output = command
+        .output()
+        .map_err(|err| format!("执行 MariaDB 客户端失败：{err}"))?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let detail = if stderr.trim().is_empty() {
+            stdout.trim().to_string()
+        } else {
+            stderr.trim().to_string()
+        };
+        Err(detail)
+    }
+}
+
+/// Fix the error output for ALTER USER when the "old password" check is
+/// enabled (`--password=<new>` used with a stale value).
+fn ensure_root_password_updated(
+    install_root: &Path,
+    state: &State,
+    old_password: &str,
+    new_password: &str,
+) -> MariaDbResult<()> {
+    // Try the normal path first: root may still have the old password, or
+    // the connection may be accepted with the new one.
+    let sql = format!(
+        "ALTER USER 'root'@'localhost' IDENTIFIED BY '{}'; FLUSH PRIVILEGES;",
+        sql_escape(new_password)
+    );
+    let entry = active_mariadb_entry(state)
+        .ok_or_else(|| "请先在「环境 → MariaDB」启用一个 MariaDB 版本".to_string())?;
+    let client = entry.path.join("bin").join("mariadb.exe");
+    if !client.is_file() {
+        return Err(format!("未找到 MariaDB 客户端：{}", client.display()));
+    }
+    let config = load_settings(install_root);
+    let mut last_error = String::new();
+    for attempt in [old_password, new_password] {
+        if attempt.is_empty() {
+            continue;
+        }
+        let mut command = Command::new(&client);
+        command
+            .args([
+                "--protocol=tcp",
+                "-h",
+                &config.bind_address,
+                "-P",
+                &config.port.to_string(),
+                "-u",
+                "root",
+                &format!("--password={attempt}"),
+                "-e",
+                &sql,
+            ])
+            .current_dir(&entry.path)
+            .stdin(Stdio::null());
+        #[cfg(windows)]
+        {
+            command.creation_flags(0x0800_0000);
+        }
+        let output = command
+            .output()
+            .map_err(|err| format!("执行 MariaDB 客户端失败：{err}"))?;
+        if output.status.success() {
+            return Ok(());
+        }
+        last_error = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    }
+    Err(last_error)
+}
+
+// ---------------------------------------------------------------------------
+// Config mutations (persist to mariadb.json + regenerate my.ini)
+// ---------------------------------------------------------------------------
+
+/// Update the DevHub-managed MariaDB port/bind address in `mariadb.json` and
+/// regenerate `my.ini`. Caller must restart the server if it is running.
+pub fn set_settings(
+    install_root: &Path,
+    mariadb_root: &Path,
+    port: u16,
+    bind_address: &str,
+) -> MariaDbResult<MariaDbConfig> {
+    if port == 0 {
+        return Err("端口必须在 1–65535 之间".to_string());
+    }
+    let bind = bind_address.trim();
+    if bind != "127.0.0.1" && bind != "0.0.0.0" {
+        return Err("监听地址只能是 127.0.0.1 或 0.0.0.0".to_string());
+    }
+    let mut config = ensure_root_password(install_root)?;
+    config.port = port;
+    config.bind_address = bind.to_string();
+    save_settings(install_root, &config)?;
+    write_config(install_root, mariadb_root, &config)?;
+    Ok(config)
+}
+
+/// Change the root password: run ALTER USER against the running instance and
+/// persist the new value. Returns the new config.
+pub fn change_root_password(
+    install_root: &Path,
+    state: &State,
+    new_password: &str,
+) -> MariaDbResult<MariaDbConfig> {
+    let new_password = new_password.trim();
+    if new_password.len() < 8 {
+        return Err("密码至少 8 位".to_string());
+    }
+    let old = load_settings(install_root).root_password;
+    ensure_root_password_updated(install_root, state, &old, new_password)?;
+    let mut config = load_settings(install_root);
+    config.root_password = new_password.to_string();
+    save_settings(install_root, &config)?;
+    Ok(config)
+}
+
+/// Regenerate a random root password (and persist it). Does not run SQL – the
+/// caller should use `change_root_password` when the server is running.
+pub fn generate_and_store_root_password(install_root: &Path) -> MariaDbResult<String> {
+    let password = generate_password();
+    let mut config = load_settings(install_root);
+    config.root_password = password.clone();
+    save_settings(install_root, &config)?;
+    Ok(password)
+}
+
+// ---------------------------------------------------------------------------
+// Users / databases (read queries + create user)
+// ---------------------------------------------------------------------------
+
+/// List non-system users. Returns an empty list when the server is not running.
+pub fn list_users(install_root: &Path, state: &State) -> MariaDbResult<Vec<MariaDbUser>> {
+    let output = run_sql(
+        install_root,
+        state,
+        "SELECT user, host FROM mysql.user WHERE user NOT IN ('root','mariadb.sys');",
+    )?;
+    let mut users = Vec::new();
+    for line in output.lines() {
+        let mut parts = line.split('\t');
+        let Some(user) = parts.next() else { continue };
+        let host = parts.next().unwrap_or("");
+        let user = user.trim();
+        let host = host.trim();
+        if user.is_empty() {
+            continue;
+        }
+        users.push(MariaDbUser {
+            user: user.to_string(),
+            host: host.to_string(),
+        });
+    }
+    Ok(users)
+}
+
+/// Create a MariaDB user and grant it a list of privileges.
+pub fn create_user(
+    install_root: &Path,
+    state: &State,
+    user: &str,
+    host: &str,
+    password: &str,
+    database: &str,
+    privileges: &str,
+) -> MariaDbResult<()> {
+    let user = user.trim();
+    let host = host.trim();
+    if user.is_empty() {
+        return Err("用户名不能为空".to_string());
+    }
+    if host.is_empty() {
+        return Err("主机不能为空".to_string());
+    }
+    if password.len() < 8 {
+        return Err("密码至少 8 位".to_string());
+    }
+    let user_ident = format!("'{}'@'{}'", sql_escape(user), sql_escape(host));
+    let quoted_password = sql_escape(password);
+    let mut sql = format!(
+        "CREATE USER IF NOT EXISTS {user_ident} IDENTIFIED BY '{quoted_password}';"
+    );
+    let db = database.trim();
+    let grant_scope = if db.is_empty() || db == "*" {
+        "*.*".to_string()
+    } else {
+        format!("`{}`.*", db.replace('`', ""))
+    };
+    let level = privileges.trim();
+    if !level.is_empty() {
+        sql.push_str(&format!("GRANT {level} ON {grant_scope} TO {user_ident}; "));
+    }
+    sql.push_str("FLUSH PRIVILEGES;");
+    run_sql(install_root, state, &sql).map(|_| ())
+}
+
+/// List databases. Returns an empty list when the server is not running.
+pub fn list_databases(install_root: &Path, state: &State) -> MariaDbResult<Vec<String>> {
+    let output = run_sql(install_root, state, "SHOW DATABASES;")?;
+    let mut databases = Vec::new();
+    for line in output.lines() {
+        let name = line.trim();
+        if name.is_empty() {
+            continue;
+        }
+        databases.push(name.to_string());
+    }
+    Ok(databases)
 }
 
 fn log_tail(path: &Path) -> String {
