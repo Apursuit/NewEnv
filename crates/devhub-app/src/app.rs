@@ -202,6 +202,8 @@ pub struct AppView {
     #[allow(dead_code)]
     mariadb_refresh_task: Option<Task<()>>,
     #[allow(dead_code)]
+    mariadb_reset_task: Option<Task<()>>,
+    #[allow(dead_code)]
     tomcat_poll_task: Option<Task<()>>,
     #[allow(dead_code)]
     mariadb_poll_task: Option<Task<()>>,
@@ -347,6 +349,7 @@ impl AppView {
         let mariadb_ui = views::runtimes::MariaDbUi {
             active_tab: views::runtimes::MariaDbTab::Config,
             restarting: false,
+            resetting: false,
             port_input: new_input(window, cx, "3306", ""),
             bind_address: "127.0.0.1".to_string(),
             new_password_input: new_input(window, cx, "", "新 root 密码（至少 8 位）"),
@@ -399,6 +402,7 @@ impl AppView {
             mariadb_runtime,
             mariadb_ui,
             mariadb_refresh_task: None,
+            mariadb_reset_task: None,
             tomcat_poll_task: Some(tomcat_poll_task),
             mariadb_poll_task: Some(mariadb_poll_task),
         }
@@ -1957,38 +1961,66 @@ impl AppView {
     }
 
     /// Force-reset the root password when the stored one no longer matches the
-    /// database (e.g. after a config/db drift). Runs synchronously because it
-    /// is an explicit recovery action.
+    /// database (e.g. after a config/db drift). Runs on a background thread
+    /// because stopping the server, starting a temporary `--skip-grant-tables`
+    /// instance and setting the password takes several seconds.
     pub fn reset_mariadb_root_password(&mut self, cx: &mut Context<Self>) {
         let (install_root, state) = match &self.data {
             Ok(data) => (data.install_root.clone(), data.state.clone()),
             Err(_) => return,
         };
+        if self.mariadb_ui.resetting {
+            return;
+        }
         let new_password = self
             .mariadb_ui
             .new_password_input
             .read(cx)
             .value()
             .to_string();
-        match devhub_core::mariadb_runtime::reset_root_password(
-            &install_root,
-            &state,
-            &self.mariadb_runtime,
-            &new_password,
-        ) {
-            Ok(_) => {
-                self.log_info("已重置 MariaDB root 密码");
-                self.set_message(false, "root 密码已重置".into(), cx);
-                self.mariadb_ui.error = None;
-                // Restart with the new password so the instance is usable again.
-                let _ = self.mariadb_runtime.start(&install_root, &state);
-            }
-            Err(err) => {
-                self.log_error(&format!("重置 root 密码失败：{err}"));
-                self.set_message(true, format!("重置 root 密码失败：{err}"), cx);
-            }
-        }
+        self.mariadb_ui.error = None;
+        self.mariadb_ui.resetting = true;
         cx.notify();
+
+        let runtime = self.mariadb_runtime.clone();
+        let (tx, rx) = async_channel::unbounded::<Result<(), String>>();
+        std::thread::spawn(move || {
+            let result = devhub_core::mariadb_runtime::reset_root_password(
+                &install_root,
+                &state,
+                &runtime,
+                &new_password,
+            )
+            .map(|_| ())
+            .map_err(|err| err);
+            let _ = tx.send_blocking(result);
+        });
+        let task = cx.spawn(async move |this, cx| {
+            if let Ok(result) = rx.recv().await {
+                let _ = this.update(cx, |this, cx| {
+                    this.mariadb_ui.resetting = false;
+                    match result {
+                        Ok(()) => {
+                            this.log_info("已重置 MariaDB root 密码");
+                            this.mariadb_ui.error = None;
+                            if let Ok(data) = &this.data {
+                                let _ = this.mariadb_runtime.start(
+                                    &data.install_root,
+                                    &data.state,
+                                );
+                            }
+                            this.set_message(false, "root 密码已重置".into(), cx);
+                        }
+                        Err(err) => {
+                            this.log_error(&format!("重置 root 密码失败：{err}"));
+                            this.set_message(true, format!("重置 root 密码失败：{err}"), cx);
+                        }
+                    }
+                    cx.notify();
+                });
+            }
+        });
+        self.mariadb_reset_task = Some(task);
     }
 
     pub fn refresh_mariadb_lists(&mut self, cx: &mut Context<Self>) {

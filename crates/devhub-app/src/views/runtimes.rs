@@ -251,6 +251,7 @@ impl MariaDbTab {
 pub struct MariaDbUi {
     pub active_tab: MariaDbTab,
     pub restarting: bool,
+    pub resetting: bool,
     pub port_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
     pub bind_address: String,
     pub new_password_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
@@ -921,7 +922,7 @@ fn mariadb_database_detail(
         .p_6()
         .gap_4()
         .child(runtime_header(RuntimeTab::MariaDb))
-        .child(mariadb_status_bar(data, palette, runtime, ui.restarting, cx))
+        .child(mariadb_status_bar(data, palette, runtime, ui, cx))
         .child(tab_bar)
         .child(scroll)
         .into_any_element()
@@ -935,6 +936,7 @@ fn mariadb_config_panel(
     cx: &mut Context<AppView>,
 ) -> AnyElement {
     let running = status.state == MariaDbState::Running;
+    let busy = ui.resetting;
     let bind_local = if ui.bind_address == "127.0.0.1" {
         Button::new("mariadb-bind-local").compact().primary()
     } else {
@@ -1000,6 +1002,7 @@ fn mariadb_config_panel(
                         .compact()
                         .secondary()
                         .label("应用")
+                        .disabled(busy || ui.restarting)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.apply_mariadb_settings(cx);
                         })),
@@ -1061,7 +1064,7 @@ fn mariadb_config_panel(
                         .compact()
                         .secondary()
                         .label("修改")
-                        .disabled(!running)
+                        .disabled(!running || busy)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.submit_mariadb_root_password(cx);
                         })),
@@ -1071,6 +1074,7 @@ fn mariadb_config_panel(
                         .compact()
                         .ghost()
                         .label("重置")
+                        .disabled(busy)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.reset_mariadb_root_password(cx);
                         })),
@@ -1200,13 +1204,17 @@ fn mariadb_status_bar(
     data: &AppData,
     palette: Palette,
     runtime: &MariaDbRuntime,
-    restarting: bool,
+    ui: &MariaDbUi,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
+    let restarting = ui.restarting;
+    let resetting = ui.resetting;
     let status = runtime.status(&data.install_root, &data.state);
     let has_version = status.version.is_some();
     let (state_text, state_color): (&str, Hsla) = if !has_version {
         ("未启用", palette.muted)
+    } else if resetting {
+        ("重置中", palette.info)
     } else if restarting && status.state != MariaDbState::Error {
         ("重启中", palette.info)
     } else {
@@ -1231,7 +1239,8 @@ fn mariadb_status_bar(
         status.state,
         MariaDbState::Initializing | MariaDbState::Starting | MariaDbState::Stopping
     ) || status.has_process
-        || restarting;
+        || restarting
+        || resetting;
 
     let mariadb_label = if mariadb_entries.is_empty() {
         "未安装".to_string()
@@ -1296,10 +1305,16 @@ fn mariadb_status_bar(
     }
 
     let can_start = has_version && !busy;
-    let can_restart =
-        has_version && status.has_process && status.state == MariaDbState::Running && !restarting;
-    let can_stop =
-        has_version && status.has_process && status.state == MariaDbState::Running && !restarting;
+    let can_restart = has_version
+        && status.has_process
+        && status.state == MariaDbState::Running
+        && !restarting
+        && !resetting;
+    let can_stop = has_version
+        && status.has_process
+        && status.state == MariaDbState::Running
+        && !restarting
+        && !resetting;
 
     div()
         .flex()
