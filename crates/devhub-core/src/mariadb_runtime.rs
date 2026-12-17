@@ -904,6 +904,16 @@ pub struct MariaDbDatabase {
 // SQL execution via the bundled `mariadb.exe` client
 // ---------------------------------------------------------------------------
 
+/// Host to use when connecting from a local client. `0.0.0.0` is a bind-only
+/// address and cannot be connected to, so use loopback in that case.
+fn client_host(bind_address: &str) -> String {
+    if bind_address.trim() == "0.0.0.0" {
+        "127.0.0.1".to_string()
+    } else {
+        bind_address.to_string()
+    }
+}
+
 fn sql_escape(value: &str) -> String {
     value.replace('\\', "\\\\").replace('\'', "\\'")
 }
@@ -922,12 +932,15 @@ pub fn run_sql(
         return Err(format!("未找到 MariaDB 客户端：{}", client.display()));
     }
     let config = load_settings(install_root);
+    let host = client_host(&config.bind_address);
     let mut command = Command::new(&client);
     command
         .args([
             "--protocol=tcp",
+            "--skip-column-names",
+            "--batch",
             "-h",
-            &config.bind_address,
+            &host,
             "-P",
             &config.port.to_string(),
             "-u",
@@ -980,6 +993,7 @@ fn ensure_root_password_updated(
         return Err(format!("未找到 MariaDB 客户端：{}", client.display()));
     }
     let config = load_settings(install_root);
+    let host = client_host(&config.bind_address);
     let mut last_error = String::new();
     for attempt in [old_password, new_password] {
         if attempt.is_empty() {
@@ -990,7 +1004,7 @@ fn ensure_root_password_updated(
             .args([
                 "--protocol=tcp",
                 "-h",
-                &config.bind_address,
+                &host,
                 "-P",
                 &config.port.to_string(),
                 "-u",
@@ -1036,6 +1050,11 @@ pub fn set_settings(
         return Err("监听地址只能是 127.0.0.1 或 0.0.0.0".to_string());
     }
     let mut config = ensure_root_password(install_root)?;
+    if port != config.port && !port_available(port) {
+        return Err(format!(
+            "端口 {port} 已被占用，请换一个端口或先释放该端口"
+        ));
+    }
     config.port = port;
     config.bind_address = bind.to_string();
     save_settings(install_root, &config)?;
@@ -1058,7 +1077,12 @@ pub fn change_root_password(
     ensure_root_password_updated(install_root, state, &old, new_password)?;
     let mut config = load_settings(install_root);
     config.root_password = new_password.to_string();
-    save_settings(install_root, &config)?;
+    if let Err(err) = save_settings(install_root, &config) {
+        return Err(format!(
+            "数据库 root 密码已改为新值，但写入 config/mariadb/mariadb.json 失败（{err}）；\
+             请手动把新密码写入配置文件，或重启 DevHub 后重新修改"
+        ));
+    }
     Ok(config)
 }
 

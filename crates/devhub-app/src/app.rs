@@ -329,6 +329,7 @@ impl AppView {
         });
         let focus_handle = cx.focus_handle();
         let mariadb_ui = views::runtimes::MariaDbUi {
+            active_tab: views::runtimes::MariaDbTab::Connection,
             show_password: false,
             port_input: new_input(window, cx, "3306", ""),
             bind_address: "127.0.0.1".to_string(),
@@ -1802,6 +1803,38 @@ impl AppView {
         cx.notify();
     }
 
+    pub fn select_mariadb_tab(
+        &mut self,
+        tab: views::runtimes::MariaDbTab,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.mariadb_ui.active_tab == tab {
+            return;
+        }
+        self.mariadb_ui.active_tab = tab;
+        match tab {
+            views::runtimes::MariaDbTab::Users | views::runtimes::MariaDbTab::Databases => {
+                self.refresh_mariadb_lists(cx);
+            }
+            views::runtimes::MariaDbTab::Config => {
+                // Sync the config inputs with the persisted settings so the
+                // page reflects a previously changed port / bind address.
+                if let Ok(data) = &self.data {
+                    let config =
+                        devhub_core::mariadb_runtime::load_settings(&data.install_root);
+                    self.mariadb_ui.bind_address = config.bind_address.clone();
+                    let port_text = config.port.to_string();
+                    self.mariadb_ui.port_input.update(cx, |input, cx| {
+                        input.set_value(port_text, window, cx);
+                    });
+                }
+            }
+            views::runtimes::MariaDbTab::Connection => {}
+        }
+        cx.notify();
+    }
+
     pub fn copy_mariadb_password(&mut self, cx: &mut Context<Self>) {
         let install_root = match &self.data {
             Ok(data) => data.install_root.clone(),
@@ -1855,7 +1888,13 @@ impl AppView {
                     .state
                     == MariaDbState::Running;
                 if running {
-                    let _ = self.mariadb_runtime.restart(&install_root, &state);
+                    match self.mariadb_runtime.restart(&install_root, &state) {
+                        Ok(()) => {}
+                        Err(err) => {
+                            self.mariadb_ui.error = Some(format!("配置已保存，但重启失败：{err}"));
+                            self.log_error(&format!("重启 MariaDB 失败：{err}"));
+                        }
+                    }
                 }
                 self.data = load_data();
             }
@@ -1867,22 +1906,20 @@ impl AppView {
         cx.notify();
     }
 
-    pub fn generate_mariadb_password(&mut self, cx: &mut Context<Self>) {
-        let install_root = match &self.data {
-            Ok(data) => data.install_root.clone(),
-            Err(_) => return,
-        };
-        match devhub_core::mariadb_runtime::generate_and_store_root_password(&install_root) {
-            Ok(password) => {
-                cx.write_to_clipboard(ClipboardItem::new_string(password));
-                self.set_message(
-                    false,
-                    "已生成新的随机密码并复制到剪贴板，点击「修改 root 密码」应用到数据库".into(),
-                    cx,
-                );
-            }
-            Err(err) => self.set_message(true, format!("生成密码失败：{err}"), cx),
-        }
+    pub fn generate_mariadb_password(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // Only generate + fill the input; do NOT persist. The config's stored
+        // password must only change after "修改 root 密码" succeeds against
+        // the live server, otherwise the stored value and the database drift.
+        let password = devhub_core::mariadb_runtime::generate_password();
+        self.mariadb_ui.new_password_input.update(cx, |state, cx| {
+            state.set_value(password.clone(), window, cx);
+        });
+        cx.write_to_clipboard(ClipboardItem::new_string(password));
+        self.set_message(
+            false,
+            "已生成随机密码并填入输入框（已复制到剪贴板），点击「修改 root 密码」后生效".into(),
+            cx,
+        );
     }
 
     pub fn submit_mariadb_root_password(&mut self, cx: &mut Context<Self>) {
