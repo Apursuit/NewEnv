@@ -218,12 +218,6 @@ pub fn content(
                     .justify_center()
                     .gap_2()
                     .child(div().text_base().child("暂无下载记录"))
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(palette.muted)
-                            .child("在运行时页面点击安装，即可同时添加多个下载任务"),
-                    )
                     .into_any_element()
             } else {
                 div()

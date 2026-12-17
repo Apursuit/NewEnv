@@ -1050,6 +1050,23 @@ fn mariadb_users_panel(
     palette: Palette,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
+    // Collapse the several root@<host> accounts (localhost, 127.0.0.1,
+    // ::1, machine hostname) into a single "root" row.
+    let root_password = ui
+        .users
+        .iter()
+        .find(|user| user.user == "root")
+        .map(|user| user.password.clone());
+    let mut display_users: Vec<devhub_core::mariadb_runtime::MariaDbUser> = Vec::new();
+    if let Some(password) = root_password {
+        display_users.push(devhub_core::mariadb_runtime::MariaDbUser {
+            user: "root".to_string(),
+            host: String::new(),
+            password,
+        });
+    }
+    display_users.extend(ui.users.iter().filter(|user| user.user != "root").cloned());
+
     let mut root = div().flex().flex_col().gap_4();
     root = root.child(
         div()
@@ -1061,7 +1078,7 @@ fn mariadb_users_panel(
             .child(
                 div()
                     .text_lg()
-                    .child(format!("用户 ({})", ui.users.len())),
+                    .child(format!("用户 ({})", display_users.len())),
             )
             .child(
                 Button::new("mariadb-user-new")
@@ -1074,7 +1091,7 @@ fn mariadb_users_panel(
                     })),
             ),
     );
-    if ui.users.is_empty() {
+    if display_users.is_empty() {
         root = root.child(
             div()
                 .flex()
@@ -1087,23 +1104,6 @@ fn mariadb_users_panel(
                 .child("没有用户"),
         );
     } else {
-        // Collapse the several root@<host> accounts (localhost, 127.0.0.1,
-        // ::1, machine hostname) into a single "root" row.
-        let root_password = ui
-            .users
-            .iter()
-            .find(|user| user.user == "root")
-            .map(|user| user.password.clone());
-        let mut display_users: Vec<devhub_core::mariadb_runtime::MariaDbUser> = Vec::new();
-        if let Some(password) = root_password {
-            display_users.push(devhub_core::mariadb_runtime::MariaDbUser {
-                user: "root".to_string(),
-                host: String::new(),
-                password,
-            });
-        }
-        display_users.extend(ui.users.iter().filter(|user| user.user != "root").cloned());
-
         let mut rows = div().flex().flex_col().gap_2();
         for user in &display_users {
             let is_root = user.user == "root";
