@@ -35,6 +35,7 @@ pub enum MariaDbState {
     Stopped,
     Initializing,
     Starting,
+    Stopping,
     Running,
     Error,
 }
@@ -45,6 +46,7 @@ impl MariaDbState {
             MariaDbState::Stopped => "已停止",
             MariaDbState::Initializing => "初始化中",
             MariaDbState::Starting => "启动中",
+            MariaDbState::Stopping => "停止中",
             MariaDbState::Running => "运行中",
             MariaDbState::Error => "异常",
         }
@@ -792,6 +794,9 @@ impl MariaDbRuntime {
         }
     }
 
+    /// Non-blocking stop: returns immediately after marking the state
+    /// `Stopping`; a background thread sends `mariadb-admin shutdown` and
+    /// waits for the process to exit, marking `Stopped` when done.
     pub fn stop(&self, install_root: &Path, state: &State) -> MariaDbResult<()> {
         let mut inner = self.lock();
         inner.generation = inner.generation.wrapping_add(1);
@@ -804,57 +809,69 @@ impl MariaDbRuntime {
             }
             return Ok(());
         };
-        drop(inner);
-
-        let root = active_mariadb_root(state);
-        if let Some(root) = root {
-            let admin = root.join("bin").join("mariadb-admin.exe");
-            if admin.is_file() {
-                if let Some(password) = read_password(install_root) {
-                    let mut command = Command::new(&admin);
-                    command
-                        .args([
-                            "-u",
-                            "root",
-                            &format!("--password={password}"),
-                            "--protocol=tcp",
-                            &format!("--port={}", load_settings(install_root).port),
-                            "shutdown",
-                        ])
-                        .current_dir(&root)
-                        .stdin(Stdio::null())
-                        .stdout(Stdio::null())
-                        .stderr(Stdio::null());
-                    #[cfg(windows)]
-                    {
-                        command.creation_flags(0x0800_0000);
-                    }
-                    let _ = command.output();
-                }
-            }
-        }
-
-        let deadline = Instant::now() + STOP_TIMEOUT;
-        let mut exited = false;
-        while Instant::now() < deadline {
-            match process.poll() {
-                Ok(Some(_)) => {
-                    exited = true;
-                    break;
-                }
-                Ok(None) => thread::sleep(Duration::from_millis(120)),
-                Err(_) => break,
-            }
-        }
-        if !exited {
-            let _ = process.terminate();
-        }
-        let mut inner = self.lock();
-        inner.process = None;
-        inner.state = MariaDbState::Stopped;
-        inner.last_error = None;
+        inner.state = MariaDbState::Stopping;
         drop(inner);
         self.mark_dirty();
+
+        let root = active_mariadb_root(state);
+        let install_root = install_root.to_path_buf();
+        let state = state.clone();
+        let runtime = self.clone();
+        // The admin client blocks until the server finishes shutting down, so
+        // run the graceful shutdown off the UI thread.
+        let handle = thread::spawn(move || {
+            if let Some(root) = root {
+                let admin = root.join("bin").join("mariadb-admin.exe");
+                if admin.is_file() {
+                    if let Some(password) = read_password(&install_root) {
+                        let mut command = Command::new(&admin);
+                        command
+                            .args([
+                                "-u",
+                                "root",
+                                &format!("--password={password}"),
+                                "--protocol=tcp",
+                                "--connect-timeout=2",
+                                &format!("--port={}", load_settings(&install_root).port),
+                                "shutdown",
+                            ])
+                            .current_dir(&root)
+                            .stdin(Stdio::null())
+                            .stdout(Stdio::null())
+                            .stderr(Stdio::null());
+                        #[cfg(windows)]
+                        {
+                            command.creation_flags(0x0800_0000);
+                        }
+                        let _ = command.output();
+                    }
+                }
+            }
+            let deadline = Instant::now() + STOP_TIMEOUT;
+            let mut exited = false;
+            while Instant::now() < deadline {
+                match process.poll() {
+                    Ok(Some(_)) => {
+                        exited = true;
+                        break;
+                    }
+                    Ok(None) => thread::sleep(Duration::from_millis(120)),
+                    Err(_) => break,
+                }
+            }
+            if !exited {
+                let _ = process.terminate();
+            }
+            let mut inner = runtime.lock();
+            inner.process = None;
+            inner.state = MariaDbState::Stopped;
+            inner.last_error = None;
+            drop(inner);
+            runtime.mark_dirty();
+            let _ = state;
+        });
+        // Do not join: the caller must not block. Keep the handle dropable.
+        drop(handle);
         Ok(())
     }
 
@@ -864,7 +881,27 @@ impl MariaDbRuntime {
             return Err("MariaDB 未运行".to_string());
         }
         self.stop(install_root, state)?;
-        self.start(install_root, state)
+        // Wait for the background stop to finish, then start again.
+        let install_root = install_root.to_path_buf();
+        let state = state.clone();
+        let runtime = self.clone();
+        thread::spawn(move || {
+            let deadline = Instant::now() + STOP_TIMEOUT + Duration::from_secs(2);
+            loop {
+                {
+                    let inner = runtime.lock();
+                    if inner.state == MariaDbState::Stopped || inner.state == MariaDbState::Error {
+                        break;
+                    }
+                }
+                if Instant::now() >= deadline {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(150));
+            }
+            let _ = runtime.start(&install_root, &state);
+        });
+        Ok(())
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, MariaDbInner> {

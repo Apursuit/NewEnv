@@ -1784,7 +1784,7 @@ impl AppView {
                 let message = match action {
                     "start" => "MariaDB 正在启动…",
                     "restart" => "MariaDB 正在重启…",
-                    _ => "MariaDB 已停止",
+                    _ => "MariaDB 正在停止…",
                 };
                 self.log_info(&format!("{title}：{message}"));
                 self.data = load_data();
