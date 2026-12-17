@@ -1954,6 +1954,41 @@ impl AppView {
         cx.notify();
     }
 
+    /// Force-reset the root password when the stored one no longer matches the
+    /// database (e.g. after a config/db drift). Runs synchronously because it
+    /// is an explicit recovery action.
+    pub fn reset_mariadb_root_password(&mut self, cx: &mut Context<Self>) {
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Err(_) => return,
+        };
+        let new_password = self
+            .mariadb_ui
+            .new_password_input
+            .read(cx)
+            .value()
+            .to_string();
+        match devhub_core::mariadb_runtime::reset_root_password(
+            &install_root,
+            &state,
+            &self.mariadb_runtime,
+            &new_password,
+        ) {
+            Ok(_) => {
+                self.log_info("已重置 MariaDB root 密码");
+                self.set_message(false, "root 密码已重置".into(), cx);
+                self.mariadb_ui.error = None;
+                // Restart with the new password so the instance is usable again.
+                let _ = self.mariadb_runtime.start(&install_root, &state);
+            }
+            Err(err) => {
+                self.log_error(&format!("重置 root 密码失败：{err}"));
+                self.set_message(true, format!("重置 root 密码失败：{err}"), cx);
+            }
+        }
+        cx.notify();
+    }
+
     pub fn refresh_mariadb_lists(&mut self, cx: &mut Context<Self>) {
         let (install_root, state) = match &self.data {
             Ok(data) => (data.install_root.clone(), data.state.clone()),

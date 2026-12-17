@@ -1111,6 +1111,15 @@ fn mariadb_config_panel(
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.submit_mariadb_root_password(cx);
                         })),
+                )
+                .child(
+                    Button::new("mariadb-root-password-reset")
+                        .compact()
+                        .ghost()
+                        .label("重置")
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.reset_mariadb_root_password(cx);
+                        })),
                 ),
         )
         .into_any_element()

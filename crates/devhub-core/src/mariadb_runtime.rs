@@ -1141,6 +1141,179 @@ pub fn change_root_password(
     Ok(config)
 }
 
+/// Force-reset the root password when the stored password no longer matches
+/// the database (e.g. the config was generated before the password was set).
+/// Stops the managed instance, starts a temporary `--skip-grant-tables`
+/// instance, sets the password, then stops the temporary instance.
+pub fn reset_root_password(
+    install_root: &Path,
+    state: &State,
+    runtime: &MariaDbRuntime,
+    new_password: &str,
+) -> MariaDbResult<MariaDbConfig> {
+    let new_password = new_password.trim();
+    if new_password.len() < 8 {
+        return Err("密码至少 8 位".to_string());
+    }
+    let entry = active_mariadb_entry(state)
+        .ok_or_else(|| "请先在「环境 → MariaDB」启用一个 MariaDB 版本".to_string())?;
+    let root = entry.path.clone();
+    let mariadbd = root.join("bin").join("mariadbd.exe");
+    if !mariadbd.is_file() {
+        return Err(format!("未找到 MariaDB 服务端：{}", mariadbd.display()));
+    }
+    let config = load_settings(install_root);
+    let port = config.port;
+    let host = client_host(&config.bind_address);
+
+    // 1. Stop the managed instance (if any) and wait for it to go down. The
+    // stored password may be wrong, so go through the runtime which falls
+    // back to terminating the process when the admin shutdown fails.
+    if port_listening(port) || runtime.status(install_root, state).has_process {
+        runtime.stop(install_root, state)?;
+        let deadline = Instant::now() + STOP_TIMEOUT + Duration::from_secs(4);
+        loop {
+            let current = runtime.status(install_root, state);
+            if matches!(current.state, MariaDbState::Stopped | MariaDbState::Error)
+                && !current.has_process
+            {
+                break;
+            }
+            if Instant::now() >= deadline {
+                break;
+            }
+            thread::sleep(Duration::from_millis(150));
+        }
+    }
+    if port_listening(port) || !port_available(port) {
+        return Err(format!(
+            "无法停止正在监听端口 {port} 的 MariaDB 进程，请先手动停止后再重置密码"
+        ));
+    }
+
+    // 2. Start a temporary server with --skip-grant-tables.
+    let log = console_log_path(install_root);
+    let args = vec![
+        format!("--defaults-file={}", line_quote(&config_path(install_root))),
+        "--console".to_string(),
+        "--skip-grant-tables".to_string(),
+    ];
+    let mut process = spawn_managed(&mariadbd, &args, &root, &log, &[])?;
+    let deadline = Instant::now() + START_TIMEOUT;
+    while Instant::now() < deadline {
+        match process.poll() {
+            Ok(Some(code)) => {
+                return Err(format!(
+                    "临时 MariaDB 启动失败（{code}）{}",
+                    log_tail(&log)
+                ));
+            }
+            Ok(None) => {}
+            Err(err) => return Err(format!("检查临时 MariaDB 进程失败：{err}")),
+        }
+        if port_listening(port) {
+            break;
+        }
+        thread::sleep(POLL_INTERVAL);
+    }
+    if !port_listening(port) {
+        let _ = process.terminate();
+        return Err(format!(
+            "等待临时 MariaDB 监听端口 {port} 超时{}",
+            log_tail(&log)
+        ));
+    }
+
+    // 3. Set the password without authentication (skip-grant-tables).
+    let client = root.join("bin").join("mariadb.exe");
+    let sql = format!(
+        "FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED BY '{}'; FLUSH PRIVILEGES;",
+        sql_escape(new_password)
+    );
+    let mut command = Command::new(&client);
+    command
+        .args([
+            "--protocol=tcp",
+            "-h",
+            &host,
+            "-P",
+            &port.to_string(),
+            "-u",
+            "root",
+            "-e",
+            &sql,
+        ])
+        .current_dir(&root)
+        .stdin(Stdio::null());
+    #[cfg(windows)]
+    {
+        command.creation_flags(0x0800_0000);
+    }
+    let output = command
+        .output()
+        .map_err(|err| format!("执行 MariaDB 客户端失败：{err}"))?;
+
+    // 4. Stop the temporary server.
+    let _ = process.terminate();
+    let admin = root.join("bin").join("mariadb-admin.exe");
+    if admin.is_file() {
+        let mut command = Command::new(&admin);
+        command
+            .args([
+                "-u",
+                "root",
+                &format!("--password={new_password}"),
+                "--protocol=tcp",
+                "--connect-timeout=2",
+                "--port",
+                &port.to_string(),
+                "shutdown",
+            ])
+            .current_dir(&root)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            command.creation_flags(0x0800_0000);
+        }
+        let _ = command.output();
+    }
+    let _ = wait_port_free(port, Duration::from_secs(5));
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let detail = if stderr.trim().is_empty() {
+            stdout.trim().to_string()
+        } else {
+            stderr.trim().to_string()
+        };
+        return Err(format!("重置 root 密码失败：{detail}"));
+    }
+
+    // 5. Persist the new password.
+    let mut config = load_settings(install_root);
+    config.root_password = new_password.to_string();
+    if let Err(err) = save_settings(install_root, &config) {
+        return Err(format!(
+            "数据库 root 密码已重置，但写入 config/mariadb/mariadb.json 失败（{err}）"
+        ));
+    }
+    Ok(config)
+}
+
+fn wait_port_free(port: u16, timeout: Duration) -> bool {
+    let deadline = Instant::now() + timeout;
+    while Instant::now() < deadline {
+        if !port_listening(port) {
+            return true;
+        }
+        thread::sleep(Duration::from_millis(150));
+    }
+    !port_listening(port)
+}
+
 /// Regenerate a random root password (and persist it). Does not run SQL – the
 /// caller should use `change_root_password` when the server is running.
 pub fn generate_and_store_root_password(install_root: &Path) -> MariaDbResult<String> {
