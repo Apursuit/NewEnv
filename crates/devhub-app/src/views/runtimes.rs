@@ -7,7 +7,7 @@ use devhub_core::{
 };
 use gpui_kit::{
     AnyElement, Context, Hsla, InteractiveElement, IntoElement, ObjectFit, ParentElement,
-    Styled, StyledImage,
+    StatefulInteractiveElement, Styled, StyledImage,
     assets::IconName,
     component::{
         Disableable, Sizable, Size,
@@ -1121,6 +1121,7 @@ fn mariadb_users_panel(
             } else {
                 format!("{}@{}", user.user, user.host)
             };
+            let copy_password = user.password.clone();
             rows = rows.child(
                 div()
                     .flex()
@@ -1141,10 +1142,20 @@ fn mariadb_users_panel(
                             .child(div().text_sm().child(display_name))
                             .child(
                                 div()
+                                    .id(format!(
+                                        "mariadb-user-password-{}-{}",
+                                        user.user, user.host
+                                    ))
                                     .font_family("Consolas")
                                     .text_xs()
                                     .text_color(palette.muted)
-                                    .child(format!("密码  {password_text}")),
+                                    .cursor_pointer()
+                                    .child(format!("密码  {password_text}"))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        if !copy_password.is_empty() {
+                                            this.copy_text(copy_password.clone(), "密码", cx);
+                                        }
+                                    })),
                             ),
                     )
                     .child(
