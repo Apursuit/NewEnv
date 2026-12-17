@@ -266,6 +266,20 @@ impl AppView {
                     .await;
                 if mariadb_dirty.take_dirty() {
                     let result = this.update(cx, |this, cx| {
+                        if this.mariadb_ui.restarting {
+                            // While an apply-triggered restart is in flight,
+                            // finish the indicator once the instance is back
+                            // up (or failed).
+                            if let Ok(data) = &this.data {
+                                let state = this
+                                    .mariadb_runtime
+                                    .status(&data.install_root, &data.state)
+                                    .state;
+                                if matches!(state, MariaDbState::Running | MariaDbState::Error) {
+                                    this.mariadb_ui.restarting = false;
+                                }
+                            }
+                        }
                         if this.page == Page::Database && this.tab == RuntimeTab::MariaDb {
                             cx.notify();
                         }
@@ -331,8 +345,8 @@ impl AppView {
         });
         let focus_handle = cx.focus_handle();
         let mariadb_ui = views::runtimes::MariaDbUi {
-            active_tab: views::runtimes::MariaDbTab::Connection,
-            show_password: false,
+            active_tab: views::runtimes::MariaDbTab::Config,
+            restarting: false,
             port_input: new_input(window, cx, "3306", ""),
             bind_address: "127.0.0.1".to_string(),
             new_password_input: new_input(window, cx, "", "新 root 密码（至少 8 位）"),
@@ -1801,11 +1815,6 @@ impl AppView {
         }
     }
 
-    pub fn toggle_mariadb_password(&mut self, cx: &mut Context<Self>) {
-        self.mariadb_ui.show_password = !self.mariadb_ui.show_password;
-        cx.notify();
-    }
-
     pub fn select_mariadb_tab(
         &mut self,
         tab: views::runtimes::MariaDbTab,
@@ -1834,7 +1843,6 @@ impl AppView {
                     });
                 }
             }
-            views::runtimes::MariaDbTab::Connection => {}
         }
         cx.notify();
     }
@@ -1881,24 +1889,22 @@ impl AppView {
             Ok(_) => {
                 self.mariadb_ui.error = None;
                 self.log_info(&format!("更新 MariaDB 配置：端口 {port}，监听 {bind}"));
-                self.set_message(
-                    false,
-                    "MariaDB 配置已保存；如正在运行请重启后生效".into(),
-                    cx,
-                );
                 let running = self
                     .mariadb_runtime
                     .status(&install_root, &state)
                     .state
                     == MariaDbState::Running;
                 if running {
-                    match self.mariadb_runtime.restart(&install_root, &state) {
-                        Ok(()) => {}
-                        Err(err) => {
-                            self.mariadb_ui.error = Some(format!("配置已保存，但重启失败：{err}"));
-                            self.log_error(&format!("重启 MariaDB 失败：{err}"));
-                        }
+                    // Show "重启中" while the apply-triggered restart is in
+                    // flight; the poll task clears it once Running/Error.
+                    self.mariadb_ui.restarting = true;
+                    if let Err(err) = self.mariadb_runtime.restart(&install_root, &state) {
+                        self.mariadb_ui.restarting = false;
+                        self.mariadb_ui.error = Some(format!("配置已保存，但重启失败：{err}"));
+                        self.log_error(&format!("重启 MariaDB 失败：{err}"));
                     }
+                } else {
+                    self.set_message(false, "MariaDB 配置已保存".into(), cx);
                 }
                 self.data = load_data();
             }
@@ -1919,11 +1925,7 @@ impl AppView {
             state.set_value(password.clone(), window, cx);
         });
         cx.write_to_clipboard(ClipboardItem::new_string(password));
-        self.set_message(
-            false,
-            "已生成随机密码并填入输入框（已复制到剪贴板），点击「修改 root 密码」后生效".into(),
-            cx,
-        );
+        self.set_message(false, "已生成随机密码".into(), cx);
     }
 
     pub fn submit_mariadb_root_password(&mut self, cx: &mut Context<Self>) {
