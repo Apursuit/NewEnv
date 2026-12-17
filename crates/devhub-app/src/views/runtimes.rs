@@ -2,6 +2,7 @@ use std::cmp::Ordering;
 
 use devhub_core::{
     InstalledRuntime, RuntimeKey,
+    mariadb_runtime::{MariaDbRuntime, MariaDbState},
     tomcat_runtime::{TomcatRuntime, TomcatState},
 };
 use gpui_kit::{
@@ -221,6 +222,7 @@ pub fn content(
     pending_uninstall: Option<(&str, &str)>,
     nginx_sites: Option<&NginxSitesView<'_>>,
     tomcat_runtime: Option<&TomcatRuntime>,
+    mariadb_runtime: Option<&MariaDbRuntime>,
     caddy_runtime: Option<&devhub_core::CaddyRuntime>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
@@ -241,6 +243,13 @@ pub fn content(
                 runtime,
                 cx,
             )
+        } else {
+            detail_content(tab, data, palette, installs, pending_uninstall, cx)
+                .into_any_element()
+        }
+    } else if tab == RuntimeTab::MariaDb && category == RuntimeCategory::Databases {
+        if let Some(runtime) = mariadb_runtime {
+            mariadb_database_detail(data, palette, runtime, cx)
         } else {
             detail_content(tab, data, palette, installs, pending_uninstall, cx)
                 .into_any_element()
@@ -789,6 +798,263 @@ fn tomcat_status_bar(
                         .disabled(!can_open_dirs)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.open_tomcat_logs(cx);
+                        })),
+                ),
+        )
+        .into_any_element()
+}
+
+fn mariadb_database_detail(
+    data: &AppData,
+    palette: Palette,
+    runtime: &MariaDbRuntime,
+    cx: &mut Context<AppView>,
+) -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w(px(0.0))
+        .min_h_0()
+        .h_full()
+        .p_6()
+        .gap_4()
+        .child(runtime_header(RuntimeTab::MariaDb))
+        .child(mariadb_status_bar(data, palette, runtime, cx))
+        .into_any_element()
+}
+
+fn mariadb_status_bar(
+    data: &AppData,
+    palette: Palette,
+    runtime: &MariaDbRuntime,
+    cx: &mut Context<AppView>,
+) -> AnyElement {
+    let status = runtime.status(&data.install_root, &data.state);
+    let has_version = status.version.is_some();
+    let (state_text, state_color): (&str, Hsla) = if !has_version {
+        ("未启用", palette.muted)
+    } else {
+        match status.state {
+            MariaDbState::Stopped => ("已停止", palette.muted),
+            MariaDbState::Initializing => ("初始化中", palette.info),
+            MariaDbState::Starting => ("启动中", palette.info),
+            MariaDbState::Running => ("运行中", palette.success),
+            MariaDbState::Error => ("异常", palette.danger),
+        }
+    };
+    let mut mariadb_entries = data
+        .state
+        .installed
+        .iter()
+        .filter(|entry| entry.runtime == "mariadb")
+        .map(|entry| (entry.version.clone(), entry.variant.clone()))
+        .collect::<Vec<_>>();
+    mariadb_entries.sort_by(|left, right| version_cmp(&right.0, &left.0));
+    let can_change_versions =
+        !status.has_process && status.state != MariaDbState::Starting && status.state != MariaDbState::Initializing;
+
+    let mariadb_label = if mariadb_entries.is_empty() {
+        "未安装".to_string()
+    } else {
+        status
+            .version
+            .clone()
+            .unwrap_or_else(|| "选择 MariaDB 版本".to_string())
+    };
+    let mariadb_entity = cx.entity().downgrade();
+    let mariadb_menu_entries = mariadb_entries.clone();
+    let selected_mariadb = status.version.clone();
+    let mariadb_disabled = mariadb_entries.is_empty() || !can_change_versions;
+    let mariadb_dropdown = Button::new("mariadb-global-version")
+        .compact()
+        .secondary()
+        .label(mariadb_label)
+        .dropdown_caret(true)
+        .disabled(mariadb_disabled)
+        .dropdown_menu(move |mut menu, _, _| {
+            let entity = mariadb_entity.clone();
+            for (version, variant) in &mariadb_menu_entries {
+                let checked = selected_mariadb.as_deref() == Some(version.as_str());
+                let version_value = version.clone();
+                let variant_value = variant.clone();
+                let entity = entity.clone();
+                menu = menu.item(
+                    PopupMenuItem::new(version.clone())
+                        .checked(checked)
+                        .on_click(move |_, _, cx| {
+                            let _ = entity.update(cx, |this, cx| {
+                                this.select_mariadb_version(&version_value, &variant_value, cx);
+                            });
+                        }),
+                );
+            }
+            menu
+        });
+
+    let title = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_2()
+        .child(div().text_sm().child("MariaDB"))
+        .child(mariadb_dropdown)
+        .child(div().text_xs().text_color(state_color).child(state_text));
+
+    let mut info = div()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .min_w(px(0.0))
+        .child(title);
+
+    if !has_version {
+        let hint = if mariadb_entries.is_empty() {
+            "请先在「环境 → MariaDB」安装一个 MariaDB 版本"
+        } else {
+            "请选择已安装的 MariaDB 版本（安装/删除请到「环境 → MariaDB」）"
+        };
+        info = info.child(
+            div()
+                .text_xs()
+                .text_color(palette.muted)
+                .child(hint),
+        );
+    } else {
+        info = info.child(
+            div()
+                .text_xs()
+                .text_color(palette.muted)
+                .child(format!(
+                    "端口 {} · 数据目录 {} · {}",
+                    status.port,
+                    status.data_dir.display(),
+                    if status.initialized {
+                        "已初始化（root 密码见 config/mariadb/root-password.txt）"
+                    } else {
+                        "首次启动时自动初始化并生成随机 root 密码"
+                    }
+                )),
+        );
+        if !status.port_available && matches!(status.state, MariaDbState::Stopped | MariaDbState::Error) {
+            info = info.child(
+                div()
+                    .text_xs()
+                    .text_color(palette.danger)
+                    .child(format!("端口 {} 已被占用，启动前请先释放", status.port)),
+            );
+        }
+        if let Some(error) = &status.last_error {
+            info = info.child(
+                div()
+                    .text_xs()
+                    .text_color(palette.danger)
+                    .whitespace_normal()
+                    .child(truncate_text(error, 220)),
+            );
+        }
+    }
+
+    let can_start = has_version
+        && status.port_available
+        && !status.has_process
+        && status.state != MariaDbState::Starting
+        && status.state != MariaDbState::Initializing;
+    let can_restart = status.has_process
+        && matches!(
+            status.state,
+            MariaDbState::Running | MariaDbState::Starting | MariaDbState::Initializing
+        );
+    let can_stop = status.has_process;
+
+    div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .p_3()
+        .rounded_md()
+        .border_1()
+        .border_color(palette.border)
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap_3()
+                .child(info)
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            Button::new("mariadb-global-start")
+                                .compact()
+                                .secondary()
+                                .label("启动")
+                                .disabled(!can_start)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.start_mariadb(cx);
+                                })),
+                        )
+                        .child(
+                            Button::new("mariadb-global-restart")
+                                .compact()
+                                .secondary()
+                                .label("重启")
+                                .disabled(!can_restart)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.restart_mariadb(cx);
+                                })),
+                        )
+                        .child(
+                            Button::new("mariadb-global-stop")
+                                .compact()
+                                .secondary()
+                                .label("停止")
+                                .disabled(!can_stop)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.stop_mariadb(cx);
+                                })),
+                        ),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap_2()
+                .child(
+                    Button::new("mariadb-open-data")
+                        .compact()
+                        .ghost()
+                        .label("打开 data")
+                        .disabled(!has_version)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.open_mariadb_data(cx);
+                        })),
+                )
+                .child(
+                    Button::new("mariadb-open-config")
+                        .compact()
+                        .ghost()
+                        .label("打开 config")
+                        .disabled(!has_version)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.open_mariadb_config(cx);
+                        })),
+                )
+                .child(
+                    Button::new("mariadb-open-logs")
+                        .compact()
+                        .ghost()
+                        .label("打开 logs")
+                        .disabled(!has_version)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.open_mariadb_logs(cx);
                         })),
                 ),
         )

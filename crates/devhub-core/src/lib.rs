@@ -17,6 +17,7 @@ pub mod shim;
 pub mod site_runtime;
 pub mod sites;
 pub mod source;
+pub mod mariadb_runtime;
 pub mod tomcat_runtime;
 pub mod state;
 pub mod state_writer;

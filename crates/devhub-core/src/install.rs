@@ -1087,7 +1087,7 @@ fn uninstall_runtime(
     }
 
     let entry = state.installed[position].clone();
-    if matches!(runtime, "nginx" | "php" | "caddy") {
+    if matches!(runtime, "nginx" | "php" | "caddy" | "mariadb") {
         let running = crate::site_runtime::processes_using_executable_root(&entry.path);
         if !running.is_empty() {
             let pids = running
@@ -1096,7 +1096,7 @@ fn uninstall_runtime(
                 .collect::<Vec<_>>()
                 .join("、");
             return Err(DevHubError::Blocked(format!(
-                "{runtime} {version} 仍有进程在运行（PID {pids}），请先停止相关 Nginx/php-cgi/Caddy 后再卸载"
+                "{runtime} {version} 仍有进程在运行（PID {pids}），请先停止相关 Nginx/php-cgi/Caddy/MariaDB 后再卸载"
             )));
         }
     }

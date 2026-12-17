@@ -9,6 +9,7 @@ use std::{
 
 use devhub_core::{
     DevHubError, config::Config, format_bytes,
+    mariadb_runtime::{self, MariaDbRuntime, MariaDbState},
     site_runtime::{self, ProcessState, SiteRuntime},
     sites::{self, Site, SiteListen, SitePhp},
     state::State,
@@ -196,8 +197,11 @@ pub struct AppView {
     site_runtime: SiteRuntime,
     caddy_runtime: devhub_core::CaddyRuntime,
     tomcat_runtime: TomcatRuntime,
+    mariadb_runtime: MariaDbRuntime,
     #[allow(dead_code)]
     tomcat_poll_task: Option<Task<()>>,
+    #[allow(dead_code)]
+    mariadb_poll_task: Option<Task<()>>,
 }
 
 impl AppView {
@@ -240,6 +244,26 @@ impl AppView {
                 if tomcat_dirty.take_dirty() {
                     let result = this.update(cx, |this, cx| {
                         if this.page == Page::Website && this.tab == RuntimeTab::Tomcat {
+                            cx.notify();
+                        }
+                    });
+                    if result.is_err() {
+                        break;
+                    }
+                }
+            }
+        });
+
+        let mariadb_runtime = MariaDbRuntime::new();
+        let mariadb_dirty = mariadb_runtime.clone();
+        let mariadb_poll_task = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(300))
+                    .await;
+                if mariadb_dirty.take_dirty() {
+                    let result = this.update(cx, |this, cx| {
+                        if this.page == Page::Database && this.tab == RuntimeTab::MariaDb {
                             cx.notify();
                         }
                     });
@@ -340,7 +364,9 @@ impl AppView {
             site_runtime: SiteRuntime::new(),
             caddy_runtime: devhub_core::CaddyRuntime::new(),
             tomcat_runtime,
+            mariadb_runtime,
             tomcat_poll_task: Some(tomcat_poll_task),
+            mariadb_poll_task: Some(mariadb_poll_task),
         }
     }
 
@@ -419,6 +445,17 @@ impl AppView {
         {
             services.push("Caddy");
         }
+        let mariadb = self
+            .mariadb_runtime
+            .status(&data.install_root, &data.state);
+        if mariadb.has_process
+            || matches!(
+                mariadb.state,
+                MariaDbState::Initializing | MariaDbState::Starting | MariaDbState::Running
+            )
+        {
+            services.push("MariaDB");
+        }
         services
     }
 
@@ -481,6 +518,22 @@ impl AppView {
                     match self.caddy_runtime.stop(&install_root, &state) {
                         Ok(()) => self.log_info("退出前已停止 Caddy"),
                         Err(err) => self.log_error(&format!("退出前停止 Caddy 失败：{err}")),
+                    }
+                }
+            }
+            if pending.services.contains(&"MariaDB") {
+                let status = self.mariadb_runtime.status(&install_root, &state);
+                if status.has_process
+                    || matches!(
+                        status.state,
+                        MariaDbState::Initializing
+                            | MariaDbState::Starting
+                            | MariaDbState::Running
+                    )
+                {
+                    match self.mariadb_runtime.stop(&install_root, &state) {
+                        Ok(()) => self.log_info("退出前已停止 MariaDB"),
+                        Err(err) => self.log_error(&format!("退出前停止 MariaDB 失败：{err}")),
                     }
                 }
             }
@@ -1682,6 +1735,84 @@ impl AppView {
         }
     }
 
+    pub fn start_mariadb(&mut self, cx: &mut Context<Self>) {
+        self.run_mariadb_action("start", cx);
+    }
+
+    pub fn restart_mariadb(&mut self, cx: &mut Context<Self>) {
+        self.run_mariadb_action("restart", cx);
+    }
+
+    pub fn stop_mariadb(&mut self, cx: &mut Context<Self>) {
+        self.run_mariadb_action("stop", cx);
+    }
+
+    fn run_mariadb_action(&mut self, action: &str, cx: &mut Context<Self>) {
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Err(_) => return,
+        };
+        let result = match action {
+            "start" => self.mariadb_runtime.start(&install_root, &state),
+            "restart" => self.mariadb_runtime.restart(&install_root, &state),
+            _ => self.mariadb_runtime.stop(&install_root, &state),
+        };
+        let title = match action {
+            "start" => "启动 MariaDB",
+            "restart" => "重启 MariaDB",
+            _ => "停止 MariaDB",
+        };
+        match result {
+            Ok(()) => {
+                let message = match action {
+                    "start" => "MariaDB 正在启动…",
+                    "restart" => "MariaDB 正在重启…",
+                    _ => "MariaDB 已停止",
+                };
+                self.log_info(&format!("{title}：{message}"));
+                self.data = load_data();
+                self.set_message(false, message.to_string(), cx);
+            }
+            Err(err) => {
+                self.log_error(&format!("{title} 失败：{err}"));
+                self.data = load_data();
+                self.show_site_error(format!("{title} 失败"), err, cx);
+            }
+        }
+    }
+
+    pub fn open_mariadb_data(&mut self, cx: &mut Context<Self>) {
+        self.open_mariadb_dir(mariadb_runtime::data_dir, "data", cx);
+    }
+
+    pub fn open_mariadb_config(&mut self, cx: &mut Context<Self>) {
+        self.open_mariadb_dir(mariadb_runtime::config_dir, "config", cx);
+    }
+
+    pub fn open_mariadb_logs(&mut self, cx: &mut Context<Self>) {
+        self.open_mariadb_dir(mariadb_runtime::log_dir, "logs", cx);
+    }
+
+    fn open_mariadb_dir(
+        &mut self,
+        resolve: fn(&Path) -> PathBuf,
+        label: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let install_root = match &self.data {
+            Ok(data) => data.install_root.clone(),
+            Err(_) => return,
+        };
+        let path = resolve(&install_root);
+        if !path.is_dir() {
+            let _ = std::fs::create_dir_all(&path);
+        }
+        match std::process::Command::new("explorer.exe").arg(&path).spawn() {
+            Ok(_) => self.log_info(&format!("打开 MariaDB {label} 目录 {}", path.display())),
+            Err(err) => self.set_message(true, format!("无法打开 MariaDB 目录：{err}"), cx),
+        }
+    }
+
     pub fn start_nginx_global(&mut self, cx: &mut Context<Self>) {
         self.run_global_nginx_action(GlobalNginxAction::Start, cx);
     }
@@ -2357,6 +2488,38 @@ impl AppView {
             Err(err) => {
                 self.log_error(&format!("启用 Tomcat {version} 失败：{err}"));
                 self.set_message(true, format!("启用 Tomcat 失败：{err}"), cx);
+            }
+        }
+    }
+
+    pub fn select_mariadb_version(
+        &mut self,
+        version: &str,
+        variant: &str,
+        cx: &mut Context<Self>,
+    ) {
+        if self.mariadb_runtime.has_active_process() {
+            self.set_message(true, "请先停止 MariaDB 再切换版本".into(), cx);
+            return;
+        }
+        let same_active = self
+            .data
+            .as_ref()
+            .ok()
+            .and_then(|data| data.state.active.get("mariadb"))
+            .is_some_and(|key| key.version == version && key.variant == variant);
+        if same_active {
+            return;
+        }
+        match devhub_core::use_mariadb(version, variant) {
+            Ok(_) => {
+                self.log_info(&format!("启用 MariaDB {version}"));
+                self.data = load_data();
+                self.set_message(false, format!("已启用 MariaDB {version}"), cx);
+            }
+            Err(err) => {
+                self.log_error(&format!("启用 MariaDB {version} 失败：{err}"));
+                self.set_message(true, format!("启用 MariaDB 失败：{err}"), cx);
             }
         }
     }
@@ -3494,6 +3657,9 @@ impl AppView {
                     let tomcat_runtime = (self.page == Page::Website
                         && self.tab == RuntimeTab::Tomcat)
                         .then_some(&self.tomcat_runtime);
+                    let mariadb_runtime = (self.page == Page::Database
+                        && self.tab == RuntimeTab::MariaDb)
+                        .then_some(&self.mariadb_runtime);
                     views::runtimes::content(
                         category,
                         self.tab,
@@ -3503,6 +3669,7 @@ impl AppView {
                         pending,
                         sites_view.as_ref(),
                         tomcat_runtime,
+                        mariadb_runtime,
                         (self.page == Page::Website && self.tab == RuntimeTab::Caddy)
                             .then_some(&self.caddy_runtime),
                         cx,
