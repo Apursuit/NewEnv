@@ -1275,13 +1275,25 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
                 println!("暂无 Caddy 站点");
             } else {
                 for site in &store.sites {
+                    let php = if site.php.enabled {
+                        format!(
+                            "PHP{}:{}",
+                            site.php.version.as_deref().unwrap_or("?"),
+                            site.php.fastcgi_port
+                                .map(|port| port.to_string())
+                                .unwrap_or_else(|| "-".into())
+                        )
+                    } else {
+                        "静态".to_string()
+                    };
                     println!(
-                        "{}  {}  {}  {}:{}  {}  [{}]",
+                        "{}  {}  {}  {}:{}  {}  {}  [{}]",
                         site.id,
                         if site.enabled { "启用" } else { "停用" },
                         site.name,
                         site.address,
                         site.port,
+                        php,
                         site.root,
                         site.index.join(", ")
                     );

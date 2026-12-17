@@ -414,6 +414,11 @@ impl AppView {
         {
             services.push("Tomcat");
         }
+        if self.caddy_runtime.status(&data.install_root).state
+            == devhub_core::CaddyProcessState::Running
+        {
+            services.push("Caddy");
+        }
         services
     }
 
@@ -469,6 +474,19 @@ impl AppView {
                     }
                 }
             }
+            if pending.services.contains(&"Caddy") {
+                let running = self.caddy_runtime.status(&install_root).state
+                    == devhub_core::CaddyProcessState::Running;
+                if running {
+                    match self.caddy_runtime.stop(&install_root, &state) {
+                        Ok(()) => self.log_info("退出前已停止 Caddy"),
+                        Err(err) => self.log_error(&format!("退出前停止 Caddy 失败：{err}")),
+                    }
+                }
+            }
+            // Clean up any php-cgi processes owned by Caddy (whether Caddy was
+            // just stopped or the user closed the app with Caddy not running).
+            devhub_core::caddy_cli_stop_php(&install_root);
         }
         self.pending_exit = None;
         window.remove_window();

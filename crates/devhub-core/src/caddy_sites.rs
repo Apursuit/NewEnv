@@ -894,9 +894,14 @@ pub fn generate_caddyfile(install_root: &Path, store: &CaddySiteStore) -> String
             if site.php.enabled {
                 let port = site.php.fastcgi_port.unwrap_or(CADDY_FASTCGI_PORT_START);
                 lines.push(format!(
-                    "\tphp_fastcgi {}:{}",
+                    "\tphp_fastcgi {}:{} {{",
                     site.php.fastcgi_address, port
                 ));
+                // Same `try_files` shape as the Nginx side (`$uri =404`):
+                // a missing path must 404 rather than being rewritten to
+                // index.php.
+                lines.push("\t\ttry_files {path} {path}/index.php =404".to_string());
+                lines.push("\t}".to_string());
             }
             if site.index.is_empty() {
                 lines.push("\tfile_server".to_string());
@@ -1240,11 +1245,75 @@ impl CaddyRuntime {
                 }
             }
         }
-        for site in wanted {
+        let wanted_ids: std::collections::BTreeSet<String> =
+            wanted.iter().map(|site| site.id.clone()).collect();
+        for site in &wanted {
             self.start_php(install_root, state, site)
                 .map_err(crate::error::DevHubError::Unsupported)?;
         }
+        // Drop pid records for sites that are no longer wanted (disabled,
+        // removed, or PHP turned off) so php-cgi.json tracks only live sites.
+        let mut pids = read_php_pids(install_root);
+        let stale_pids: Vec<String> = pids
+            .keys()
+            .filter(|id| !wanted_ids.contains(*id))
+            .cloned()
+            .collect();
+        for id in &stale_pids {
+            if let Some(entry) = pids.remove(id) {
+                let pid = entry.pid();
+                if pid_alive(pid) {
+                    kill_pid_tree(pid);
+                }
+            }
+        }
+        if !stale_pids.is_empty() {
+            write_php_pids(install_root, &pids);
+        }
         Ok(())
+    }
+
+    /// Stop php-cgi processes for sites that are disabled or removed, and
+    /// prune their pid records. Only meaningful while the runtime is running
+    /// (the caller must gate on status == Running).
+    pub fn stop_stale_php(&self, install_root: &Path, store: &CaddySiteStore) {
+        let wanted: std::collections::BTreeSet<String> = store
+            .sites
+            .iter()
+            .filter(|site| site.enabled && site.php.enabled)
+            .map(|site| site.id.clone())
+            .collect();
+        {
+            let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
+            let stale: Vec<String> = inner
+                .php
+                .keys()
+                .filter(|id| !wanted.contains(*id))
+                .cloned()
+                .collect();
+            for id in stale {
+                if let Some(mut managed) = inner.php.remove(&id) {
+                    let _ = managed.process.terminate();
+                }
+            }
+        }
+        let mut pids = read_php_pids(install_root);
+        let stale: Vec<String> = pids
+            .keys()
+            .filter(|id| !wanted.contains(*id))
+            .cloned()
+            .collect();
+        for id in &stale {
+            if let Some(entry) = pids.remove(id) {
+                let pid = entry.pid();
+                if pid_alive(pid) {
+                    kill_pid_tree(pid);
+                }
+            }
+        }
+        if !stale.is_empty() {
+            write_php_pids(install_root, &pids);
+        }
     }
 }
 
@@ -1275,6 +1344,29 @@ pub fn apply_site_change(
                 if runtime.status(install_root).state == ProcessState::Running {
                     runtime.reconcile_php(install_root, state, store_after)?;
                     runtime.reload(install_root, state)?;
+                } else {
+                    // Even with Caddy stopped, prune php-cgi pid records for
+                    // sites that were disabled/removed so php-cgi.json stays
+                    // consistent.
+                    runtime.stop_stale_php(install_root, store_after);
+                }
+            }
+        }
+        let removed: Vec<&CaddySite> = previous
+            .sites
+            .iter()
+            .filter(|site| store_after.site(&site.id).is_none())
+            .collect();
+        for site in removed {
+            let dir = caddy_site_log_dir(install_root, &site.id);
+            if dir.exists() {
+                if let Err(err) = fs::remove_dir_all(&dir) {
+                    if err.kind() != std::io::ErrorKind::NotFound {
+                        eprintln!(
+                            "清除 Caddy 站点日志目录失败（{}）：{err}",
+                            dir.display()
+                        );
+                    }
                 }
             }
         }
@@ -1489,6 +1581,7 @@ mod tests {
         };
         let text = generate_caddyfile(Path::new("unused"), &store);
         assert!(text.contains("php_fastcgi 127.0.0.1:9101"));
+        assert!(text.contains("try_files {path} {path}/index.php =404"));
         assert!(text.contains("file_server"));
     }
 
