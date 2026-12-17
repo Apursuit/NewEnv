@@ -1894,9 +1894,7 @@ impl AppView {
         cx.notify();
     }
 
-    /// Unified "应用": saves port/bind changes, and if the password input has
-    /// a value, applies it too (trying ALTER USER first, falling back to a
-    /// forced reset when the stored password is out of sync).
+    /// Apply the port / bind-address settings from the Config tab.
     pub fn apply_mariadb_settings(&mut self, cx: &mut Context<Self>) {
         let (install_root, state) = match &self.data {
             Ok(data) => (data.install_root.clone(), data.state.clone()),
@@ -1919,6 +1917,50 @@ impl AppView {
             return;
         };
         let bind = self.mariadb_ui.bind_address.clone();
+        let current = devhub_core::mariadb_runtime::load_settings(&install_root);
+        if port == current.port && bind == current.bind_address {
+            return;
+        }
+        let was_running = self
+            .mariadb_runtime
+            .status(&install_root, &state)
+            .state
+            == MariaDbState::Running;
+        match devhub_core::mariadb_runtime::set_settings(&install_root, &entry.path, port, &bind) {
+            Ok(_) => {
+                self.log_info(&format!("更新 MariaDB 配置：端口 {port}，监听 {bind}"));
+                if was_running {
+                    // Show "重启中" while the apply-triggered restart is in
+                    // flight; the poll task clears it once Running/Error.
+                    self.mariadb_ui.busy = Some(MariaDbBusy::Restarting);
+                    if let Err(err) = self.mariadb_runtime.restart(&install_root, &state) {
+                        self.mariadb_ui.busy = None;
+                        self.log_error(&format!("重启 MariaDB 失败：{err}"));
+                        self.set_message(true, format!("配置已保存，但重启失败：{err}"), cx);
+                    }
+                } else {
+                    self.set_message(false, "已保存".into(), cx);
+                }
+                self.data = load_data();
+            }
+            Err(err) => {
+                self.log_error(&format!("更新 MariaDB 配置失败：{err}"));
+                self.set_message(true, format!("更新 MariaDB 配置失败：{err}"), cx);
+            }
+        }
+        cx.notify();
+    }
+
+    /// Change the root password from the Users tab: try ALTER USER with the
+    /// stored password first, fall back to a forced reset when out of sync.
+    pub fn apply_mariadb_root_password(&mut self, cx: &mut Context<Self>) {
+        let (install_root, state) = match &self.data {
+            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Err(_) => return,
+        };
+        if self.mariadb_ui.busy.is_some() {
+            return;
+        }
         let password = self
             .mariadb_ui
             .new_password_input
@@ -1926,14 +1968,15 @@ impl AppView {
             .value()
             .trim()
             .to_string();
-        let current = devhub_core::mariadb_runtime::load_settings(&install_root);
-        let settings_changed = port != current.port || bind != current.bind_address;
-        let pw_requested = !password.is_empty();
-        if !settings_changed && !pw_requested {
+        if password.is_empty() {
             return;
         }
-        if pw_requested && password.len() < 8 {
+        if password.len() < 8 {
             self.set_message(true, "密码至少 8 位".into(), cx);
+            return;
+        }
+        let current = devhub_core::mariadb_runtime::load_settings(&install_root);
+        if password == current.root_password {
             return;
         }
         let was_running = self
@@ -1942,44 +1985,21 @@ impl AppView {
             .state
             == MariaDbState::Running;
 
-        self.mariadb_ui.busy = Some(MariaDbBusy::Applying);
+        self.mariadb_ui.busy = Some(MariaDbBusy::ChangingPassword);
         cx.notify();
 
         let runtime = self.mariadb_runtime.clone();
-        let entry_path = entry.path.clone();
         let thread_install_root = install_root.clone();
         let thread_state = state.clone();
-        let thread_bind = bind.clone();
         let (tx, rx) = async_channel::unbounded::<Result<(), String>>();
         std::thread::spawn(move || {
-            let result = (|| -> Result<(), String> {
-                if pw_requested {
-                    devhub_core::mariadb_runtime::change_or_reset_root_password(
-                        &thread_install_root,
-                        &thread_state,
-                        &runtime,
-                        &password,
-                    )
-                    .map(|_| ())?;
-                }
-                if settings_changed {
-                    devhub_core::mariadb_runtime::set_settings(
-                        &thread_install_root,
-                        &entry_path,
-                        port,
-                        &thread_bind,
-                    )
-                    .map(|_| ())
-                    .map_err(|err| {
-                        if pw_requested {
-                            format!("密码已修改，但保存配置失败：{err}")
-                        } else {
-                            format!("更新 MariaDB 配置失败：{err}")
-                        }
-                    })?;
-                }
-                Ok(())
-            })();
+            let result = devhub_core::mariadb_runtime::change_or_reset_root_password(
+                &thread_install_root,
+                &thread_state,
+                &runtime,
+                &password,
+            )
+            .map(|_| ());
             let _ = tx.send_blocking(result);
         });
         let task = cx.spawn(async move |this, cx| {
@@ -1988,35 +2008,37 @@ impl AppView {
                     this.mariadb_ui.busy = None;
                     match result {
                         Ok(()) => {
-                            this.log_info(&format!(
-                                "更新 MariaDB 配置：端口 {port}，监听 {bind}，改密码 {pw_requested}"
-                            ));
-                            if (was_running && settings_changed)
-                                || (!was_running && pw_requested)
-                            {
-                                this.mariadb_ui.busy = Some(MariaDbBusy::Restarting);
-                                if let Err(err) =
-                                    this.mariadb_runtime.restart(&install_root, &state)
-                                {
-                                    this.mariadb_ui.busy = None;
-                                    if !was_running {
-                                        let _ = this.mariadb_runtime.start(&install_root, &state);
+                            this.log_info("已修改 MariaDB root 密码");
+                            // A forced reset stops the server; bring it back
+                            // if it was running before.
+                            if was_running {
+                                let state_now = this
+                                    .mariadb_runtime
+                                    .status(&install_root, &state)
+                                    .state;
+                                if state_now != MariaDbState::Running {
+                                    this.mariadb_ui.busy = Some(MariaDbBusy::Restarting);
+                                    if let Err(err) =
+                                        this.mariadb_runtime.start(&install_root, &state)
+                                    {
+                                        this.mariadb_ui.busy = None;
+                                        this.log_error(&format!(
+                                            "重启 MariaDB 失败：{err}"
+                                        ));
+                                        this.set_message(
+                                            true,
+                                            format!("root 密码已修改，但启动失败：{err}"),
+                                            cx,
+                                        );
                                     }
-                                    this.log_error(&format!("重启 MariaDB 失败：{err}"));
-                                    this.set_message(
-                                        true,
-                                        format!("配置已保存，但重启失败：{err}"),
-                                        cx,
-                                    );
                                 }
-                            } else {
-                                this.set_message(false, "已保存".into(), cx);
                             }
+                            this.set_message(false, "root 密码已修改".into(), cx);
                             this.data = load_data();
                         }
                         Err(err) => {
-                            this.log_error(&format!("更新 MariaDB 配置失败：{err}"));
-                            this.set_message(true, err, cx);
+                            this.log_error(&format!("修改 root 密码失败：{err}"));
+                            this.set_message(true, format!("修改 root 密码失败：{err}"), cx);
                         }
                     }
                     cx.notify();
