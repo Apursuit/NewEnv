@@ -247,11 +247,30 @@ impl MariaDbTab {
     }
 }
 
+/// A long-running MariaDB operation currently in flight (background thread).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MariaDbBusy {
+    Restarting,
+    Resetting,
+    ChangingPassword,
+    CreatingUser,
+}
+
+impl MariaDbBusy {
+    pub fn label(self) -> &'static str {
+        match self {
+            MariaDbBusy::Restarting => "重启中",
+            MariaDbBusy::Resetting => "重置中",
+            MariaDbBusy::ChangingPassword => "修改中",
+            MariaDbBusy::CreatingUser => "创建中",
+        }
+    }
+}
+
 /// Editable state for the MariaDB connection/config/users panel.
 pub struct MariaDbUi {
     pub active_tab: MariaDbTab,
-    pub restarting: bool,
-    pub resetting: bool,
+    pub busy: Option<MariaDbBusy>,
     pub port_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
     pub bind_address: String,
     pub new_password_input: gpui_kit::Entity<gpui_kit::component::input::InputState>,
@@ -262,7 +281,6 @@ pub struct MariaDbUi {
     pub privileges: String,
     pub users: Vec<devhub_core::mariadb_runtime::MariaDbUser>,
     pub databases: Vec<String>,
-    pub error: Option<String>,
 }
 
 
@@ -898,7 +916,7 @@ fn mariadb_database_detail(
         MariaDbTab::Databases => mariadb_databases_panel(&status, running, ui, palette, cx),
     };
 
-    let mut scroll = div()
+    let scroll = div()
         .id("mariadb-detail-scroll")
         .flex()
         .flex_col()
@@ -906,11 +924,8 @@ fn mariadb_database_detail(
         .min_w(px(0.0))
         .min_h_0()
         .gap_3()
-        .child(panel);
-    if let Some(error) = &ui.error {
-        scroll = scroll.child(div().text_xs().text_color(palette.danger).child(error.clone()));
-    }
-    let scroll = scroll.overflow_y_scrollbar();
+        .child(panel)
+        .overflow_y_scrollbar();
 
     div()
         .flex()
@@ -928,6 +943,16 @@ fn mariadb_database_detail(
         .into_any_element()
 }
 
+fn mariadb_section(title: &str, content: impl IntoElement) -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .child(div().text_sm().child(title.to_string()))
+        .child(content)
+        .into_any_element()
+}
+
 fn mariadb_config_panel(
     status: &devhub_core::mariadb_runtime::MariaDbStatus,
     config: &devhub_core::mariadb_runtime::MariaDbConfig,
@@ -936,7 +961,7 @@ fn mariadb_config_panel(
     cx: &mut Context<AppView>,
 ) -> AnyElement {
     let running = status.state == MariaDbState::Running;
-    let busy = ui.resetting;
+    let busy = ui.busy.is_some();
     let bind_local = if ui.bind_address == "127.0.0.1" {
         Button::new("mariadb-bind-local").compact().primary()
     } else {
@@ -956,95 +981,111 @@ fn mariadb_config_panel(
         this.set_mariadb_bind_address("0.0.0.0", cx);
     }));
 
+    let label_row = |label: &'static str, value: String| {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .child(div().w(px(48.0)).text_xs().text_color(palette.muted).child(label))
+            .child(div().text_xs().child(value))
+    };
+
     div()
         .flex()
         .flex_col()
-        .gap_4()
-        .child(
+        .gap_6()
+        .child(mariadb_section(
+            "当前状态",
             div()
                 .flex()
-                .flex_row()
-                .items_center()
+                .flex_col()
                 .gap_2()
-                .child(div().w(px(48.0)).text_xs().text_color(palette.muted).child("主机"))
-                .child(div().text_xs().child(config.bind_address.clone())),
-        )
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .child(div().w(px(48.0)).text_xs().text_color(palette.muted).child("端口"))
+                .child(label_row("主机", config.bind_address.clone()))
                 .child(
-                    Input::new(&ui.port_input)
-                        .id("mariadb-port-input")
-                        .w(px(120.0)),
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap_2()
+                        .child(div().w(px(48.0)).text_xs().text_color(palette.muted).child("密码"))
+                        .child(
+                            div()
+                                .font_family("Consolas")
+                                .text_xs()
+                                .text_color(palette.foreground)
+                                .child(config.root_password.clone()),
+                        )
+                        .child(
+                            Button::new("mariadb-password-copy")
+                                .compact()
+                                .ghost()
+                                .label("复制")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.copy_mariadb_password(cx);
+                                })),
+                        ),
                 ),
-        )
-        .child(
+        ))
+        .child(mariadb_section(
+            "端口与监听",
             div()
                 .flex()
-                .flex_row()
-                .items_center()
+                .flex_col()
                 .gap_2()
                 .child(
                     div()
-                        .w(px(48.0))
-                        .text_xs()
-                        .text_color(palette.muted)
-                        .child("监听"),
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .w(px(48.0))
+                                .text_xs()
+                                .text_color(palette.muted)
+                                .child("端口"),
+                        )
+                        .child(
+                            Input::new(&ui.port_input)
+                                .id("mariadb-port-input")
+                                .w(px(120.0)),
+                        ),
                 )
-                .child(bind_local)
-                .child(bind_any)
                 .child(
-                    Button::new("mariadb-settings-apply")
-                        .compact()
-                        .secondary()
-                        .label("应用")
-                        .disabled(busy || ui.restarting)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.apply_mariadb_settings(cx);
-                        })),
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .w(px(48.0))
+                                .text_xs()
+                                .text_color(palette.muted)
+                                .child("监听"),
+                        )
+                        .child(bind_local)
+                        .child(bind_any)
+                        .child(
+                            Button::new("mariadb-settings-apply")
+                                .compact()
+                                .secondary()
+                                .label("应用")
+                                .disabled(busy)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.apply_mariadb_settings(cx);
+                                })),
+                        ),
                 ),
-        )
-        .child(
+        ))
+        .child(mariadb_section(
+            "密码",
             div()
                 .flex()
                 .flex_row()
                 .items_center()
                 .gap_2()
-                .child(div().w(px(48.0)).text_xs().text_color(palette.muted).child("密码"))
-                .child(
-                    div()
-                        .font_family("Consolas")
-                        .text_xs()
-                        .text_color(palette.foreground)
-                        .child(config.root_password.clone()),
-                )
-                .child(
-                    Button::new("mariadb-password-copy")
-                        .compact()
-                        .ghost()
-                        .label("复制")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.copy_mariadb_password(cx);
-                        })),
-                ),
-        )
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .child(
-                    div()
-                        .w(px(48.0))
-                        .text_xs()
-                        .text_color(palette.muted)
-                        .child("新密码"),
-                )
                 .child(
                     Input::new(&ui.new_password_input)
                         .id("mariadb-new-password-input")
@@ -1076,10 +1117,10 @@ fn mariadb_config_panel(
                         .label("重置")
                         .disabled(busy)
                         .on_click(cx.listener(|this, _, _, cx| {
-                            this.reset_mariadb_root_password(cx);
+                            this.request_mariadb_password_reset(cx);
                         })),
                 ),
-        )
+        ))
         .into_any_element()
 }
 
@@ -1170,7 +1211,7 @@ fn mariadb_users_panel(
                         .compact()
                         .secondary()
                         .label("新增用户")
-                        .disabled(!running)
+                        .disabled(!running || ui.busy.is_some())
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.create_mariadb_user(cx);
                         })),
@@ -1207,16 +1248,32 @@ fn mariadb_status_bar(
     ui: &MariaDbUi,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
-    let restarting = ui.restarting;
-    let resetting = ui.resetting;
+    let busy_kind = ui.busy;
     let status = runtime.status(&data.install_root, &data.state);
     let has_version = status.version.is_some();
     let (state_text, state_color): (&str, Hsla) = if !has_version {
         ("未启用", palette.muted)
-    } else if resetting {
-        ("重置中", palette.info)
-    } else if restarting && status.state != MariaDbState::Error {
-        ("重启中", palette.info)
+    } else if let Some(kind) = busy_kind {
+        if matches!(kind, MariaDbBusy::Restarting | MariaDbBusy::Resetting)
+            && status.state != MariaDbState::Error
+        {
+            (kind.label(), palette.info)
+        } else if matches!(kind, MariaDbBusy::ChangingPassword | MariaDbBusy::CreatingUser) {
+            match status.state {
+                MariaDbState::Error => ("异常", palette.danger),
+                MariaDbState::Stopped => ("已停止", palette.muted),
+                _ => ("运行中", palette.success),
+            }
+        } else {
+            match status.state {
+                MariaDbState::Stopped => ("已停止", palette.muted),
+                MariaDbState::Initializing => ("初始化中", palette.info),
+                MariaDbState::Starting => ("启动中", palette.info),
+                MariaDbState::Stopping => ("停止中", palette.info),
+                MariaDbState::Running => ("运行中", palette.success),
+                MariaDbState::Error => ("异常", palette.danger),
+            }
+        }
     } else {
         match status.state {
             MariaDbState::Stopped => ("已停止", palette.muted),
@@ -1239,8 +1296,7 @@ fn mariadb_status_bar(
         status.state,
         MariaDbState::Initializing | MariaDbState::Starting | MariaDbState::Stopping
     ) || status.has_process
-        || restarting
-        || resetting;
+        || busy_kind.is_some();
 
     let mariadb_label = if mariadb_entries.is_empty() {
         "未安装".to_string()
@@ -1308,13 +1364,11 @@ fn mariadb_status_bar(
     let can_restart = has_version
         && status.has_process
         && status.state == MariaDbState::Running
-        && !restarting
-        && !resetting;
+        && busy_kind.is_none();
     let can_stop = has_version
         && status.has_process
         && status.state == MariaDbState::Running
-        && !restarting
-        && !resetting;
+        && busy_kind.is_none();
 
     div()
         .flex()

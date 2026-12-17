@@ -1104,17 +1104,34 @@ pub fn set_settings(
     if bind != "127.0.0.1" && bind != "0.0.0.0" {
         return Err("监听地址只能是 127.0.0.1 或 0.0.0.0".to_string());
     }
-    let mut config = ensure_root_password(install_root)?;
+    let config = ensure_root_password(install_root)?;
     if port != config.port && !port_available(port) {
         return Err(format!(
             "端口 {port} 已被占用，请换一个端口或先释放该端口"
         ));
     }
-    config.port = port;
-    config.bind_address = bind.to_string();
-    save_settings(install_root, &config)?;
-    write_config(install_root, mariadb_root, &config)?;
-    Ok(config)
+    let new_config = MariaDbConfig {
+        port,
+        bind_address: bind.to_string(),
+        root_password: config.root_password.clone(),
+    };
+    // Keep the old my.ini so we can roll back if writing the json fails.
+    let ini_path = config_path(install_root);
+    let previous_ini = fs::read(&ini_path).ok();
+    write_config(install_root, mariadb_root, &new_config)?;
+    if let Err(err) = save_settings(install_root, &new_config) {
+        // Roll back my.ini to keep it consistent with mariadb.json.
+        match previous_ini {
+            Some(bytes) => {
+                let _ = fs::write(&ini_path, bytes);
+            }
+            None => {
+                let _ = fs::remove_file(&ini_path);
+            }
+        }
+        return Err(format!("保存 MariaDB 配置失败：{err}"));
+    }
+    Ok(new_config)
 }
 
 /// Change the root password: run ALTER USER against the running instance and
@@ -1218,6 +1235,9 @@ pub fn reset_root_password(
     }
     if !port_listening(port) {
         let _ = process.terminate();
+        if port_listening(port) && !kill_port_listener(port) {
+            let _ = wait_port_free(port, Duration::from_secs(2));
+        }
         return Err(format!(
             "等待临时 MariaDB 监听端口 {port} 超时{}",
             log_tail(&log)
@@ -1254,7 +1274,6 @@ pub fn reset_root_password(
         .map_err(|err| format!("执行 MariaDB 客户端失败：{err}"))?;
 
     // 4. Stop the temporary server.
-    let _ = process.terminate();
     let admin = root.join("bin").join("mariadb-admin.exe");
     if admin.is_file() {
         let mut command = Command::new(&admin);
@@ -1279,7 +1298,25 @@ pub fn reset_root_password(
         }
         let _ = command.output();
     }
-    let _ = wait_port_free(port, Duration::from_secs(5));
+    let mut stopped = wait_port_free(port, Duration::from_secs(5));
+    if !stopped {
+        // Graceful shutdown failed: kill the temporary process and wait.
+        let _ = process.terminate();
+        stopped = wait_port_free(port, Duration::from_secs(5));
+    }
+    if !stopped && port_listening(port) {
+        // Last resort: terminate whatever process still listens on the port
+        // (the temporary skip-grant instance is the only thing we started).
+        let killed = kill_port_listener(port);
+        if killed {
+            stopped = wait_port_free(port, Duration::from_secs(5));
+        }
+    }
+    if !stopped {
+        return Err(format!(
+            "临时 MariaDB 实例未能停止，端口 {port} 仍被占用；请手动结束监听该端口的进程后重试"
+        ));
+    }
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -1301,6 +1338,56 @@ pub fn reset_root_password(
         ));
     }
     Ok(config)
+}
+
+/// Find the PID listening on `port` (via `netstat -ano`) and force-kill it.
+/// Only used as a last resort after the temporary reset instance fails to exit.
+#[cfg(windows)]
+fn kill_port_listener(port: u16) -> bool {
+    let mut command = Command::new("netstat");
+    command.args(["-ano", "-p", "TCP"]).stdin(Stdio::null());
+    command.creation_flags(0x0800_0000);
+    let Ok(output) = command.output() else {
+        return false;
+    };
+    let text = String::from_utf8_lossy(&output.stdout);
+    let suffix = format!(":{port}");
+    let mut killed_any = false;
+    for line in text.lines() {
+        let line = line.trim();
+        // e.g. "TCP    0.0.0.0:3306    0.0.0.0:0    LISTENING    1234"
+        if !line.starts_with("TCP") {
+            continue;
+        }
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if fields.len() < 5 {
+            continue;
+        }
+        let local = fields[1];
+        let state = fields[3];
+        if !local.ends_with(&suffix) || !state.eq_ignore_ascii_case("LISTENING") {
+            continue;
+        }
+        let pid = fields[4];
+        if pid.is_empty() || pid == "0" {
+            continue;
+        }
+        let mut kill = Command::new("taskkill");
+        kill.args(["/PID", pid, "/F"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        kill.creation_flags(0x0800_0000);
+        if kill.output().map(|o| o.status.success()).unwrap_or(false) {
+            killed_any = true;
+        }
+    }
+    killed_any
+}
+
+#[cfg(not(windows))]
+fn kill_port_listener(_port: u16) -> bool {
+    false
 }
 
 fn wait_port_free(port: u16, timeout: Duration) -> bool {
