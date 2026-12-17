@@ -1029,25 +1029,73 @@ pub fn run_sql(
     }
 }
 
+/// Run the bundled client under a given root password and return stdout.
+fn run_client_query(
+    entry_path: &Path,
+    host: &str,
+    port: u16,
+    password: &str,
+    sql: &str,
+) -> MariaDbResult<String> {
+    let client = entry_path.join("bin").join("mariadb.exe");
+    if !client.is_file() {
+        return Err(format!("未找到 MariaDB 客户端：{}", client.display()));
+    }
+    let mut command = Command::new(&client);
+    command
+        .args([
+            "--protocol=tcp",
+            "-h",
+            host,
+            "-P",
+            &port.to_string(),
+            "-u",
+            "root",
+            "-N",
+            "-B",
+            &format!("--password={password}"),
+            "-e",
+            sql,
+        ])
+        .current_dir(entry_path)
+        .stdin(Stdio::null());
+    #[cfg(windows)]
+    {
+        command.creation_flags(0x0800_0000);
+    }
+    let output = command
+        .output()
+        .map_err(|err| format!("执行 MariaDB 客户端失败：{err}"))?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+    } else {
+        Err(String::from_utf8_lossy(&output.stderr).trim().to_string())
+    }
+}
+
+fn parse_root_hosts(stdout: &str) -> Vec<String> {
+    stdout
+        .lines()
+        .map(|line| line.trim().to_string())
+        .filter(|line| !line.is_empty())
+        .collect()
+}
+
 /// Fix the error output for ALTER USER when the "old password" check is
-/// enabled (`--password=<new>` used with a stale value).
+/// enabled (`--password=<new>` used with a stale value). Updates every
+/// `root@<host>` account (localhost / 127.0.0.1 / ::1 / machine hostname are
+/// separate accounts created by mariadb-install-db).
 fn ensure_root_password_updated(
     install_root: &Path,
     state: &State,
     old_password: &str,
     new_password: &str,
 ) -> MariaDbResult<()> {
-    // Try the normal path first: root may still have the old password, or
-    // the connection may be accepted with the new one.
-    let sql = format!(
-        "ALTER USER 'root'@'localhost' IDENTIFIED BY '{}'; FLUSH PRIVILEGES;",
-        sql_escape(new_password)
-    );
     let entry = active_mariadb_entry(state)
         .ok_or_else(|| "请先在「环境 → MariaDB」启用一个 MariaDB 版本".to_string())?;
-    let client = entry.path.join("bin").join("mariadb.exe");
-    if !client.is_file() {
-        return Err(format!("未找到 MariaDB 客户端：{}", client.display()));
+    let library = entry.path.join("bin").join("mariadb.exe");
+    if !library.is_file() {
+        return Err(format!("未找到 MariaDB 客户端：{}", library.display()));
     }
     let config = load_settings(install_root);
     let host = client_host(&config.bind_address);
@@ -1056,33 +1104,37 @@ fn ensure_root_password_updated(
         if attempt.is_empty() {
             continue;
         }
-        let mut command = Command::new(&client);
-        command
-            .args([
-                "--protocol=tcp",
-                "-h",
-                &host,
-                "-P",
-                &config.port.to_string(),
-                "-u",
-                "root",
-                &format!("--password={attempt}"),
-                "-e",
-                &sql,
-            ])
-            .current_dir(&entry.path)
-            .stdin(Stdio::null());
-        #[cfg(windows)]
-        {
-            command.creation_flags(0x0800_0000);
+        // Discover every root@<host> account so all of them stay in sync.
+        let hosts_sql = "SELECT host FROM mysql.user WHERE user='root';";
+        let mut hosts = match run_client_query(
+            &entry.path,
+            &host,
+            config.port,
+            attempt,
+            hosts_sql,
+        ) {
+            Ok(stdout) => parse_root_hosts(&stdout),
+            Err(err) => {
+                last_error = err;
+                continue;
+            }
+        };
+        if hosts.is_empty() {
+            hosts.push("localhost".to_string());
         }
-        let output = command
-            .output()
-            .map_err(|err| format!("执行 MariaDB 客户端失败：{err}"))?;
-        if output.status.success() {
-            return Ok(());
+        let mut sql = String::new();
+        for root_host in &hosts {
+            sql.push_str(&format!(
+                "ALTER USER 'root'@'{}' IDENTIFIED BY '{}'; ",
+                sql_escape(root_host),
+                sql_escape(new_password)
+            ));
         }
-        last_error = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        sql.push_str("FLUSH PRIVILEGES;");
+        match run_client_query(&entry.path, &host, config.port, attempt, &sql) {
+            Ok(_) => return Ok(()),
+            Err(err) => last_error = err,
+        }
     }
     Err(last_error)
 }
@@ -1263,10 +1315,49 @@ pub fn reset_root_password(
 
     // 3. Set the password without authentication (skip-grant-tables).
     let client = root.join("bin").join("mariadb.exe");
-    let sql = format!(
-        "FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED BY '{}'; FLUSH PRIVILEGES;",
-        sql_escape(new_password)
-    );
+    // Update every root@<host> account so all aliases stay in sync.
+    let hosts_sql = "SELECT host FROM mysql.user WHERE user='root';";
+    let mut hosts = {
+        let mut query_command = Command::new(&client);
+        query_command
+            .args([
+                "--protocol=tcp",
+                "-h",
+                &host,
+                "-P",
+                &port.to_string(),
+                "-u",
+                "root",
+                "-N",
+                "-B",
+                "-e",
+                hosts_sql,
+            ])
+            .current_dir(&root)
+            .stdin(Stdio::null());
+        #[cfg(windows)]
+        {
+            query_command.creation_flags(0x0800_0000);
+        }
+        query_command
+            .output()
+            .ok()
+            .filter(|output| output.status.success())
+            .map(|output| parse_root_hosts(&String::from_utf8_lossy(&output.stdout)))
+            .unwrap_or_default()
+    };
+    if hosts.is_empty() {
+        hosts.push("localhost".to_string());
+    }
+    let mut sql = String::from("FLUSH PRIVILEGES; ");
+    for root_host in &hosts {
+        sql.push_str(&format!(
+            "ALTER USER 'root'@'{}' IDENTIFIED BY '{}'; ",
+            sql_escape(root_host),
+            sql_escape(new_password)
+        ));
+    }
+    sql.push_str("FLUSH PRIVILEGES;");
     let mut command = Command::new(&client);
     command
         .args([

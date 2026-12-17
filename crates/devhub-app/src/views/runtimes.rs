@@ -1087,8 +1087,25 @@ fn mariadb_users_panel(
                 .child("没有用户"),
         );
     } else {
+        // Collapse the several root@<host> accounts (localhost, 127.0.0.1,
+        // ::1, machine hostname) into a single "root" row.
+        let root_password = ui
+            .users
+            .iter()
+            .find(|user| user.user == "root")
+            .map(|user| user.password.clone());
+        let mut display_users: Vec<devhub_core::mariadb_runtime::MariaDbUser> = Vec::new();
+        if let Some(password) = root_password {
+            display_users.push(devhub_core::mariadb_runtime::MariaDbUser {
+                user: "root".to_string(),
+                host: String::new(),
+                password,
+            });
+        }
+        display_users.extend(ui.users.iter().filter(|user| user.user != "root").cloned());
+
         let mut rows = div().flex().flex_col().gap_2();
-        for user in &ui.users {
+        for user in &display_users {
             let is_root = user.user == "root";
             let edit_user = user.user.clone();
             let edit_host = user.host.clone();
@@ -1098,6 +1115,11 @@ fn mariadb_users_panel(
                 "—".to_string()
             } else {
                 user.password.clone()
+            };
+            let display_name = if user.host.is_empty() {
+                user.user.clone()
+            } else {
+                format!("{}@{}", user.user, user.host)
             };
             rows = rows.child(
                 div()
@@ -1116,11 +1138,7 @@ fn mariadb_users_panel(
                             .flex_1()
                             .min_w(px(0.0))
                             .gap_2()
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .child(format!("{}@{}", user.user, user.host)),
-                            )
+                            .child(div().text_sm().child(display_name))
                             .child(
                                 div()
                                     .font_family("Consolas")
@@ -1277,12 +1295,14 @@ pub(crate) fn mariadb_user_form_modal(
                 palette,
             ));
     } else {
+        let edit_label = if form.edit_host.is_empty() {
+            form.edit_user.clone()
+        } else {
+            format!("{}@{}", form.edit_user, form.edit_host)
+        };
         body = body.child(field_row(
             "用户",
-            div()
-                .text_sm()
-                .child(format!("{}@{}", form.edit_user, form.edit_host))
-                .into_any_element(),
+            div().text_sm().child(edit_label).into_any_element(),
             palette,
         ));
     }
