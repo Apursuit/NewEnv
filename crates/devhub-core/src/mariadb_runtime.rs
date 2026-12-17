@@ -508,7 +508,6 @@ impl MariaDbRuntime {
                 .current_dir(root)
                 .args([
                     format!("--datadir={}", line_quote(&data)),
-                    format!("--basedir={}", line_quote(root)),
                     format!("--password={password}"),
                 ])
                 .stdin(Stdio::null())
