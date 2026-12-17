@@ -200,6 +200,8 @@ pub struct AppView {
     mariadb_runtime: MariaDbRuntime,
     mariadb_ui: views::runtimes::MariaDbUi,
     #[allow(dead_code)]
+    mariadb_refresh_task: Option<Task<()>>,
+    #[allow(dead_code)]
     tomcat_poll_task: Option<Task<()>>,
     #[allow(dead_code)]
     mariadb_poll_task: Option<Task<()>>,
@@ -382,6 +384,7 @@ impl AppView {
             tomcat_runtime,
             mariadb_runtime,
             mariadb_ui,
+            mariadb_refresh_task: None,
             tomcat_poll_task: Some(tomcat_poll_task),
             mariadb_poll_task: Some(mariadb_poll_task),
         }
@@ -1813,6 +1816,7 @@ impl AppView {
             return;
         }
         self.mariadb_ui.active_tab = tab;
+        self.mariadb_ui.error = None;
         match tab {
             views::runtimes::MariaDbTab::Users | views::runtimes::MariaDbTab::Databases => {
                 self.refresh_mariadb_lists(cx);
@@ -1955,20 +1959,50 @@ impl AppView {
             Ok(data) => (data.install_root.clone(), data.state.clone()),
             Err(_) => return,
         };
+        // Clear any previous error immediately and mark a refresh as pending
+        // so stale red text is not shown while the query runs.
+        self.mariadb_ui.error = None;
         if self.mariadb_runtime.status(&install_root, &state).state != MariaDbState::Running {
             self.mariadb_ui.users.clear();
             self.mariadb_ui.databases.clear();
             cx.notify();
             return;
         }
-        match devhub_core::mariadb_runtime::list_users(&install_root, &state) {
-            Ok(users) => self.mariadb_ui.users = users,
-            Err(err) => self.mariadb_ui.error = Some(err),
-        }
-        match devhub_core::mariadb_runtime::list_databases(&install_root, &state) {
-            Ok(databases) => self.mariadb_ui.databases = databases,
-            Err(err) => self.mariadb_ui.error = Some(err),
-        }
+        // Run the client invocations off the UI thread: spawning mariadb.exe
+        // twice synchronously on every tab switch froze the page.
+        let (tx, rx) = async_channel::unbounded::<(Vec<devhub_core::mariadb_runtime::MariaDbUser>, Vec<String>, Option<String>)>();
+        std::thread::spawn(move || {
+            let mut error: Option<String> = None;
+            let users = match devhub_core::mariadb_runtime::list_users(&install_root, &state) {
+                Ok(users) => users,
+                Err(err) => {
+                    error = Some(err);
+                    Vec::new()
+                }
+            };
+            let databases =
+                match devhub_core::mariadb_runtime::list_databases(&install_root, &state) {
+                    Ok(databases) => databases,
+                    Err(err) => {
+                        if error.is_none() {
+                            error = Some(err);
+                        }
+                        Vec::new()
+                    }
+                };
+            let _ = tx.send_blocking((users, databases, error));
+        });
+        let task = cx.spawn(async move |this, cx| {
+            if let Ok((users, databases, error)) = rx.recv().await {
+                let _ = this.update(cx, |this, cx| {
+                    this.mariadb_ui.users = users;
+                    this.mariadb_ui.databases = databases;
+                    this.mariadb_ui.error = error;
+                    cx.notify();
+                });
+            }
+        });
+        self.mariadb_refresh_task = Some(task);
         cx.notify();
     }
 

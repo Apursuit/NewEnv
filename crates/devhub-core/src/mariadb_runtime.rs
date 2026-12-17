@@ -58,7 +58,6 @@ pub struct MariaDbStatus {
     pub version: Option<String>,
     pub state: MariaDbState,
     pub port: u16,
-    pub port_available: bool,
     pub data_dir: PathBuf,
     pub config_path: PathBuf,
     pub initialized: bool,
@@ -255,6 +254,26 @@ pub fn load_settings(install_root: &Path) -> MariaDbConfig {
     if let Some(legacy) = read_legacy_password(install_root) {
         config.root_password = legacy;
     }
+    config
+}
+
+/// Cached variant of [`load_settings`] keyed by (path, mtime, len). Used on
+/// the UI render path so the page does not re-read/parse the file every frame.
+pub fn load_settings_cached(install_root: &Path) -> MariaDbConfig {
+    static CACHE: std::sync::Mutex<Option<(PathBuf, Option<std::time::SystemTime>, u64, MariaDbConfig)>> =
+        std::sync::Mutex::new(None);
+    let path = settings_path(install_root);
+    let meta = fs::metadata(&path).ok();
+    let mtime = meta.as_ref().and_then(|m| m.modified().ok());
+    let len = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+    let mut guard = CACHE.lock().unwrap_or_else(|err| err.into_inner());
+    if let Some((cached_path, cached_mtime, cached_len, cached)) = guard.as_ref() {
+        if cached_path == &path && *cached_mtime == mtime && *cached_len == len {
+            return cached.clone();
+        }
+    }
+    let config = load_settings(install_root);
+    *guard = Some((path, mtime, len, config.clone()));
     config
 }
 
@@ -473,12 +492,11 @@ impl MariaDbRuntime {
         if changed {
             self.mark_dirty();
         }
-        let config = load_settings(install_root);
+        let config = load_settings_cached(install_root);
         MariaDbStatus {
             version,
             state: runtime_state,
             port: config.port,
-            port_available: port_available(config.port),
             data_dir: data_dir(install_root),
             config_path: config_path(install_root),
             initialized,

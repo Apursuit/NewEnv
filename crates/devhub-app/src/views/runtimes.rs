@@ -869,7 +869,7 @@ fn mariadb_database_detail(
     cx: &mut Context<AppView>,
 ) -> AnyElement {
     let status = runtime.status(&data.install_root, &data.state);
-    let config = devhub_core::mariadb_runtime::load_settings(&data.install_root);
+    let config = devhub_core::mariadb_runtime::load_settings_cached(&data.install_root);
 
     let mut tab_bar = div()
         .flex()
