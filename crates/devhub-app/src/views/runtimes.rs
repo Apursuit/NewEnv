@@ -1021,43 +1021,6 @@ fn mariadb_status_bar(
                         ),
                 ),
         )
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .child(
-                    Button::new("mariadb-open-data")
-                        .compact()
-                        .ghost()
-                        .label("打开 data")
-                        .disabled(!has_version)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.open_mariadb_data(cx);
-                        })),
-                )
-                .child(
-                    Button::new("mariadb-open-config")
-                        .compact()
-                        .ghost()
-                        .label("打开 config")
-                        .disabled(!has_version)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.open_mariadb_config(cx);
-                        })),
-                )
-                .child(
-                    Button::new("mariadb-open-logs")
-                        .compact()
-                        .ghost()
-                        .label("打开 logs")
-                        .disabled(!has_version)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.open_mariadb_logs(cx);
-                        })),
-                ),
-        )
         .into_any_element()
 }
 

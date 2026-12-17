@@ -9,7 +9,7 @@ use std::{
 
 use devhub_core::{
     DevHubError, config::Config, format_bytes,
-    mariadb_runtime::{self, MariaDbRuntime, MariaDbState},
+    mariadb_runtime::{MariaDbRuntime, MariaDbState},
     site_runtime::{self, ProcessState, SiteRuntime},
     sites::{self, Site, SiteListen, SitePhp},
     state::State,
@@ -1778,38 +1778,6 @@ impl AppView {
                 self.data = load_data();
                 self.show_site_error(format!("{title} 失败"), err, cx);
             }
-        }
-    }
-
-    pub fn open_mariadb_data(&mut self, cx: &mut Context<Self>) {
-        self.open_mariadb_dir(mariadb_runtime::data_dir, "data", cx);
-    }
-
-    pub fn open_mariadb_config(&mut self, cx: &mut Context<Self>) {
-        self.open_mariadb_dir(mariadb_runtime::config_dir, "config", cx);
-    }
-
-    pub fn open_mariadb_logs(&mut self, cx: &mut Context<Self>) {
-        self.open_mariadb_dir(mariadb_runtime::log_dir, "logs", cx);
-    }
-
-    fn open_mariadb_dir(
-        &mut self,
-        resolve: fn(&Path) -> PathBuf,
-        label: &str,
-        cx: &mut Context<Self>,
-    ) {
-        let install_root = match &self.data {
-            Ok(data) => data.install_root.clone(),
-            Err(_) => return,
-        };
-        let path = resolve(&install_root);
-        if !path.is_dir() {
-            let _ = std::fs::create_dir_all(&path);
-        }
-        match std::process::Command::new("explorer.exe").arg(&path).spawn() {
-            Ok(_) => self.log_info(&format!("打开 MariaDB {label} 目录 {}", path.display())),
-            Err(err) => self.set_message(true, format!("无法打开 MariaDB 目录：{err}"), cx),
         }
     }
 
