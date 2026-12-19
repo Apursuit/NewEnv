@@ -1,0 +1,1 @@
+https://raw.githubusercontent.com/retep998/winapi-rs/master/LICENSE-MIT

@@ -58,6 +58,12 @@ const SOURCES: &[SourceDescriptor] = &[
         official: false,
     },
     SourceDescriptor {
+        id: "lzu",
+        short: "LZU",
+        institution: "兰州大学",
+        official: false,
+    },
+    SourceDescriptor {
         id: "aliyun",
         short: "阿里云",
         institution: "",
@@ -365,6 +371,14 @@ mod tests {
                 Some("Python")
             ),
             "下载源：USTC · 中国科学技术大学（mirrors.ustc.edu.cn）"
+        );
+        assert_eq!(
+            format_source_label(
+                "lzu",
+                "https://mirror.lzu.edu.cn/adoptium/8/jdk/x64/windows/file.zip",
+                Some("Java")
+            ),
+            "下载源：LZU · 兰州大学（mirror.lzu.edu.cn）"
         );
         assert_eq!(
             format_source_label("official", "https://go.dev/dl/go1.27.5.zip", Some("Go")),

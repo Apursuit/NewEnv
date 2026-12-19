@@ -42,6 +42,31 @@ fn run(args: Vec<String>) -> i32 {
 
     match args[0].as_str() {
         "init" => cmd_init(&args[1..]),
+        "uninstall-cleanup" => cmd_uninstall_cleanup(),
+        "installer-sync" => {
+            let result = (|| -> devhub_core::error::Result<()> {
+                let root = devhub_core::config::default_install_root()?;
+                if !root.join("config/state.json").exists() && !root.join("config/state.json.bak").exists() {
+                    return Ok(());
+                }
+                let state = State::load(&root)?;
+                let source = devhub_core::ensure_binary(&root, &root.join("devhub.exe"))?;
+                for runtime in state.active.keys() {
+                    devhub_core::ensure_shims(&root, runtime, &source)?;
+                }
+                Ok(())
+            })();
+            match result { Ok(()) => 0, Err(e) => { eprintln!("{e}"); 1 } }
+        },
+        "installer-check" => {
+            let Some(root) = args.get(1).map(PathBuf::from) else { return 2; };
+            if !root.is_absolute() { return 2; }
+            if !devhub_core::site_runtime::processes_using_executable_root(&root).is_empty() {
+                eprintln!("请先停止运行时并正常退出 DevHub");
+                return 1;
+            }
+            0
+        },
         "install" => cmd_install(&args[1..]),
         "use" => cmd_use(&args[1..]),
         "unuse" | "deactivate" => cmd_unuse(&args[1..]),
@@ -67,7 +92,6 @@ fn run(args: Vec<String>) -> i32 {
 }
 
 fn cmd_init(args: &[String]) -> i32 {
-    let mut install_root: Option<PathBuf> = None;
     let mut path_mode = PathMode::Skip;
 
     let mut index = 0;
@@ -77,14 +101,6 @@ fn cmd_init(args: &[String]) -> i32 {
             "--help" | "-h" => {
                 print_help();
                 return 0;
-            }
-            "--install-root" => {
-                index += 1;
-                let Some(value) = args.get(index) else {
-                    eprintln!("--install-root requires a path");
-                    return 2;
-                };
-                install_root = Some(PathBuf::from(value));
             }
             "--path" => {
                 index += 1;
@@ -100,9 +116,6 @@ fn cmd_init(args: &[String]) -> i32 {
                         return 2;
                     }
                 };
-            }
-            value if value.starts_with("--install-root=") => {
-                install_root = Some(PathBuf::from(&value["--install-root=".len()..]));
             }
             value if value.starts_with("--path=") => {
                 path_mode = match &value["--path=".len()..] {
@@ -123,14 +136,18 @@ fn cmd_init(args: &[String]) -> i32 {
     }
 
     match init(InitOptions {
-        install_root,
+        install_root: None,
         path_mode,
     }) {
         Ok(config) => {
-            if let Ok(current) = env::current_exe() {
-                if let Err(err) = devhub_core::ensure_binary(&config.install_root, &current) {
-                    print_warning(&format!("devhub.exe 未能放入 bin：{err}"));
-                }
+            let cli = config.install_root.join("devhub.exe");
+            let source = if cli.is_file() {
+                cli
+            } else {
+                env::current_exe().unwrap_or_else(|_| config.install_root.join("devhub.exe"))
+            };
+            if let Err(err) = devhub_core::ensure_binary(&config.install_root, &source) {
+                print_warning(&format!("devhub.exe 未能放入 bin：{err}"));
             }
             println!("initialized");
             println!("  install root: {}", config.install_root.display());
@@ -148,6 +165,27 @@ fn cmd_init(args: &[String]) -> i32 {
         }
         Err(err) => {
             eprintln!("init failed: {err}");
+            1
+        }
+    }
+}
+
+fn cmd_uninstall_cleanup() -> i32 {
+    let install_root = match devhub_core::config::default_install_root() {
+        Ok(root) => root,
+        Err(err) => {
+            eprintln!("uninstall cleanup failed: {err}");
+            return 1;
+        }
+    };
+    if !devhub_core::site_runtime::processes_blocking_uninstall(&install_root).is_empty() {
+        eprintln!("请先停止运行时并正常退出 DevHub");
+        return 1;
+    }
+    match devhub_core::cleanup_environment_for_uninstall(&install_root) {
+        Ok(()) => 0,
+        Err(err) => {
+            eprintln!("uninstall cleanup warning: {err}");
             1
         }
     }
@@ -1536,7 +1574,7 @@ fn print_help() {
     println!("devhub {} - Windows runtime manager", env!("CARGO_PKG_VERSION"));
     println!();
     println!("Usage:");
-    println!("  devhub init [--install-root <path>] [--path=skip|add]");
+    println!("  devhub init [--path=skip|add]");
     println!("  devhub install php <version> [--variant nts-x64]");
     println!("  devhub install python <version> [--variant embeddable-x64]");
     println!("  devhub install go <version> [--variant amd64]");

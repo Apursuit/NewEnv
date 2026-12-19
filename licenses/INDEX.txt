@@ -1,0 +1,503 @@
+# DevHub third-party license index (deduplicated by SHA-256 content hash)
+# Format: name version | license | source | original-file=texts/path[;...]
+accesskit 0.24.1 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit | LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;SOURCE.txt=texts/source-0c2cbe8d3095.txt
+accesskit 0.25.2 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit | LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;SOURCE.txt=texts/source-0c2cbe8d3095.txt
+accesskit_consumer 0.38.0 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit | LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;SOURCE.txt=texts/source-0c2cbe8d3095.txt
+accesskit_consumer 0.39.3 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit | LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;SOURCE.txt=texts/source-0c2cbe8d3095.txt
+accesskit_windows 0.34.0 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit | LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;SOURCE.txt=texts/source-0c2cbe8d3095.txt
+accesskit_windows 0.35.3 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit | LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;SOURCE.txt=texts/source-0c2cbe8d3095.txt
+addr2line 0.27.1 | Apache-2.0 OR MIT | https://github.com/gimli-rs/addr2line | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-e99d88d232bf.txt
+adler2 2.0.1 | 0BSD OR MIT OR Apache-2.0 | https://github.com/oyvindln/adler2 | LICENSE-0BSD=texts/license-0bsd-861399f8c21c.txt;LICENSE-APACHE=texts/license-apache-8ada45cd9f84.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+aho-corasick 1.1.5 | Unlicense OR MIT | https://github.com/BurntSushi/aho-corasick | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+aligned 0.4.3 | MIT OR Apache-2.0 | https://github.com/rust-embedded-community/aligned | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-035e70219855.txt
+aligned-vec 0.6.4 | MIT | https://github.com/sarah-ek/aligned-vec/ | LICENSE=texts/license-bf5a93d10144.txt
+allocator-api2 0.2.22 | MIT OR Apache-2.0 | https://github.com/zakarumych/allocator-api2 | LICENSE-APACHE=texts/license-apache-20fe7b00e904.txt;LICENSE-MIT=texts/license-mit-36516aefdc84.txt
+annotate-snippets 0.12.18 | MIT OR Apache-2.0 | https://github.com/rust-lang/annotate-snippets-rs | LICENSE-APACHE=texts/license-apache-249fdb669446.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+anstyle 1.0.15 | MIT OR Apache-2.0 | https://github.com/rust-cli/anstyle.git | LICENSE-APACHE=texts/license-apache-c6596eb7be85.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+anyhow 1.0.105 | MIT OR Apache-2.0 | https://github.com/dtolnay/anyhow | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+arc-swap 1.9.5 | MIT OR Apache-2.0 | https://github.com/vorner/arc-swap | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-ff3f1cd12af8.txt
+arg_enum_proc_macro 0.3.4 | MIT | https://github.com/lu-zero/arg_enum_proc_macro | LICENSE=texts/license-8eb4fb5a6505.txt
+arraydeque 0.5.1 | MIT/Apache-2.0 | https://github.com/andylokandy/arraydeque | LICENSE=texts/license-0aab2eeeaa27.txt
+arrayref 0.3.9 | BSD-2-Clause | https://github.com/droundy/arrayref | LICENSE=texts/license-1bc7e6f475b3.txt
+arrayvec 0.7.9 | MIT OR Apache-2.0 | https://github.com/bluss/arrayvec | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-4da95ec4ecb6.txt
+as-slice 0.2.1 | MIT OR Apache-2.0 | https://github.com/japaric/as-slice | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-c986bcdb8310.txt
+async-channel 2.5.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/async-channel | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+async-executor 1.14.1 | Apache-2.0 OR MIT | https://github.com/smol-rs/async-executor | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+async-fs 2.3.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/async-fs | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+async-io 2.6.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/async-io | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+async-lock 3.5.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/async-lock | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+async-net 2.0.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/async-net | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+async-process 2.6.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/async-process | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+async-task 4.8.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/async-task | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+atomic-waker 1.1.2 | Apache-2.0 OR MIT | https://github.com/smol-rs/atomic-waker | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;LICENSE-THIRD-PARTY=texts/license-third-party-6226d0632e2e.txt
+autocfg 1.5.1 | Apache-2.0 OR MIT | https://github.com/cuviper/autocfg | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-27995d58ad5c.txt
+av-scenechange 0.14.1 | MIT | https://github.com/rust-av/av-scenechange | LICENSE=texts/license-1e27e28eafbc.txt
+av1-grain 0.2.5 | BSD-2-Clause | https://github.com/rust-av/av1-grain | LICENSE=texts/license-acc9e236b001.txt
+avif-serialize 0.8.9 | BSD-3-Clause | https://github.com/kornelski/avif-serialize | LICENSE=texts/license-04556ac17ea7.txt
+backtrace 0.3.77 | MIT OR Apache-2.0 | https://github.com/rust-lang/backtrace-rs | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+base62 2.2.6 | MIT | https://github.com/fbernier/base62 | LICENSE=texts/license-2b50b5084eee.txt
+base64 0.22.1 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64 | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-0dd882e53de1.txt
+base64 0.23.1 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64 | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-ab499c75a0f0.txt
+bit_field 0.10.4 | MIT OR Apache-2.0 | https://github.com/phil-opp/rust-bit-field | LICENSE-APACHE=texts/license-apache-b40930bbcf80.txt;LICENSE-MIT=texts/license-mit-2346961b4509.txt
+bitflags 1.3.2 | MIT/Apache-2.0 | https://github.com/bitflags/bitflags | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+bitflags 2.13.2 | MIT OR Apache-2.0 | https://github.com/bitflags/bitflags | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+bitstream-io 4.10.0 | MIT/Apache-2.0 | https://github.com/tuffy/bitstream-io | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7a65c85c057a.txt
+block-buffer 0.10.4 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-d5c22aa3118d.txt
+block-buffer 0.12.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-98181e7249d0.txt
+blocking 1.7.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/blocking | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+bstr 1.14.0 | MIT OR Apache-2.0 | https://github.com/BurntSushi/bstr | COPYING=texts/copying-68653aaa727a.txt;LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6b7374c39a57.txt
+built 0.8.1 | MIT | https://github.com/lukaslueg/built | LICENSE=texts/license-09ae9a351734.txt
+bumpalo 3.20.4 | MIT OR Apache-2.0 | https://github.com/fitzgen/bumpalo | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-65f94e99ddaf.txt
+bytemuck 1.25.2 | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/bytemuck | LICENSE-APACHE=texts/license-apache-e3ba223bb142.txt;LICENSE-MIT=texts/license-mit-9df9ba60a11a.txt;LICENSE-ZLIB=texts/license-zlib-84b34dd7608f.txt
+bytemuck_derive 1.12.1 | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/bytemuck | LICENSE-APACHE=texts/license-apache-e3ba223bb142.txt;LICENSE-MIT=texts/license-mit-9df9ba60a11a.txt;LICENSE-ZLIB=texts/license-zlib-84b34dd7608f.txt
+byteorder 1.5.1 | Unlicense OR MIT | https://github.com/BurntSushi/byteorder | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+byteorder-lite 0.1.0 | Unlicense OR MIT | https://github.com/image-rs/byteorder-lite | LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+bytes 1.12.2 | MIT | https://github.com/tokio-rs/bytes | LICENSE=texts/license-45f522cacecb.txt
+cc 1.14.0 | MIT OR Apache-2.0 | https://github.com/rust-lang/cc-rs | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+cfg-if 1.0.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/cfg-if | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+color_quant 1.1.0 | MIT | https://github.com/image-rs/color_quant.git | LICENSE=texts/license-592dc80f1a86.txt
+concurrent-queue 2.5.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/concurrent-queue | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+const-oid 0.10.3 | Apache-2.0 OR MIT | https://github.com/RustCrypto/formats | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-73b9dc2e79c7.txt
+convert_case 0.10.0 | MIT | https://github.com/rutrum/convert-case | LICENSE=texts/license-aed7b1758e35.txt
+core_detect 1.0.0 | MIT/Apache-2.0 | https://github.com/thomcc/core_detect | LICENSE-APACHE=texts/license-apache-769f80b5bcb4.txt;LICENSE-MIT=texts/license-mit-8569ebf6bf52.txt
+core_maths 0.1.1 | MIT | https://github.com/robertbastian/core_maths | LICENSE=texts/license-9ebf8c4cc0b7.txt
+cpufeatures 0.2.17 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-ae9baa7beea9.txt
+cpufeatures 0.3.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-73b9dc2e79c7.txt
+crc32fast 1.5.6 | MIT OR Apache-2.0 | https://github.com/srijs/rust-crc32fast | LICENSE-APACHE=texts/license-apache-c6596eb7be85.txt;LICENSE-MIT=texts/license-mit-61d383b05b87.txt
+crossbeam-deque 0.8.8 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-5734ed989dfc.txt
+crossbeam-epoch 0.9.21 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-5734ed989dfc.txt
+crossbeam-utils 0.8.23 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-5734ed989dfc.txt
+crypto-common 0.1.7 | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-3521672491a3.txt
+crypto-common 0.2.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-d2e7ec5355c9.txt
+data-url 0.3.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-b38f11f60967.txt
+deranged 0.5.9 | MIT OR Apache-2.0 | https://github.com/jhpratt/deranged | LICENSE-Apache=texts/license-apache-edd65bdd8895.txt;LICENSE-MIT=texts/license-mit-231c837c45eb.txt
+derive_more 2.1.1 | MIT | https://github.com/JelteF/derive_more | LICENSE=texts/license-8a35369f3ca2.txt
+derive_more-impl 2.1.1 | MIT | https://github.com/JelteF/derive_more | LICENSE=texts/license-8a35369f3ca2.txt
+digest 0.10.7 | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-9e0dfd2dd417.txt
+digest 0.11.3 | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-af59cea35d7f.txt
+dirs 6.0.0 | MIT OR Apache-2.0 | https://github.com/soc/dirs-rs | LICENSE-APACHE=texts/license-apache-d3174ad63e72.txt;LICENSE-MIT=texts/license-mit-6a2e0ade09a7.txt
+dirs-sys 0.5.0 | MIT OR Apache-2.0 | https://github.com/dirs-dev/dirs-sys-rs | LICENSE-APACHE=texts/license-apache-d3174ad63e72.txt;LICENSE-MIT=texts/license-mit-6a2e0ade09a7.txt
+displaydoc 0.2.7 | MIT OR Apache-2.0 | https://github.com/yaahc/displaydoc | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+dunce 1.0.5 | CC0-1.0 OR MIT-0 OR Apache-2.0 | https://gitlab.com/kornelski/dunce | LICENSE=texts/license-a2010f343487.txt
+dyn-clone 1.0.20 | MIT OR Apache-2.0 | https://github.com/dtolnay/dyn-clone | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+either 1.19.0 | MIT OR Apache-2.0 | https://github.com/rayon-rs/either | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7576269ea71f.txt
+embed-resource 3.0.12 | MIT | https://github.com/nabijaczleweli/rust-embed-resource | LICENSE=texts/license-1abdbbd4e3f9.txt
+encoding_rs 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause | https://github.com/hsivonen/encoding_rs | COPYRIGHT=texts/copyright-11789f45bb18.txt;LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-3fa4ca83dcc9.txt;LICENSE-WHATWG=texts/license-whatwg-838118388fe5.txt
+encoding_rs_io 0.1.8 | MIT OR Apache-2.0 | https://github.com/BurntSushi/encoding_rs_io | COPYING=texts/copying-13361f93b3db.txt;LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+enum-iterator 2.3.0 | 0BSD | https://github.com/stephaneyfx/enum-iterator.git | LICENSE=texts/license-9b166edfb0b4.txt
+enum-iterator-derive 1.5.0 | 0BSD | https://github.com/stephaneyfx/enum-iterator.git | LICENSE=texts/license-9b166edfb0b4.txt
+enumn 0.1.14 | MIT OR Apache-2.0 | https://github.com/dtolnay/enumn | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+equator 0.4.2 | MIT | https://github.com/sarah-ek/equator/ | LICENSE=texts/license-97d3424e347e.txt
+equator-macro 0.4.2 | MIT | https://github.com/sarah-ek/equator/ | LICENSE=texts/license-97d3424e347e.txt
+equivalent 1.0.3 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/equivalent | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7365cc8878a1.txt
+errno 0.3.15 | MIT OR Apache-2.0 | https://github.com/lambda-fairy/rust-errno | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-8764a5976757.txt
+etagere 0.2.15 | MIT/Apache-2.0 | https://github.com/nical/etagere | LICENSE-APACHE=texts/license-apache-2d56a37f3d1e.txt;LICENSE-MIT=texts/license-mit-9cfc9c9a4608.txt
+euclid 0.22.14 | MIT OR Apache-2.0 | https://github.com/servo/euclid | COPYRIGHT=texts/copyright-ec82b96487e9.txt;LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-62065228e42c.txt
+event-listener 5.4.2 | Apache-2.0 OR MIT | https://github.com/smol-rs/event-listener | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+event-listener-strategy 0.5.4 | Apache-2.0 OR MIT | https://github.com/smol-rs/event-listener-strategy | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+exr 1.74.3 | BSD-3-Clause | https://github.com/johannesvollmer/exrs | LICENSE.md=texts/license-97e4d3aa7a9e.txt
+fastrand 2.5.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/fastrand | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+fax 0.2.7 | MIT | https://github.com/pdf-rs/fax | LICENSE=texts/license-7101390b4c8e.txt
+fdeflate 0.3.7 | MIT OR Apache-2.0 | https://github.com/image-rs/fdeflate | LICENSE-APACHE=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT=texts/license-mit-c77a4cf9da72.txt
+find-msvc-tools 0.1.18 | MIT OR Apache-2.0 | https://github.com/rust-lang/cc-rs | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+flate2 1.1.11 | MIT OR Apache-2.0 | https://github.com/rust-lang/flate2-rs | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-025436edff4c.txt
+float-cmp 0.9.0 | MIT | https://github.com/mikedilger/float-cmp | LICENSE=texts/license-40be1e77825d.txt
+fluent-uri 0.1.4 | MIT | https://github.com/yescallop/fluent-uri-rs | LICENSE=texts/license-d49f02a020f1.txt
+flume 0.12.0 | Apache-2.0/MIT | https://github.com/zesterer/flume | LICENSE-APACHE=texts/license-apache-d8621ec2eee5.txt;LICENSE-MIT=texts/license-mit-30fefc3a7d6a.txt
+fnv 1.0.7 | Apache-2.0 / MIT | https://github.com/servo/rust-fnv | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-65fdb6c76cd6.txt
+foldhash 0.2.0 | Zlib | https://github.com/orlp/foldhash | LICENSE=texts/license-b1181a40b2a7.txt
+font-types 0.12.7 | MIT OR Apache-2.0 | https://github.com/googlefonts/fontations | LICENSE-APACHE=texts/license-apache-eba684204073.txt;LICENSE-MIT=texts/license-mit-7b4c9a3946df.txt
+fontdb 0.24.0 | MIT | https://github.com/RazrFalcon/fontdb | LICENSE=texts/license-59a1fdac3bd5.txt
+form_urlencoded 1.2.3 | MIT OR Apache-2.0 | https://github.com/servo/rust-url | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-20c7855c364d.txt
+futf 0.1.5 | MIT / Apache-2.0 | https://github.com/servo/futf | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-60a7062291b0.txt
+futures 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs | LICENSE-APACHE=texts/license-apache-275c491d6d11.txt;LICENSE-MIT=texts/license-mit-6652c868f35d.txt
+futures-channel 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs | LICENSE-APACHE=texts/license-apache-275c491d6d11.txt;LICENSE-MIT=texts/license-mit-6652c868f35d.txt
+futures-core 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs | LICENSE-APACHE=texts/license-apache-275c491d6d11.txt;LICENSE-MIT=texts/license-mit-6652c868f35d.txt
+futures-executor 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs | LICENSE-APACHE=texts/license-apache-275c491d6d11.txt;LICENSE-MIT=texts/license-mit-6652c868f35d.txt
+futures-io 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs | LICENSE-APACHE=texts/license-apache-275c491d6d11.txt;LICENSE-MIT=texts/license-mit-6652c868f35d.txt
+futures-lite 2.7.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/futures-lite | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;LICENSE-THIRD-PARTY=texts/license-third-party-6226d0632e2e.txt
+futures-macro 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs | LICENSE-APACHE=texts/license-apache-275c491d6d11.txt;LICENSE-MIT=texts/license-mit-6652c868f35d.txt
+futures-sink 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs | LICENSE-APACHE=texts/license-apache-275c491d6d11.txt;LICENSE-MIT=texts/license-mit-6652c868f35d.txt
+futures-task 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs | LICENSE-APACHE=texts/license-apache-275c491d6d11.txt;LICENSE-MIT=texts/license-mit-6652c868f35d.txt
+futures-util 0.3.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/futures-rs | LICENSE-APACHE=texts/license-apache-275c491d6d11.txt;LICENSE-MIT=texts/license-mit-6652c868f35d.txt
+generic-array 0.14.7 | MIT | https://github.com/fizyk20/generic-array.git | LICENSE=texts/license-c09aae9d3c77.txt
+getrandom 0.2.17 | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom | LICENSE-APACHE=texts/license-apache-aaff376532ea.txt;LICENSE-MIT=texts/license-mit-42fa16951ce7.txt
+getrandom 0.3.4 | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom | LICENSE-APACHE=texts/license-apache-aaff376532ea.txt;LICENSE-MIT=texts/license-mit-29e9fe5074bd.txt
+getrandom 0.4.4 | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom | LICENSE-APACHE=texts/license-apache-aaff376532ea.txt;LICENSE-MIT=texts/license-mit-523a42c25d24.txt
+gif 0.14.2 | MIT OR Apache-2.0 | https://github.com/image-rs/image-gif | LICENSE-APACHE=texts/license-apache-769f80b5bcb4.txt;LICENSE-MIT=texts/license-mit-77257f3d2181.txt
+gimli 0.34.1 | MIT OR Apache-2.0 | https://github.com/gimli-rs/gimli | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7b63ecd5f190.txt
+glob 0.3.4 | MIT OR Apache-2.0 | https://github.com/rust-lang/glob | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+globset 0.4.22 | Unlicense OR MIT | https://github.com/BurntSushi/ripgrep/tree/master/crates/globset | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+globwalk 0.8.1 | MIT | https://github.com/gilnaa/globwalk | LICENSE=texts/license-3234ac558162.txt
+gpui-base 0.13.0 | Apache-2.0 | https://github.com/longbridge/gpui-kit | LICENSE-APACHE=texts/license-apache-d1b0449e5478.txt
+gpui-component 0.13.0 | Apache-2.0 | https://github.com/longbridge/gpui-kit | LICENSE-APACHE=texts/license-apache-d1b0449e5478.txt
+gpui-component-macros 0.13.0 | Apache-2.0 | None | LICENSE-APACHE=texts/license-apache-d1b0449e5478.txt
+gpui-fast 0.1.22 | Apache-2.0 | https://github.com/longbridge/gpui-fast | LICENSE=texts/license-5f78a733701d.txt
+gpui-fast-d3d11 0.1.22 | Apache-2.0 | https://github.com/longbridge/gpui-fast | LICENSE=texts/license-5f78a733701d.txt
+gpui-fast-macros 0.1.22 | Apache-2.0 | https://github.com/longbridge/gpui-fast | LICENSE=texts/license-5f78a733701d.txt
+gpui-fast-platform 0.1.22 | Apache-2.0 | https://github.com/longbridge/gpui-fast | LICENSE=texts/license-5f78a733701d.txt
+gpui-fast-scheduler 0.1.22 | Apache-2.0 | https://github.com/longbridge/gpui-fast | LICENSE=texts/license-5f78a733701d.txt
+gpui-fast-windows 0.1.22 | Apache-2.0 | https://github.com/longbridge/gpui-fast | LICENSE=texts/license-5f78a733701d.txt
+gpui-kit 0.13.0 | Apache-2.0 | https://github.com/longbridge/gpui-kit | LICENSE-APACHE=texts/license-apache-d1b0449e5478.txt;SOURCE.txt=texts/source-af7584da9c14.txt
+gpui-kit-assets 0.13.0 | Apache-2.0 | https://github.com/longbridge/gpui-kit | LICENSE-LUCIDE=texts/license-lucide-b495047bd93a.txt
+gpui-pre 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-d3d11 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-derive-refineable 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-http-client 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-macros 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-platform 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-refineable 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-scheduler 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-shared-string 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-sum-tree 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-util 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+gpui-pre-windows 0.3.16 | Apache-2.0 | https://github.com/zed-industries/zed | LICENSE-APACHE=texts/license-apache-752daf2fb234.txt
+granit-parser 1.3.0 | MIT OR Apache-2.0 | https://github.com/bourumir-wyngs/granit-parser | LICENSE=texts/license-1af262e66478.txt
+h2 0.4.21 | MIT | https://github.com/hyperium/h2 | LICENSE=texts/license-b21623012e6c.txt
+half 2.7.1 | MIT OR Apache-2.0 | https://github.com/VoidStarKat/half-rs | LICENSE-APACHE=texts/license-apache-a6cba85bc92e.txt;LICENSE-MIT=texts/license-mit-508a77d2e7b5.txt
+harfrust 0.12.0 | MIT | https://github.com/harfbuzz/harfrust | LICENSE=texts/license-3a7c3f0b887a.txt
+hash32 0.3.1 | MIT OR Apache-2.0 | https://github.com/japaric/hash32 | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-c986bcdb8310.txt
+hashbrown 0.16.1 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-ff8f68cb076c.txt
+hashbrown 0.17.2 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-ff8f68cb076c.txt
+heapless 0.9.4 | MIT OR Apache-2.0 | https://github.com/rust-embedded/heapless | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-035e70219855.txt
+heck 0.5.0 | MIT OR Apache-2.0 | https://github.com/withoutboats/heck | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7b63ecd5f190.txt
+html5ever 0.27.0 | MIT OR Apache-2.0 | https://github.com/servo/html5ever | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-86dd7f026f91.txt
+http 1.6.0 | MIT OR Apache-2.0 | https://github.com/hyperium/http | LICENSE-APACHE=texts/license-apache-8bb1b50b0e5c.txt;LICENSE-MIT=texts/license-mit-dc91f8200e4b.txt
+http-body 1.1.0 | MIT | https://github.com/hyperium/http-body | LICENSE=texts/license-248378d0a338.txt
+http-body-util 0.1.5 | MIT | https://github.com/hyperium/http-body | LICENSE=texts/license-248378d0a338.txt
+httparse 1.10.1 | MIT OR Apache-2.0 | https://github.com/seanmonstar/httparse | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-391a5396cec6.txt
+hybrid-array 0.4.16 | MIT OR Apache-2.0 | https://github.com/RustCrypto/hybrid-array | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-70c9d40f1f95.txt
+hyper 1.13.1 | MIT | https://github.com/hyperium/hyper | LICENSE=texts/license-2d0189041449.txt
+hyper-tls 0.6.0 | MIT/Apache-2.0 | https://github.com/hyperium/hyper-tls | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7b033f57f23f.txt
+hyper-util 0.1.22 | MIT | https://github.com/hyperium/hyper-util | LICENSE=texts/license-9e0a97848ea5.txt
+icu_collections 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+icu_locale_core 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+icu_locale_fallback 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+icu_locale_fallback_data 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+icu_normalizer 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+icu_normalizer_data 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+icu_properties 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+icu_properties_data 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+icu_provider 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+icu_segmenter 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+icu_segmenter_data 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+idna 1.1.0 | MIT OR Apache-2.0 | https://github.com/servo/rust-url/ | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-b38f11f60967.txt
+idna_adapter 1.2.2 | Apache-2.0 OR MIT | https://github.com/hsivonen/idna_adapter | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-8b43ce8accd6.txt
+ignore 0.4.35 | Unlicense OR MIT | https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+image 0.25.10 | MIT OR Apache-2.0 | https://github.com/image-rs/image | LICENSE-APACHE=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT=texts/license-mit-c77a4cf9da72.txt
+image-webp 0.2.5 | MIT OR Apache-2.0 | https://github.com/image-rs/image-webp | LICENSE-APACHE=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT=texts/license-mit-c77a4cf9da72.txt
+imagesize 0.15.0 | MIT | https://github.com/Roughsketch/imagesize | LICENSE=texts/license-fa0d694967d5.txt
+imgref 1.12.3 | CC0-1.0 OR Apache-2.0 | https://github.com/kornelski/imgref | LICENSE-APACHE=texts/license-apache-c71d239df917.txt;LICENSE-CC0=texts/license-a2010f343487.txt
+indexmap 2.14.2 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/indexmap | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-ecc269ef87fd.txt
+instant 0.1.13 | BSD-3-Clause | https://github.com/sebcrozet/instant | LICENSE=texts/license-2510d4cde8c4.txt
+inventory 0.3.25 | MIT OR Apache-2.0 | https://github.com/dtolnay/inventory | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+ipnet 2.12.3 | MIT OR Apache-2.0 | https://github.com/krisprice/ipnet | LICENSE-APACHE=texts/license-apache-87d9feb9238c.txt;LICENSE-MIT=texts/license-mit-47dc9ff29128.txt
+itertools 0.11.0 | MIT OR Apache-2.0 | https://github.com/rust-itertools/itertools | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7576269ea71f.txt
+itertools 0.14.0 | MIT OR Apache-2.0 | https://github.com/rust-itertools/itertools | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7576269ea71f.txt
+itoa 1.0.19 | MIT OR Apache-2.0 | https://github.com/dtolnay/itoa | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+jiff 0.2.46 | Unlicense OR MIT | https://github.com/BurntSushi/jiff | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+jiff 1.1.1 | Unlicense OR MIT | https://github.com/BurntSushi/jiff | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+jiff-core 0.1.8 | Unlicense OR MIT | https://github.com/BurntSushi/jiff | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+jiff-core 1.1.1 | Unlicense OR MIT | https://github.com/BurntSushi/jiff | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+jiff-static 0.2.46 | Unlicense OR MIT | https://github.com/BurntSushi/jiff | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+jiff-static 1.1.1 | Unlicense OR MIT | https://github.com/BurntSushi/jiff | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+jiff-tzdb 0.1.10 | Unlicense OR MIT | https://github.com/BurntSushi/jiff | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+jiff-tzdb 1.0.0 | Unlicense OR MIT | https://github.com/BurntSushi/jiff | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+jiff-tzdb-platform 0.1.3 | Unlicense OR MIT | https://github.com/BurntSushi/jiff | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+jiff-tzdb-platform 1.0.0 | Unlicense OR MIT | https://github.com/BurntSushi/jiff | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+jobserver 0.1.35 | MIT OR Apache-2.0 | https://github.com/rust-lang/jobserver-rs | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+kurbo 0.13.1 | Apache-2.0 OR MIT | https://github.com/linebender/kurbo | LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-23c23145f6ea.txt
+lebe 0.5.3 | BSD-3-Clause | https://github.com/johannesvollmer/lebe | LICENSE-BSD-3-Clause=texts/license-bsd-3-clause-f1b2855ae21d.txt
+libc 0.2.191 | MIT OR Apache-2.0 | https://github.com/rust-lang/libc | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-123a331b5dbf.txt
+libm 0.2.16 | MIT | https://github.com/rust-lang/compiler-builtins | LICENSE.txt=texts/license-3823dda7cf04.txt
+litemap 0.8.3 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+lock_api 0.4.14 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-c9a75f18b9ab.txt
+log 0.4.35 | MIT OR Apache-2.0 | https://github.com/rust-lang/log | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+loop9 0.1.5 | MIT | https://gitlab.com/kornelski/loop9.git | LICENSE=texts/license-af8a1cdcbe55.txt
+lsp-types 0.97.0 | MIT | https://github.com/gluon-lang/lsp-types | LICENSE=texts/license-a11232911aa0.txt
+lyon_geom 1.0.20 | MIT OR Apache-2.0 | https://github.com/nical/lyon | LICENSE-MIT=texts/license-mit-80f275e90d79.txt;SOURCE.txt=texts/source-8d5b32c09a33.txt
+lyon_path 1.0.19 | MIT OR Apache-2.0 | https://github.com/nical/lyon | LICENSE-MIT=texts/license-mit-80f275e90d79.txt;SOURCE.txt=texts/source-8d5b32c09a33.txt
+mac 0.1.1 | MIT/Apache-2.0 | https://github.com/reem/rust-mac.git | LICENSE-APACHE=texts/license-apache-a60eea817514.txt
+markdown 1.0.0 | MIT | https://github.com/wooorm/markdown-rs | license=texts/license-e620971c29d7.txt
+markup5ever 0.12.1 | MIT OR Apache-2.0 | https://github.com/servo/html5ever | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-86dd7f026f91.txt
+markup5ever_rcdom 0.3.0 | MIT OR Apache-2.0 | https://github.com/servo/html5ever | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-86dd7f026f91.txt
+maybe-rayon 0.1.1 | MIT | https://github.com/shssoichiro/maybe-rayon | LICENSE=texts/license-3b2dbf868450.txt
+memchr 2.8.4 | Unlicense OR MIT | https://github.com/BurntSushi/memchr | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+memmap2 0.9.12 | MIT OR Apache-2.0 | https://github.com/RazrFalcon/memmap2-rs | LICENSE-APACHE=texts/license-apache-04ea4849dba9.txt;LICENSE-MIT=texts/license-mit-0d25d03b5ab4.txt
+mime 0.3.18 | MIT OR Apache-2.0 | https://github.com/hyperium/mime | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-df9cfd06d8a4.txt
+mime_guess 2.0.5 | MIT | https://github.com/abonander/mime_guess | LICENSE=texts/license-816000f9c28f.txt
+miniz_oxide 0.8.9 | MIT OR Zlib OR Apache-2.0 | https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide | LICENSE=texts/license-4108245a1f2d.txt;LICENSE-APACHE.md=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT.md=texts/license-mit-799e9ca9d179.txt;LICENSE-ZLIB.md=texts/license-zlib-0a54e647fe54.txt
+miniz_oxide 0.9.1 | MIT OR Zlib OR Apache-2.0 | https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide | LICENSE=texts/license-4108245a1f2d.txt;LICENSE-APACHE.md=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT.md=texts/license-mit-799e9ca9d179.txt;LICENSE-ZLIB.md=texts/license-zlib-0a54e647fe54.txt
+mio 1.2.5 | MIT | https://github.com/tokio-rs/mio | LICENSE=texts/license-07919255c7e0.txt
+moxcms 0.8.1 | BSD-3-Clause OR Apache-2.0 | https://github.com/awxkee/moxcms.git | LICENSE-APACHE.md=texts/license-apache-90bf2d659c43.txt;LICENSE.md=texts/license-2aa92cada643.txt
+multiversion 0.8.1 | MIT OR Apache-2.0 | https://github.com/calebzulawski/multiversion | LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-3c92a19e5417.txt
+multiversion-macros 0.8.1 | MIT OR Apache-2.0 | https://github.com/calebzulawski/multiversion | LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-3c92a19e5417.txt
+multiversion_no_op 1.0.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/multiversion_no_op | COPYRIGHT=texts/copyright-d2a809eafabb.txt;LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-3fa4ca83dcc9.txt
+native-tls 0.2.18 | MIT OR Apache-2.0 | https://github.com/rust-native-tls/rust-native-tls | LICENSE-APACHE=texts/license-apache-c6596eb7be85.txt;LICENSE-MIT=texts/license-mit-f2ad7982ddbf.txt
+new_debug_unreachable 1.0.6 | MIT | https://github.com/mbrubeck/rust-debug-unreachable | LICENSE-MIT=texts/license-mit-f7715d38a3fa.txt
+no_std_io2 0.9.4 | Apache-2.0 OR MIT | https://github.com/wcampbell0x2a/no-std-io2 | LICENSE-APACHE=texts/license-apache-c6596eb7be85.txt;LICENSE-MIT=texts/license-mit-f21c3bfdc477.txt
+nohash-hasher 0.2.0 | Apache-2.0 OR MIT | https://github.com/paritytech/nohash-hasher | LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-ec353d4fecf7.txt
+nom 8.0.0 | MIT | https://github.com/rust-bakery/nom | LICENSE=texts/license-4dbda0434445.txt
+noop_proc_macro 0.3.0 | MIT | https://github.com/lu-zero/noop_proc_macro | LICENSE=texts/license-d69f24ad84ec.txt
+normpath 1.5.2 | MIT OR Apache-2.0 | https://github.com/dylni/normpath | COPYRIGHT=texts/copyright-5efa35ce336a.txt;LICENSE-APACHE=texts/license-apache-a6cba85bc92e.txt;LICENSE-MIT=texts/license-mit-e021c8dfcb52.txt;LICENSE-THIRD-PARTY=texts/license-third-party-6caa651183dd.txt
+notify 9.0.0 | CC0-1.0 | https://github.com/notify-rs/notify.git | LICENSE-CC0=texts/license-cc0-e0456cbab4f7.txt
+notify-types 2.3.1 | MIT OR Apache-2.0 | https://github.com/notify-rs/notify.git | LICENSE-APACHE=texts/license-apache-b5b413d7421d.txt;LICENSE-MIT=texts/license-mit-b63e167d61ce.txt
+ntapi 0.4.3 | Apache-2.0 OR MIT | https://github.com/MSxDOS/ntapi | LICENSE-APACHE=texts/license-apache-cf90d659de5c.txt;LICENSE-MIT=texts/license-mit-11a7964ccc0d.txt
+num-bigint 0.4.8 | MIT OR Apache-2.0 | https://github.com/rust-num/num-bigint | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+num-conv 0.2.2 | MIT OR Apache-2.0 | https://github.com/jhpratt/num-conv | LICENSE-Apache=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT=texts/license-mit-e2e245f2b566.txt
+num-derive 0.4.2 | MIT OR Apache-2.0 | https://github.com/rust-num/num-derive | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+num-integer 0.1.47 | MIT OR Apache-2.0 | https://github.com/rust-num/num-integer | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+num-rational 0.4.2 | MIT OR Apache-2.0 | https://github.com/rust-num/num-rational | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+num-traits 0.2.19 | MIT OR Apache-2.0 | https://github.com/rust-num/num-traits | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+num_cpus 1.17.0 | MIT OR Apache-2.0 | https://github.com/seanmonstar/num_cpus | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-391a5396cec6.txt
+object 0.40.0 | Apache-2.0 OR MIT | https://github.com/gimli-rs/object | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-0b74dfa0bcee.txt
+once_cell 1.21.4 | MIT OR Apache-2.0 | https://github.com/matklad/once_cell | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+option-ext 0.2.0 | MPL-2.0 | https://github.com/soc/option-ext.git | LICENSE.txt=texts/license-66a3107d5ad6.txt
+parking 2.2.1 | Apache-2.0 OR MIT | https://github.com/smol-rs/parking | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;LICENSE-THIRD-PARTY=texts/license-third-party-9a6d7a3c1b8e.txt
+parking_lot 0.12.5 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-c9a75f18b9ab.txt
+parking_lot_core 0.9.12 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-c9a75f18b9ab.txt
+paste 1.0.15 | MIT OR Apache-2.0 | https://github.com/dtolnay/paste | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+pastey 0.1.1 | MIT OR Apache-2.0 | https://github.com/as1100k/pastey | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+percent-encoding 2.3.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url/ | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-b38f11f60967.txt
+phf 0.11.3 | MIT | https://github.com/rust-phf/rust-phf | LICENSE=texts/license-0ab4d106b6fa.txt
+phf_codegen 0.11.3 | MIT | https://github.com/rust-phf/rust-phf | LICENSE=texts/license-0ab4d106b6fa.txt
+phf_generator 0.11.3 | MIT | https://github.com/rust-phf/rust-phf | LICENSE=texts/license-0ab4d106b6fa.txt
+phf_shared 0.11.3 | MIT | https://github.com/rust-phf/rust-phf | LICENSE=texts/license-0ab4d106b6fa.txt
+pico-args 0.5.0 | MIT | https://github.com/RazrFalcon/pico-args | LICENSE=texts/license-f71452d91682.txt
+pin-project 1.2.0 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project | LICENSE-APACHE=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+pin-project-internal 1.2.0 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project | LICENSE-APACHE=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+pin-project-lite 0.2.19 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project-lite | LICENSE-APACHE=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+piper 0.2.5 | MIT OR Apache-2.0 | https://github.com/smol-rs/piper | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+png 0.18.1 | MIT OR Apache-2.0 | https://github.com/image-rs/image-png | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-eaf40297c75d.txt
+polling 3.12.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/polling | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+pollster 0.4.0 | Apache-2.0/MIT | https://github.com/zesterer/pollster | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-cc02a5331667.txt
+polycool 0.4.0 | MIT OR Apache-2.0 | https://github.com/linebender/kurbo | LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-23c23145f6ea.txt
+potential_utf 0.1.6 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+powerfmt 0.2.1 | MIT OR Apache-2.0 | https://github.com/jhpratt/powerfmt | LICENSE-Apache=texts/license-apache-155420c6403d.txt;LICENSE-MIT=texts/license-mit-070dbc7dda03.txt
+ppv-lite86 0.2.21 | MIT OR Apache-2.0 | https://github.com/cryptocorrosion/cryptocorrosion | LICENSE-APACHE=texts/license-apache-0218327e7a48.txt;LICENSE-MIT=texts/license-mit-4cada0bd02ea.txt
+precomputed-hash 0.1.1 | MIT | https://github.com/emilio/precomputed-hash | LICENSE=texts/license-7ca6700600df.txt
+proc-macro-crate 3.5.0 | MIT OR Apache-2.0 | https://github.com/bkchr/proc-macro-crate | LICENSE-APACHE=texts/license-apache-8ada45cd9f84.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+proc-macro2 1.0.107 | MIT OR Apache-2.0 | https://github.com/dtolnay/proc-macro2 | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+profiling 1.0.18 | MIT OR Apache-2.0 | https://github.com/aclysma/profiling | LICENSE-MIT=texts/license-mit-c8167fdeeed4.txt;SOURCE.txt=texts/source-9399bbbb42c2.txt
+profiling-procmacros 1.0.18 | MIT OR Apache-2.0 | https://github.com/aclysma/profiling | LICENSE-MIT=texts/license-mit-c8167fdeeed4.txt;SOURCE.txt=texts/source-9399bbbb42c2.txt
+pxfm 0.1.30 | BSD-3-Clause OR Apache-2.0 | https://github.com/awxkee/pxfm | LICENSE-APACHE.md=texts/license-apache-90bf2d659c43.txt;LICENSE.md=texts/license-2aa92cada643.txt
+qoi 0.4.1 | MIT/Apache-2.0 | https://github.com/aldanor/qoi-rust | LICENSE-APACHE=texts/license-apache-8173d5c29b4f.txt;LICENSE-MIT=texts/license-mit-45adbcb6d50e.txt
+quick-error 2.0.1 | MIT/Apache-2.0 | http://github.com/tailhook/quick-error | LICENSE-APACHE=texts/license-apache-c6596eb7be85.txt;LICENSE-MIT=texts/license-mit-058f01fe1816.txt
+quote 1.0.47 | MIT OR Apache-2.0 | https://github.com/dtolnay/quote | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+rand 0.8.8 | MIT OR Apache-2.0 | https://github.com/rust-random/rand | COPYRIGHT=texts/copyright-90eb64f0279b.txt;LICENSE-APACHE=texts/license-apache-35242e7a83f6.txt;LICENSE-MIT=texts/license-mit-209fbbe0ad52.txt
+rand 0.9.5 | MIT OR Apache-2.0 | https://github.com/rust-random/rand | COPYRIGHT=texts/copyright-90eb64f0279b.txt;LICENSE-APACHE=texts/license-apache-35242e7a83f6.txt;LICENSE-MIT=texts/license-mit-209fbbe0ad52.txt
+rand_chacha 0.3.1 | MIT OR Apache-2.0 | https://github.com/rust-random/rand | COPYRIGHT=texts/copyright-90eb64f0279b.txt;LICENSE-APACHE=texts/license-apache-aaff376532ea.txt;LICENSE-MIT=texts/license-mit-209fbbe0ad52.txt
+rand_chacha 0.9.0 | MIT OR Apache-2.0 | https://github.com/rust-random/rand | COPYRIGHT=texts/copyright-90eb64f0279b.txt;LICENSE-APACHE=texts/license-apache-35242e7a83f6.txt;LICENSE-MIT=texts/license-mit-209fbbe0ad52.txt
+rand_core 0.6.4 | MIT OR Apache-2.0 | https://github.com/rust-random/rand | COPYRIGHT=texts/copyright-90eb64f0279b.txt;LICENSE-APACHE=texts/license-apache-6df43f6f4b5d.txt;LICENSE-MIT=texts/license-mit-209fbbe0ad52.txt
+rand_core 0.9.5 | MIT OR Apache-2.0 | https://github.com/rust-random/rand | COPYRIGHT=texts/copyright-90eb64f0279b.txt;LICENSE-APACHE=texts/license-apache-6df43f6f4b5d.txt;LICENSE-MIT=texts/license-mit-209fbbe0ad52.txt
+rand_core 0.10.1 | MIT OR Apache-2.0 | https://github.com/rust-random/rand_core | COPYRIGHT=texts/copyright-92b81db30f7a.txt;LICENSE-APACHE=texts/license-apache-6df43f6f4b5d.txt;LICENSE-MIT=texts/license-mit-8b6e9feec03e.txt
+rav1e 0.8.1 | BSD-2-Clause | https://github.com/xiph/rav1e/ | LICENSE=texts/license-2dd0a109751e.txt
+ravif 0.13.0 | BSD-3-Clause | https://github.com/kornelski/cavif-rs | LICENSE=texts/license-f78709143bb9.txt
+raw-window-handle 0.6.2 | MIT OR Apache-2.0 OR Zlib | https://github.com/rust-windowing/raw-window-handle | LICENSE-APACHE.md=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT.md=texts/license-mit-9c5a80639a57.txt;LICENSE-ZLIB.md=texts/license-zlib-ae895c8576e6.txt
+rayon 1.12.0 | MIT OR Apache-2.0 | https://github.com/rayon-rs/rayon | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-0621878e61f0.txt
+rayon-core 1.13.0 | MIT OR Apache-2.0 | https://github.com/rayon-rs/rayon | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-0621878e61f0.txt
+read-fonts 0.41.0 | MIT OR Apache-2.0 | https://github.com/googlefonts/fontations | LICENSE-APACHE=texts/license-apache-eba684204073.txt;LICENSE-MIT=texts/license-mit-7b4c9a3946df.txt
+ref-cast 1.0.27 | MIT OR Apache-2.0 | https://github.com/dtolnay/ref-cast | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+ref-cast-impl 1.0.27 | MIT OR Apache-2.0 | https://github.com/dtolnay/ref-cast | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+regex 1.13.2 | MIT OR Apache-2.0 | https://github.com/rust-lang/regex | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+regex-automata 0.4.19 | MIT OR Apache-2.0 | https://github.com/rust-lang/regex | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+regex-syntax 0.8.12 | MIT OR Apache-2.0 | https://github.com/rust-lang/regex | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-6485b8ed310d.txt
+reqwest 0.12.28 | MIT OR Apache-2.0 | https://github.com/seanmonstar/reqwest | LICENSE-APACHE=texts/license-apache-751963a8b88c.txt;LICENSE-MIT=texts/license-mit-47d4e1803702.txt
+resvg 0.49.0 | Apache-2.0 OR MIT | https://github.com/linebender/resvg | LICENSE-APACHE=texts/license-apache-a6cba85bc92e.txt;LICENSE-MIT=texts/license-mit-f5d934dc281b.txt
+rgb 0.8.53 | MIT | https://github.com/kornelski/rust-rgb | LICENSE=texts/license-457b464bc0fb.txt
+ropey 2.0.0-beta.1 | MIT OR Apache-2.0 | https://github.com/cessen/ropey | LICENSE-APACHE=texts/license-apache-0a7701ecfa4e.txt;LICENSE-MIT=texts/license-mit-c27cb4df201e.txt
+roxmltree 0.21.2 | MIT OR Apache-2.0 | https://github.com/RazrFalcon/roxmltree | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-fffe218c1e34.txt
+rust-embed 8.14.0 | MIT | https://pyrossh.dev/repos/rust-embed | LICENSE=texts/license-d517148a36db.txt
+rust-embed-impl 8.14.0 | MIT | https://pyrossh.dev/repos/rust-embed | LICENSE=texts/license-d517148a36db.txt
+rust-embed-utils 8.14.0 | MIT | https://pyrossh.dev/repos/rust-embed | LICENSE=texts/license-d517148a36db.txt
+rust-i18n 4.2.4 | MIT | https://github.com/longbridge/rust-i18n | LICENSE=texts/license-d6fde6c28ecb.txt
+rust-i18n-macro 4.2.4 | MIT | https://github.com/longbridge/rust-i18n | LICENSE=texts/license-d6fde6c28ecb.txt;SOURCE.txt=texts/source-63936a70d28a.txt
+rust-i18n-support 4.2.4 | MIT | https://github.com/longbridge/rust-i18n | LICENSE=texts/license-d6fde6c28ecb.txt;SOURCE.txt=texts/source-63936a70d28a.txt
+rustc-demangle 0.1.28 | MIT/Apache-2.0 | https://github.com/rust-lang/rustc-demangle | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+rustc-hash 2.1.4 | Apache-2.0 OR MIT | https://github.com/rust-lang/rustc-hash | LICENSE-APACHE=texts/license-apache-95bd3988beee.txt;LICENSE-MIT=texts/license-mit-30fefc3a7d6a.txt
+rustc_version 0.4.1 | MIT OR Apache-2.0 | https://github.com/djc/rustc-version-rs | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-c9a75f18b9ab.txt
+rustix 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/bytecodealliance/rustix | COPYRIGHT=texts/copyright-377c2e7c5325.txt;LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-Apache-2.0_WITH_LLVM-exception=texts/license-apache-2-268872b9816f.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+rustls-pki-types 1.16.0 | MIT OR Apache-2.0 | https://github.com/rustls/pki-types | LICENSE-APACHE=texts/license-apache-45fd05c4865e.txt;LICENSE-MIT=texts/license-mit-9117d922e667.txt
+rustversion 1.0.23 | MIT OR Apache-2.0 | https://github.com/dtolnay/rustversion | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+ryu 1.0.23 | Apache-2.0 OR BSL-1.0 | https://github.com/dtolnay/ryu | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-BOOST=texts/license-boost-c9bff7573892.txt
+same-file 1.0.6 | Unlicense/MIT | https://github.com/BurntSushi/same-file | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-cb3c929a05e6.txt
+schannel 0.1.31 | MIT | https://github.com/steffengy/schannel-rs | LICENSE.md=texts/license-18f1de593962.txt
+schemars 1.2.3 | MIT | https://github.com/GREsau/schemars | LICENSE=texts/license-1954992a2b32.txt
+schemars_derive 1.2.3 | MIT | https://github.com/GREsau/schemars | LICENSE=texts/license-1954992a2b32.txt
+scopeguard 1.2.0 | MIT OR Apache-2.0 | https://github.com/bluss/scopeguard | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-fb77f0a9c53e.txt
+seahash 4.1.0 | MIT | https://gitlab.redox-os.org/redox-os/seahash | LICENSE=texts/license-4fba79073776.txt;SOURCE.txt=texts/source-7751c3771500.txt
+semver 1.0.28 | MIT OR Apache-2.0 | https://github.com/dtolnay/semver | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+serde 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+serde-saphyr 1.3.0 | MIT OR Apache-2.0 | https://github.com/bourumir-wyngs/serde-saphyr | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+serde_core 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+serde_derive 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+serde_derive_internals 0.30.0 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+serde_json 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+serde_repr 0.1.21 | MIT OR Apache-2.0 | https://github.com/dtolnay/serde-repr | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+serde_spanned 0.6.9 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-c6596eb7be85.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+serde_spanned 1.1.3 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-249fdb669446.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+serde_urlencoded 0.7.1 | MIT/Apache-2.0 | https://github.com/nox/serde_urlencoded | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-b9eb26629432.txt
+sha1_smol 1.0.1 | BSD-3-Clause | https://github.com/mitsuhiko/sha1-smol | LICENSE=texts/license-282a21b07104.txt
+sha2 0.10.9 | MIT OR Apache-2.0 | https://github.com/RustCrypto/hashes | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-b4eb00df6e2a.txt
+sha2 0.11.3 | MIT OR Apache-2.0 | https://github.com/RustCrypto/hashes | LICENSE-APACHE=texts/license-apache-a9040321c371.txt;LICENSE-MIT=texts/license-mit-831e0f43ad0b.txt
+shellexpand 3.1.2 | MIT/Apache-2.0 | https://gitlab.com/ijackson/rust-shellexpand | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-c3fbe6b3ba4f.txt
+shlex 2.0.1 | MIT OR Apache-2.0 | https://github.com/comex/rust-shlex | LICENSE-APACHE=texts/license-apache-553fffcd9b1c.txt;LICENSE-MIT=texts/license-mit-4455bf75a911.txt
+simd-adler32 0.3.10 | MIT | https://github.com/mcountryman/simd-adler32 | LICENSE.md=texts/license-42a35170233e.txt
+simd_helpers 0.1.1 | MIT | https://github.com/lu-zero/simd_helpers | LICENSE=texts/license-925074fd86b0.txt
+simdutf8 0.1.5 | MIT OR Apache-2.0 | https://github.com/rusticstuff/simdutf8 | LICENSE-Apache=texts/license-apache-0cec06e0e55f.txt;LICENSE-MIT=texts/license-mit-1847e0e06981.txt
+similar 2.7.0 | Apache-2.0 | https://github.com/mitsuhiko/similar | LICENSE=texts/license-apache-a60eea817514.txt
+simplecss 0.2.2 | Apache-2.0 OR MIT | https://github.com/linebender/simplecss | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-0b5f24524360.txt
+siphasher 1.0.5 | MIT OR Apache-2.0 | https://github.com/jedisct1/rust-siphash | COPYING=texts/copying-c962ee4d1d05.txt;LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-f9c4c77baa38.txt
+skrifa 0.44.0 | MIT OR Apache-2.0 | https://github.com/googlefonts/fontations | LICENSE-APACHE=texts/license-apache-eba684204073.txt;LICENSE-MIT=texts/license-mit-7b4c9a3946df.txt
+slab 0.4.12 | MIT | https://github.com/tokio-rs/slab | LICENSE=texts/license-8ce0830173fd.txt
+slotmap 1.1.1 | Zlib | https://github.com/orlp/slotmap | LICENSE=texts/license-6cec81441b2a.txt
+smallvec 1.16.6 | MIT OR Apache-2.0 | https://github.com/smallvec/smallvec | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-0b28172679e0.txt
+smol 2.0.2 | Apache-2.0 OR MIT | https://github.com/smol-rs/smol | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+smol_str 0.3.7 | MIT OR Apache-2.0 | https://github.com/rust-lang/rust-analyzer/tree/master/lib/smol_str | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+socket2 0.6.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/socket2 | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+spin 0.9.9 | MIT | https://github.com/mvdnes/spin-rs.git | LICENSE=texts/license-6ac8711fb340.txt
+spin 0.10.1 | MIT | https://github.com/mvdnes/spin-rs.git | LICENSE=texts/license-6ac8711fb340.txt
+stable_deref_trait 1.2.1 | MIT OR Apache-2.0 | https://github.com/storyyeller/stable_deref_trait | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-5e05b024f653.txt
+static_assertions 1.1.0 | MIT OR Apache-2.0 | https://github.com/nvzqz/static-assertions-rs | LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-ea084a2373eb.txt
+str_indices 0.4.4 | MIT OR Apache-2.0 | https://github.com/cessen/str_indices | LICENSE-APACHE=texts/license-apache-0a7701ecfa4e.txt;LICENSE-MIT=texts/license-mit-508a77d2e7b5.txt
+strict-num 0.1.1 | MIT | https://github.com/RazrFalcon/strict-num | LICENSE=texts/license-3085885678bb.txt
+string_cache 0.8.9 | MIT OR Apache-2.0 | https://github.com/servo/string-cache | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-62065228e42c.txt
+string_cache_codegen 0.5.4 | MIT OR Apache-2.0 | https://github.com/servo/string-cache | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-62065228e42c.txt
+strum 0.28.0 | MIT | https://github.com/Peternator7/strum | LICENSE=texts/license-8bce3b45e49e.txt
+strum_macros 0.28.0 | MIT | https://github.com/Peternator7/strum | LICENSE=texts/license-8bce3b45e49e.txt
+subtle 2.6.1 | BSD-3-Clause | https://github.com/dalek-cryptography/subtle | LICENSE=texts/license-d1fc1bc0d155.txt
+svg_fmt 0.4.5 | MIT/Apache-2.0 | https://github.com/nical/rust_debug | LICENSE=texts/license-7e98bed7f100.txt;SOURCE.txt=texts/source-b6c6d25cd5f1.txt
+svgtypes 0.16.2 | Apache-2.0 OR MIT | https://github.com/linebender/svgtypes | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-f3c9fe731c70.txt
+syn 2.0.119 | MIT OR Apache-2.0 | https://github.com/dtolnay/syn | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+syn 3.0.10 | MIT OR Apache-2.0 | https://github.com/dtolnay/syn | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+sync_wrapper 1.0.3 | Apache-2.0 | https://github.com/Actyx/sync_wrapper | LICENSE=texts/license-apache-0d542e0c8804.txt
+synstructure 0.14.0 | MIT | https://github.com/mystor/synstructure | LICENSE=texts/license-219920e865ee.txt
+sys-locale 0.3.2 | MIT OR Apache-2.0 | https://github.com/1Password/sys-locale | LICENSE-APACHE=texts/license-apache-c71d239df917.txt;LICENSE-MIT=texts/license-mit-5cc390ab5e5e.txt
+sysinfo 0.31.4 | MIT | https://github.com/GuillaumeGomez/sysinfo | LICENSE=texts/license-1f14f9ce70a5.txt
+taffy 0.16.1 | MIT | https://github.com/DioxusLabs/taffy | LICENSE=texts/license-f97daf1a0124.txt;SOURCE.txt=texts/source-dc492af96f69.txt
+target-features 0.1.6 | MIT OR Apache-2.0 | https://github.com/calebzulawski/target-features | LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-6cfe51b21bd3.txt
+tendril 0.4.3 | MIT/Apache-2.0 | https://github.com/servo/tendril | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-60a7062291b0.txt
+thiserror 2.0.21 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+thiserror-impl 2.0.21 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+tiff 0.11.3 | MIT | https://github.com/image-rs/image-tiff | LICENSE=texts/license-20c097d0de27.txt
+time 0.3.55 | MIT OR Apache-2.0 | https://github.com/time-rs/time | LICENSE-Apache=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT=texts/license-mit-2537228d9a1b.txt
+time-core 0.1.9 | MIT OR Apache-2.0 | https://github.com/time-rs/time | LICENSE-Apache=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT=texts/license-mit-2537228d9a1b.txt
+time-macros 0.2.32 | MIT OR Apache-2.0 | https://github.com/time-rs/time | LICENSE-Apache=texts/license-apache-0d542e0c8804.txt;LICENSE-MIT=texts/license-mit-2537228d9a1b.txt
+tiny-skia 0.12.0 | BSD-3-Clause | https://github.com/linebender/tiny-skia | LICENSE=texts/license-6d41e05f1d54.txt
+tiny-skia-path 0.12.0 | BSD-3-Clause | https://github.com/linebender/tiny-skia/tree/master/path | LICENSE=texts/license-6d41e05f1d54.txt
+tinystr 0.8.5 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+tinyvec 1.13.3 | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/tinyvec | LICENSE-APACHE.md=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT.md=texts/license-mit-fd80a26fbb3f.txt;LICENSE-ZLIB.md=texts/license-zlib-84b34dd7608f.txt
+tokio 1.54.1 | MIT | https://github.com/tokio-rs/tokio | LICENSE=texts/license-253cd04c6714.txt
+tokio-native-tls 0.3.1 | MIT | https://github.com/tokio-rs/tls | LICENSE=texts/license-898b1ae9821e.txt
+tokio-util 0.7.20 | MIT | https://github.com/tokio-rs/tokio | LICENSE=texts/license-253cd04c6714.txt
+toml 0.8.23 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-c6596eb7be85.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+toml 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-249fdb669446.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+toml_datetime 0.6.11 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-c6596eb7be85.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+toml_datetime 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-249fdb669446.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+toml_edit 0.22.27 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-c6596eb7be85.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+toml_edit 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-249fdb669446.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+toml_parser 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-249fdb669446.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+toml_write 0.1.2 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-c6596eb7be85.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+toml_writer 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE=texts/license-apache-249fdb669446.txt;LICENSE-MIT=texts/license-mit-6efb0476a1cc.txt
+tower 0.5.3 | MIT | https://github.com/tower-rs/tower | LICENSE=texts/license-4249c8e6c5eb.txt
+tower-http 0.6.11 | MIT | https://github.com/tower-rs/tower-http | LICENSE=texts/license-5049cf464977.txt
+tower-layer 0.3.3 | MIT | https://github.com/tower-rs/tower | LICENSE=texts/license-4249c8e6c5eb.txt
+tower-service 0.3.3 | MIT | https://github.com/tower-rs/tower | LICENSE=texts/license-4249c8e6c5eb.txt
+tracing 0.1.44 | MIT | https://github.com/tokio-rs/tracing | LICENSE=texts/license-898b1ae9821e.txt
+tracing-attributes 0.1.31 | MIT | https://github.com/tokio-rs/tracing | LICENSE=texts/license-898b1ae9821e.txt
+tracing-core 0.1.36 | MIT | https://github.com/tokio-rs/tracing | LICENSE=texts/license-898b1ae9821e.txt
+triomphe 0.1.17 | MIT OR Apache-2.0 | https://github.com/Manishearth/triomphe | LICENSE-APACHE=texts/license-apache-a6b726048546.txt;LICENSE-MIT=texts/license-mit-15656cc11a83.txt
+try-lock 0.2.5 | MIT | https://github.com/seanmonstar/try-lock | LICENSE=texts/license-c816a0749cdc.txt
+ttf-parser 0.25.1 | MIT OR Apache-2.0 | https://github.com/harfbuzz/ttf-parser | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-f3c9fe731c70.txt
+typenum 1.20.1 | MIT OR Apache-2.0 | https://github.com/paholg/typenum | LICENSE=texts/license-db11fec99467.txt;LICENSE-APACHE=texts/license-apache-516b24e051bf.txt;LICENSE-MIT=texts/license-mit-a825bd853ab7.txt
+unicase 2.10.0 | MIT OR Apache-2.0 | https://github.com/seanmonstar/unicase | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-4f6bd11a0f17.txt
+unicode-bidi 0.3.18 | MIT OR Apache-2.0 | https://github.com/servo/unicode-bidi | COPYRIGHT=texts/copyright-edb20b474f6c.txt;LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7b63ecd5f190.txt
+unicode-id 0.3.7 | MIT OR Apache-2.0 | https://github.com/Boshen/unicode-id | COPYRIGHT=texts/copyright-23860c2a7b5d.txt;LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7b63ecd5f190.txt
+unicode-ident 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | https://github.com/dtolnay/unicode-ident | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;LICENSE-UNICODE=texts/license-unicode-f7db81051789.txt
+unicode-linebreak 0.1.5 | Apache-2.0 | https://github.com/axelf4/unicode-linebreak | LICENSE=texts/license-apache-c71d239df917.txt
+unicode-script 0.5.9 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-script | LICENSE-APACHE=texts/license-apache-7cbb56d1b5d8.txt;LICENSE-MIT=texts/license-mit-7ad3ea8ca3ca.txt
+unicode-segmentation 1.14.0 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-segmentation | COPYRIGHT=texts/copyright-23860c2a7b5d.txt;LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7b63ecd5f190.txt
+unicode-vo 0.1.0 | MIT/Apache-2.0 | https://github.com/RazrFalcon/unicode-vo | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-0b5f24524360.txt
+unicode-width 0.2.3 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-width | COPYRIGHT=texts/copyright-23860c2a7b5d.txt;LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-7b63ecd5f190.txt
+url 2.5.9 | MIT OR Apache-2.0 | https://github.com/servo/rust-url | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-b38f11f60967.txt
+usvg 0.49.0 | Apache-2.0 OR MIT | https://github.com/linebender/resvg | LICENSE-APACHE=texts/license-apache-a6cba85bc92e.txt;LICENSE-MIT=texts/license-mit-f5d934dc281b.txt
+utf-8 0.7.6 | MIT OR Apache-2.0 | https://github.com/SimonSapin/rust-utf8 | LICENSE-APACHE=texts/license-apache-62c7a1e35f56.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+utf8_iter 1.1.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf8_iter | COPYRIGHT=texts/copyright-c30152c94a6d.txt;LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-3fa4ca83dcc9.txt
+utf_types 1.0.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf_types | COPYRIGHT=texts/copyright-3210be7332b5.txt;LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-3fa4ca83dcc9.txt
+uuid 1.29.3 | Apache-2.0 OR MIT | https://github.com/uuid-rs/uuid | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-436bc5a105d8.txt
+v_frame 0.3.9 | BSD-2-Clause | https://github.com/rust-av/v_frame | LICENSE=texts/license-02b80951ce6c.txt
+version_check 0.9.5 | MIT/Apache-2.0 | https://github.com/SergioBenitez/version_check | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-b7e650f3fce5.txt
+waker-fn 1.2.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/waker-fn | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+walkdir 2.5.1 | Unlicense/MIT | https://github.com/BurntSushi/walkdir | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-0f96a83840e1.txt
+want 0.3.2 | MIT | https://github.com/seanmonstar/want | LICENSE=texts/license-a65f5d0a945d.txt
+wasm-bindgen 0.2.130 | MIT OR Apache-2.0 | https://github.com/wasm-bindgen/wasm-bindgen | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+wasm-bindgen-macro 0.2.130 | MIT OR Apache-2.0 | https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+wasm-bindgen-macro-support 0.2.130 | MIT OR Apache-2.0 | https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+wasm-bindgen-shared 0.2.130 | MIT OR Apache-2.0 | https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-378f5840b258.txt
+web-time 1.1.0 | MIT OR Apache-2.0 | https://github.com/daxpedda/web-time | LICENSE-APACHE=texts/license-apache-54a744942eb3.txt;LICENSE-MIT=texts/license-mit-f428305bbf2e.txt
+weezl 0.1.12 | MIT OR Apache-2.0 | https://github.com/image-rs/weezl | LICENSE-APACHE=texts/license-apache-769f80b5bcb4.txt;LICENSE-MIT=texts/license-mit-573f5227db83.txt
+which 8.0.7 | MIT | https://github.com/harryfei/which-rs.git | LICENSE.txt=texts/license-0041560f5d41.txt
+winapi 0.3.9 | MIT/Apache-2.0 | https://github.com/retep998/winapi-rs | LICENSE-APACHE=texts/license-apache-b40930bbcf80.txt;LICENSE-MIT=texts/license-mit-ce7bc3499fee.txt
+winapi-util 0.1.11 | Unlicense OR MIT | https://github.com/BurntSushi/winapi-util | COPYING=texts/copying-01c266bced4a.txt;LICENSE-MIT=texts/license-mit-cb3c929a05e6.txt
+winapi-x86_64-pc-windows-gnu 0.4.0 | MIT/Apache-2.0 | https://github.com/retep998/winapi-rs | LICENSE-MIT=texts/license-mit-ce7bc3499fee.txt;SOURCE.txt=texts/source-ac365827deec.txt
+windows 0.57.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows 0.61.3 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows 0.62.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-capture 1.5.0 | MIT | https://github.com/NiiightmareXD/windows-capture | LICENCE=texts/licence-e11eff681f6f.txt
+windows-collections 0.2.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-collections 0.3.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-core 0.57.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-core 0.61.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-core 0.62.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-future 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-future 0.3.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-implement 0.57.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-implement 0.60.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-interface 0.57.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-interface 0.59.3 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-link 0.1.3 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-link 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-link 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-numerics 0.2.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-numerics 0.3.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-registry 0.6.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-result 0.1.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-result 0.3.4 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-result 0.4.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-strings 0.4.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-strings 0.5.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-sys 0.59.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-sys 0.61.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-sys 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-targets 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-threading 0.1.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows-threading 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+windows_x86_64_gnu 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | license-apache-2.0=texts/license-apache-2-c16f8dcf1a36.txt;license-mit=texts/license-mit-c2cfccb812fe.txt
+winnow 0.7.15 | MIT | https://github.com/winnow-rs/winnow | LICENSE-MIT=texts/license-mit-cb5aedb296c5.txt
+winnow 1.0.5 | MIT | https://github.com/winnow-rs/winnow | LICENSE-MIT=texts/license-mit-cb5aedb296c5.txt
+winreg 0.55.0 | MIT | https://github.com/gentoo90/winreg-rs | LICENSE=texts/license-ea021d8c6383.txt
+writeable 0.6.4 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+xml5ever 0.18.1 | MIT OR Apache-2.0 | https://github.com/servo/html5ever | LICENSE-APACHE=texts/license-apache-a60eea817514.txt;LICENSE-MIT=texts/license-mit-86dd7f026f91.txt
+xmlwriter 0.1.0 | MIT | https://github.com/RazrFalcon/xmlwriter | LICENSE=texts/license-2cdce1ff4ca8.txt
+xxhash-rust 0.8.21 | BSL-1.0 | https://github.com/DoumanAsh/xxhash-rust | LICENSE=texts/license-boost-c9bff7573892.txt
+y4m 0.8.0 | MIT | https://github.com/image-rs/y4m.git | LICENSE=texts/license-1327309babc5.txt
+yoke 0.8.4 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+yoke-derive 0.8.4 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+zed-scap 0.0.8-zed | MIT | https://github.com/helmerapp/scap | LICENSE=texts/license-ecfbd6089149.txt
+zerocopy 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | https://github.com/google/zerocopy | LICENSE-APACHE=texts/license-apache-9d185ac6703c.txt;LICENSE-BSD=texts/license-bsd-83c1763356e8.txt;LICENSE-MIT=texts/license-mit-1a2f5c12ddc9.txt
+zerocopy-derive 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | https://github.com/google/zerocopy | LICENSE-APACHE=texts/license-apache-9d185ac6703c.txt;LICENSE-BSD=texts/license-bsd-83c1763356e8.txt;LICENSE-MIT=texts/license-mit-1a2f5c12ddc9.txt
+zerofrom 0.1.8 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+zerofrom-derive 0.1.8 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+zeroize 1.9.2 | Apache-2.0 OR MIT | https://github.com/RustCrypto/utils | LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-8c7516d4b27b.txt
+zeroize_derive 1.5.0 | Apache-2.0 OR MIT | https://github.com/RustCrypto/utils | LICENSE-APACHE=texts/license-apache-cfc7749b96f6.txt;LICENSE-MIT=texts/license-mit-b8c6939380a4.txt
+zerotrie 0.2.5 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+zerovec 0.11.9 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+zerovec-derive 0.11.7 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE=texts/license-f367c1b8e1aa.txt
+zip 2.6.1 | MIT | https://github.com/zip-rs/zip2.git | LICENSE=texts/license-04dc52136d82.txt
+zlib-rs 0.6.9 | Zlib | https://github.com/trifectatechfoundation/zlib-rs | LICENSE=texts/license-e72111c52b7d.txt
+zmij 1.0.23 | MIT | https://github.com/dtolnay/zmij | LICENSE-MIT=texts/license-mit-23f18e03dc49.txt
+zopfli 0.8.4 | Apache-2.0 | https://github.com/zopfli-rs/zopfli | COPYING=texts/copying-018b1cb87efd.txt
+zune-core 0.5.4 | MIT OR Apache-2.0 OR Zlib | https://github.com/etemesi254/zune-image | LICENSE-APACHE=texts/license-apache-c71d239df917.txt;LICENSE-MIT=texts/license-mit-d30047bca3b5.txt;LICENSE-ZLIB=texts/license-zlib-d201d14804d3.txt
+zune-inflate 0.2.54 | MIT OR Apache-2.0 OR Zlib | None | LICENSE-APACHE=texts/license-apache-a60eea817514.txt
+zune-jpeg 0.5.15 | MIT OR Apache-2.0 OR Zlib | https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg | LICENSE-APACHE=texts/license-apache-c71d239df917.txt;LICENSE-MIT=texts/license-mit-d30047bca3b5.txt;LICENSE-ZLIB=texts/license-zlib-d201d14804d3.txt
+simple-icons | CC0-1.0 (PHP icon: CC-BY-SA-4.0; Apache Tomcat icon: Apache-2.0; OpenJDK icon: BSD-3-Clause) | https://github.com/simple-icons/simple-icons | LICENSE.md=texts/license-9046848b63a5.txt;SOURCE.txt=texts/source-cf8164fe2b07.txt;CC-BY-SA-4.0=texts/license-cc-by-sa-4-0-28a9529c7d0b.txt

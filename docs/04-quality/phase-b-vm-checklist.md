@@ -1,5 +1,7 @@
 # Nginx 站点运行层（阶段 B 首版）VM 验证清单
 
+> 当前回归请使用 `logs/nginx/<站点 ID>/` 和 `logs/phpcgi/<端口>/php-cgi.log`。下文旧路径仅对应当时的验收环境。
+
 > 对应构建：`target\release\devhub-app.exe`（2026-12-16 22:11，SHA-256 `F4DCC0174D2BF965AAEC8297A0765384D98B74E4FDDCB0896FDDC46C05A96A8F`）
 > 状态：VM 已验证通过（2026-12-16，项目所有者实测）
 > 对应用例：[test-matrix.md](test-matrix.md) 的 T-SITE-01 / T-SITE-02 / T-SITE-04

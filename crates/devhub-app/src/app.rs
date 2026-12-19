@@ -9,7 +9,7 @@ use std::{
 
 use devhub_core::{
     DevHubError, config::Config, format_bytes,
-    mariadb_runtime::{MariaDbRuntime, MariaDbState},
+    mariadb_runtime::{MariaDbPaths, MariaDbRuntime, MariaDbState},
     site_runtime::{self, ProcessState, SiteRuntime},
     sites::{self, Site, SiteListen, SitePhp},
     state::State,
@@ -18,8 +18,8 @@ use devhub_core::{
 use gpui_kit::{
     AnyElement, App, AppContext, ClipboardItem, Context, DispatchPhase, Entity, FocusHandle,
     Hsla, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent, MouseUpEvent,
-    ParentElement, PathPromptOptions, Render, SharedString, StatefulInteractiveElement, Styled,
-    Subscription, Task, Window,
+    ObjectFit, ParentElement, PathPromptOptions, Render, SharedString, StatefulInteractiveElement,
+    Styled, StyledImage, Subscription, Task, Window,
     assets::IconName,
     component::{
         ActiveTheme, ElementExt, Icon, IndexPath, Theme, ThemeMode, TitleBar,
@@ -27,7 +27,7 @@ use gpui_kit::{
         input::{InputEvent, InputState},
         select::{SearchableVec, SelectState},
     },
-    div, px, rgb,
+    div, img, px, rgb,
 };
 
 use crate::{
@@ -162,6 +162,8 @@ struct ExitConfirmState {
 pub struct AppView {
     page: Page,
     tab: RuntimeTab,
+    loading: bool,
+    _startup_task: Option<Task<()>>,
     data: Result<AppData, String>,
     message: Option<Message>,
     message_seq: u64,
@@ -198,6 +200,8 @@ pub struct AppView {
     caddy_runtime: devhub_core::CaddyRuntime,
     tomcat_runtime: TomcatRuntime,
     mariadb_runtime: MariaDbRuntime,
+    mysql_runtime: MariaDbRuntime,
+    postgres_runtime: MariaDbRuntime,
     mariadb_ui: views::runtimes::MariaDbUi,
     mariadb_user_form: Option<views::runtimes::MariaDbUserFormState>,
     mariadb_db_form: Option<views::runtimes::MariaDbDatabaseFormState>,
@@ -219,11 +223,34 @@ impl AppView {
                 .update(cx, |this, cx| this.handle_close_requested(cx))
                 .unwrap_or(true)
         });
-        let data = load_data();
-        let logs = match &data {
-            Ok(data) => devhub_core::read_logs(&data.install_root, 300).unwrap_or_default(),
-            Err(_) => devhub_core::Logs::default(),
-        };
+        // First launch may create the install layout, copy devhub.exe and add
+        // PATH entries. Keep that work off the UI thread so the window paints
+        // immediately and stays responsive while initialization finishes.
+        let (tx, rx) = async_channel::unbounded();
+        std::thread::spawn(move || {
+            let data = ensure_initialized().and_then(|()| load_data());
+            let logs = match &data {
+                Ok(data) => devhub_core::read_logs(&data.install_root, 300).unwrap_or_default(),
+                Err(_) => devhub_core::Logs::default(),
+            };
+            let _ = tx.send_blocking((data, logs));
+        });
+        let startup_task = cx.spawn(async move |this, cx| {
+            if let Ok((data, logs)) = rx.recv().await {
+                let _ = this.update(cx, |this, cx| {
+                    let (jobs, max_job_id) = match &data {
+                        Ok(data) => load_jobs_from_history(&data.install_root),
+                        Err(_) => (BTreeMap::new(), 0),
+                    };
+                    this.data = data;
+                    this.logs = logs;
+                    this.jobs = jobs;
+                    this.next_job_id = max_job_id.saturating_add(1).max(1);
+                    this.loading = false;
+                    cx.notify();
+                });
+            }
+        });
         let mut metrics_sampler = SystemSampler::new();
         let metrics = metrics_sampler.sample();
         let metrics_task = cx.spawn(async move |this, cx| {
@@ -262,18 +289,22 @@ impl AppView {
         });
 
         let mariadb_runtime = MariaDbRuntime::new();
+        let mysql_runtime = MariaDbRuntime::new();
+        let postgres_runtime = MariaDbRuntime::new();
+        let postgres_dirty = postgres_runtime.clone();
+        let mysql_dirty = mysql_runtime.clone();
         let mariadb_dirty = mariadb_runtime.clone();
         let mariadb_poll_task = cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
                     .timer(Duration::from_millis(300))
                     .await;
-                if mariadb_dirty.take_dirty() {
+                if mariadb_dirty.take_dirty() | mysql_dirty.take_dirty() | postgres_dirty.take_dirty() {
                     let result = this.update(cx, |this, cx| {
                         if let Ok(data) = &this.data {
                             let state = this
-                                .mariadb_runtime
-                                .status(&data.install_root, &data.state)
+                                .database_runtime()
+                                .status(&data.database_paths(this.tab), &data.state)
                                 .state;
                             if this.mariadb_ui.busy == Some(MariaDbBusy::Restarting)
                                 && matches!(state, MariaDbState::Running | MariaDbState::Error)
@@ -288,17 +319,19 @@ impl AppView {
                                 this.mariadb_ui.running = running;
                                 if running {
                                     if this.page == Page::Database
-                                        && this.tab == RuntimeTab::MariaDb
+                                        && this.tab.is_managed_db()
                                     {
                                         this.refresh_mariadb_lists(cx);
                                     }
                                 } else {
+                                    this.mariadb_refresh_task = None;
+                                    this.mariadb_ui.pending_drop = None;
                                     this.mariadb_ui.users.clear();
                                     this.mariadb_ui.databases.clear();
                                 }
                             }
                         }
-                        if this.page == Page::Database && this.tab == RuntimeTab::MariaDb {
+                        if this.page == Page::Database && this.tab.is_managed_db() {
                             cx.notify();
                         }
                     });
@@ -309,53 +342,6 @@ impl AppView {
             }
         });
 
-        let mut jobs = BTreeMap::new();
-        let mut max_job_id = 0;
-        if let Ok(data) = &data {
-            if let Ok(history) = devhub_core::read_history(&data.install_root) {
-                for record in history.jobs {
-                    let Some(tab) = RuntimeTab::from_id(&record.runtime) else {
-                        continue;
-                    };
-                    let status = match record.status.as_str() {
-                        "finished" => JobStatus::Finished,
-                        "failed" => JobStatus::Failed,
-                        "paused" => JobStatus::Paused,
-                        "running" => JobStatus::Paused,
-                        _ => continue,
-                    };
-                    let interrupted = record.status == "running";
-                    let phase = if interrupted {
-                        "上次退出时未完成".to_string()
-                    } else {
-                        record.phase
-                    };
-                    max_job_id = max_job_id.max(record.id);
-                    jobs.insert(
-                        record.id,
-                        InstallJob {
-                            id: record.id,
-                            runtime: tab.id(),
-                            version: record.version,
-                            variant: record.variant,
-                            downloaded: record.downloaded,
-                            total: record.total,
-                            speed: 0,
-                            peak_speed: record.peak_speed,
-                            phase,
-                            source: record.source,
-                            source_url: record.source_url,
-                            status,
-                            cancel: new_cancel_flag(),
-                            started_at: record.started_at,
-                            finished_at: record.finished_at,
-                            duration_ms: record.duration_ms,
-                            active_since: None,
-                        },
-                    );
-                }
-            }
-        }
         let log_search =
             cx.new(|cx| InputState::new(window, cx).placeholder("搜索日志关键字…".to_string()));
         let log_search_sub = cx.subscribe(&log_search, |_, _, _: &InputEvent, cx| {
@@ -363,32 +349,36 @@ impl AppView {
         });
         let focus_handle = cx.focus_handle();
         let mariadb_ui = views::runtimes::MariaDbUi {
-            active_tab: views::runtimes::MariaDbTab::Config,
+            active_tab: views::runtimes::MariaDbTab::Databases,
+            pending_drop: None,
             busy: None,
             running: false,
             port_input: new_input(window, cx, "3306", ""),
             bind_address: "127.0.0.1".to_string(),
             users: Vec::new(),
             databases: Vec::new(),
+            owners: Default::default(),
         };
 
         Self {
             page: Page::Home,
             tab: RuntimeTab::Python,
-            data,
+            loading: true,
+            _startup_task: Some(startup_task),
+            data: Err(String::new()),
             message: None,
             message_seq: 0,
             message_task: None,
-            jobs,
+            jobs: BTreeMap::new(),
             install_tasks: BTreeMap::new(),
-            next_job_id: max_job_id.saturating_add(1).max(1),
+            next_job_id: 1,
             jobs_persisted_at: Instant::now(),
             pending_clear_jobs: false,
             pending_cache_clear: false,
             removing: None,
             uninstall_task: None,
             pending_uninstall: None,
-            logs,
+            logs: devhub_core::Logs::default(),
             log_search,
             _log_search_sub: log_search_sub,
             logs_newest_first: true,
@@ -409,6 +399,8 @@ impl AppView {
             caddy_runtime: devhub_core::CaddyRuntime::new(),
             tomcat_runtime,
             mariadb_runtime,
+            mysql_runtime,
+            postgres_runtime,
             mariadb_ui,
             mariadb_user_form: None,
             mariadb_db_form: None,
@@ -419,17 +411,29 @@ impl AppView {
         }
     }
 
+    fn database_runtime(&self) -> &MariaDbRuntime {
+        match self.tab {
+            RuntimeTab::Postgres => &self.postgres_runtime,
+            RuntimeTab::MySql => &self.mysql_runtime,
+            _ => &self.mariadb_runtime,
+        }
+    }
+
     pub fn select_runtime(&mut self, tab: RuntimeTab, cx: &mut Context<Self>) {
+        if tab.is_managed_db() && self.page == Page::Database {
+            self.reset_mariadb_view();
+        }
         self.tab = tab;
         self.message = None;
         self.pending_uninstall = None;
-        if tab == RuntimeTab::MariaDb && self.page == Page::Database {
+        if tab.is_managed_db() && self.page == Page::Database {
             if let Ok(data) = &self.data {
                 let running = self
-                    .mariadb_runtime
-                    .status(&data.install_root, &data.state)
+                    .database_runtime()
+                    .status(&data.database_paths(self.tab), &data.state)
                     .state
                     == MariaDbState::Running;
+                self.mariadb_ui.running = running;
                 if running {
                     self.refresh_mariadb_lists(cx);
                 }
@@ -508,7 +512,7 @@ impl AppView {
         }
         let mariadb = self
             .mariadb_runtime
-            .status(&data.install_root, &data.state);
+            .status(&data.database_paths(RuntimeTab::MariaDb), &data.state);
         if mariadb.has_process
             || matches!(
                 mariadb.state,
@@ -516,6 +520,13 @@ impl AppView {
             )
         {
             services.push("MariaDB");
+        }
+        let pg = self.postgres_runtime.status(&data.database_paths(RuntimeTab::Postgres), &data.state);
+        if pg.has_process || matches!(pg.state, MariaDbState::Initializing | MariaDbState::Starting | MariaDbState::Stopping) {
+            services.push("PostgreSQL");
+        }
+        if self.mysql_runtime.has_active_process() {
+            services.push("MySQL");
         }
         services
     }
@@ -546,6 +557,13 @@ impl AppView {
         if let Ok(data) = &self.data {
             let install_root = data.install_root.clone();
             let state = data.state.clone();
+            if pending.services.contains(&"PostgreSQL") {
+                let paths = MariaDbPaths::postgres(&install_root, &state);
+                if let Err(err) = devhub_core::postgresql_runtime::stop_for_exit(&self.postgres_runtime, &paths, &state) {
+                    self.set_message(true, err, cx);
+                    return;
+                }
+            }
             if pending.services.contains(&"Nginx") {
                 let running = self
                     .site_runtime
@@ -582,19 +600,14 @@ impl AppView {
                     }
                 }
             }
-            if pending.services.contains(&"MariaDB") {
-                let status = self.mariadb_runtime.status(&install_root, &state);
-                if status.has_process
-                    || matches!(
-                        status.state,
-                        MariaDbState::Initializing
-                            | MariaDbState::Starting
-                            | MariaDbState::Running
-                    )
-                {
-                    match self.mariadb_runtime.stop(&install_root, &state) {
-                        Ok(()) => self.log_info("退出前已停止 MariaDB"),
-                        Err(err) => self.log_error(&format!("退出前停止 MariaDB 失败：{err}")),
+            for mysql in [true, false] {
+                let name = if mysql { "MySQL" } else { "MariaDB" };
+                if pending.services.contains(&name) {
+                    let paths = MariaDbPaths::for_engine(&install_root, &state, mysql);
+                    let runtime = if mysql { &self.mysql_runtime } else { &self.mariadb_runtime };
+                    if let Err(err) = runtime.stop_for_exit(&paths, &state) {
+                        self.set_message(true, err, cx);
+                        return;
                     }
                 }
             }
@@ -730,7 +743,7 @@ impl AppView {
 
     pub fn open_database(&mut self, cx: &mut Context<Self>) {
         self.page = Page::Database;
-        self.tab = RuntimeCategory::Databases.first();
+        self.select_runtime(RuntimeCategory::Databases.first(), cx);
         self.message = None;
         self.pending_uninstall = None;
         cx.notify();
@@ -881,13 +894,6 @@ impl AppView {
 
     pub fn close_site_form(&mut self, cx: &mut Context<Self>) {
         self.site_form = None;
-        cx.notify();
-    }
-
-    pub fn set_site_form_enabled(&mut self, enabled: bool, cx: &mut Context<Self>) {
-        if let Some(form) = self.site_form.as_mut() {
-            form.enabled = enabled;
-        }
         cx.notify();
     }
 
@@ -1828,26 +1834,24 @@ impl AppView {
 
     fn run_mariadb_action(&mut self, action: &str, cx: &mut Context<Self>) {
         let (install_root, state) = match &self.data {
-            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Ok(data) => (data.database_paths(self.tab), data.state.clone()),
             Err(_) => return,
         };
+        if self.mariadb_ui.busy.is_some() { return; }
         let result = match action {
-            "start" => self.mariadb_runtime.start(&install_root, &state),
-            "restart" => self.mariadb_runtime.restart(&install_root, &state),
-            _ => self.mariadb_runtime.stop(&install_root, &state),
+            "start" => self.database_runtime().start(&install_root, &state),
+            "restart" => self.database_runtime().restart(&install_root, &state),
+            _ => self.database_runtime().stop(&install_root, &state),
         };
-        let title = match action {
-            "start" => "启动 MariaDB",
-            "restart" => "重启 MariaDB",
-            _ => "停止 MariaDB",
+        let verb = match action {
+            "start" => "启动",
+            "restart" => "重启",
+            _ => "停止",
         };
+        let title = format!("{verb} {}", self.tab.label());
         match result {
             Ok(()) => {
-                let message = match action {
-                    "start" => "MariaDB 正在启动…",
-                    "restart" => "MariaDB 正在重启…",
-                    _ => "MariaDB 正在停止…",
-                };
+                let message = format!("{} 正在{verb}…", self.tab.label());
                 self.log_info(&format!("{title}：{message}"));
                 self.data = load_data();
                 self.set_message(false, message.to_string(), cx);
@@ -1855,7 +1859,11 @@ impl AppView {
             Err(err) => {
                 self.log_error(&format!("{title} 失败：{err}"));
                 self.data = load_data();
-                self.show_site_error(format!("{title} 失败"), err, cx);
+                if err.ends_with("已被占用") {
+                    self.set_message(true, err, cx);
+                } else {
+                    self.show_site_error(format!("{title} 失败"), err, cx);
+                }
             }
         }
     }
@@ -1869,6 +1877,7 @@ impl AppView {
         if self.mariadb_ui.active_tab == tab {
             return;
         }
+        self.cancel_database_drop(cx);
         self.mariadb_ui.active_tab = tab;
         match tab {
             views::runtimes::MariaDbTab::Users | views::runtimes::MariaDbTab::Databases => {
@@ -1878,8 +1887,13 @@ impl AppView {
                 // Sync the config inputs with the persisted settings so the
                 // page reflects a previously changed port / bind address.
                 if let Ok(data) = &self.data {
-                    let config =
-                        devhub_core::mariadb_runtime::load_settings(&data.install_root);
+                    let config = match devhub_core::mariadb_runtime::load_settings(&data.database_paths(self.tab)) {
+                        Ok(config) => config,
+                        Err(err) => {
+                            self.set_message(true, err, cx);
+                            return;
+                        }
+                    };
                     self.mariadb_ui.bind_address = config.bind_address.clone();
                     let port_text = config.port.to_string();
                     self.mariadb_ui.port_input.update(cx, |input, cx| {
@@ -1892,6 +1906,33 @@ impl AppView {
     }
 
 
+    pub fn open_license(&mut self, third_party: bool, cx: &mut Context<Self>) {
+        let Ok(data) = &self.data else { return };
+        let path = data.install_root.join(if third_party { "THIRD-PARTY-NOTICES.txt" } else { "LICENSE" });
+        self.open_database_path(&path, cx);
+    }
+
+    pub fn recheck_libraries(&mut self, cx: &mut Context<Self>) {
+        if let Ok(data) = self.data.as_mut() {
+            data.libraries = devhub_core::library_statuses();
+        }
+        cx.notify();
+    }
+
+    pub fn open_database_path(&mut self, path: &std::path::Path, cx: &mut Context<Self>) {
+        let program = if path.is_dir() {
+            "explorer.exe"
+        } else if path.is_file() {
+            "notepad.exe"
+        } else {
+            self.set_message(true, "文件或目录不存在".into(), cx);
+            return;
+        };
+        if let Err(e) = std::process::Command::new(program).arg(path).spawn() {
+            self.set_message(true, format!("打开失败：{e}"), cx);
+        }
+    }
+
     pub fn set_mariadb_bind_address(&mut self, address: &str, cx: &mut Context<Self>) {
         self.mariadb_ui.bind_address = address.to_string();
         cx.notify();
@@ -1899,17 +1940,22 @@ impl AppView {
 
     /// Apply the port / bind-address settings from the Config tab.
     pub fn apply_mariadb_settings(&mut self, cx: &mut Context<Self>) {
+        if self.tab == RuntimeTab::MySql && !self.data.as_ref().ok()
+            .and_then(|d| d.state.active.get("mysql")).is_some_and(|k| devhub_core::mysql_runtime::supported(&k.version)) {
+            self.set_message(true, "请先选择 MySQL 版本".into(), cx);
+            return;
+        }
         let (install_root, state) = match &self.data {
-            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Ok(data) => (data.database_paths(self.tab), data.state.clone()),
             Err(_) => return,
         };
         if self.mariadb_ui.busy.is_some() {
             return;
         }
-        let Some(entry) = devhub_core::mariadb_runtime::active_mariadb_entry(&state) else {
+        let Some(entry) = install_root.entry(&state) else {
             self.set_message(
                 true,
-                "请先在「环境 → MariaDB」启用一个 MariaDB 版本".into(),
+                "请先启用数据库版本".into(),
                 cx,
             );
             return;
@@ -1920,25 +1966,32 @@ impl AppView {
             return;
         };
         let bind = self.mariadb_ui.bind_address.clone();
-        let current = devhub_core::mariadb_runtime::load_settings(&install_root);
+        let current = match devhub_core::mariadb_runtime::load_settings(&install_root) {
+            Ok(config) => config,
+            Err(err) => {
+                self.set_message(true, err, cx);
+                return;
+            }
+        };
         if port == current.port && bind == current.bind_address {
             return;
         }
-        let was_running = self
-            .mariadb_runtime
-            .status(&install_root, &state)
-            .state
-            == MariaDbState::Running;
+        let state_now = self.database_runtime().status(&install_root, &state).state;
+        if matches!(state_now, MariaDbState::Starting | MariaDbState::Stopping | MariaDbState::Initializing) {
+            self.set_message(true, "请等待当前操作完成".into(), cx);
+            return;
+        }
+        let was_running = state_now == MariaDbState::Running;
         match devhub_core::mariadb_runtime::set_settings(&install_root, &entry.path, port, &bind) {
             Ok(_) => {
-                self.log_info(&format!("更新 MariaDB 配置：端口 {port}，监听 {bind}"));
+                self.log_info(&format!("更新数据库配置：端口 {port}，监听 {bind}"));
                 if was_running {
                     // Show "重启中" while the apply-triggered restart is in
                     // flight; the poll task clears it once Running/Error.
                     self.mariadb_ui.busy = Some(MariaDbBusy::Restarting);
-                    if let Err(err) = self.mariadb_runtime.restart(&install_root, &state) {
+                    if let Err(err) = self.database_runtime().restart(&install_root, &state) {
                         self.mariadb_ui.busy = None;
-                        self.log_error(&format!("重启 MariaDB 失败：{err}"));
+                        self.log_error(&format!("重启数据库失败：{err}"));
                         self.set_message(true, format!("配置已保存，但重启失败：{err}"), cx);
                     }
                 } else {
@@ -1947,19 +2000,20 @@ impl AppView {
                 self.data = load_data();
             }
             Err(err) => {
-                self.log_error(&format!("更新 MariaDB 配置失败：{err}"));
-                self.set_message(true, format!("更新 MariaDB 配置失败：{err}"), cx);
+                self.log_error(&err);
+                self.set_message(true, err, cx);
             }
         }
         cx.notify();
     }
 
     pub fn refresh_mariadb_lists(&mut self, cx: &mut Context<Self>) {
+        if self.page != Page::Database || !self.tab.is_managed_db() { return; }
         let (install_root, state) = match &self.data {
-            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Ok(data) => (data.database_paths(self.tab), data.state.clone()),
             Err(_) => return,
         };
-        if self.mariadb_runtime.status(&install_root, &state).state != MariaDbState::Running {
+        if self.database_runtime().status(&install_root, &state).state != MariaDbState::Running {
             self.mariadb_ui.users.clear();
             self.mariadb_ui.databases.clear();
             cx.notify();
@@ -1967,7 +2021,7 @@ impl AppView {
         }
         // Run the client invocations off the UI thread: spawning mariadb.exe
         // twice synchronously on every tab switch froze the page.
-        let (tx, rx) = async_channel::unbounded::<(Vec<devhub_core::mariadb_runtime::MariaDbUser>, Vec<String>, Option<String>)>();
+        let (tx, rx) = async_channel::unbounded();
         std::thread::spawn(move || {
             let mut error: Option<String> = None;
             let users = match devhub_core::mariadb_runtime::list_users(&install_root, &state) {
@@ -1977,8 +2031,16 @@ impl AppView {
                     Vec::new()
                 }
             };
-            let databases =
-                match devhub_core::mariadb_runtime::list_databases(&install_root, &state) {
+            let mut owners = std::collections::BTreeMap::new();
+            let result = if install_root.is_postgres() {
+                devhub_core::postgresql_runtime::databases(&install_root, &state).map(|rows| {
+                    owners = rows;
+                    owners.keys().cloned().collect::<Vec<_>>()
+                })
+            } else {
+                devhub_core::mariadb_runtime::list_databases(&install_root, &state)
+            };
+            let databases = match result {
                     Ok(databases) => databases,
                     Err(err) => {
                         if error.is_none() {
@@ -1987,21 +2049,22 @@ impl AppView {
                         Vec::new()
                     }
                 };
-            let _ = tx.send_blocking((users, databases, error));
+            let _ = tx.send_blocking((users, databases, owners, error));
         });
         let task = cx.spawn(async move |this, cx| {
-            if let Ok((users, databases, error)) = rx.recv().await {
+            if let Ok((users, databases, owners, error)) = rx.recv().await {
                 let _ = this.update(cx, |this, cx| {
                     // Keep the existing order (so newly added entries stay at
                     // the bottom) and append any entries not seen before.
+                    this.mariadb_ui.owners = owners;
                     let old_users = std::mem::take(&mut this.mariadb_ui.users);
                     this.mariadb_ui.users =
                         merge_users_order(old_users, users);
                     let old_dbs = std::mem::take(&mut this.mariadb_ui.databases);
                     this.mariadb_ui.databases = merge_databases_order(old_dbs, databases);
                     if let Some(error) = error {
-                        this.log_error(&format!("查询 MariaDB 信息失败：{error}"));
-                        this.set_message(true, format!("查询 MariaDB 信息失败：{error}"), cx);
+                        this.log_error(&format!("查询数据库信息失败：{error}"));
+                        this.set_message(true, format!("查询数据库信息失败：{error}"), cx);
                     }
                     cx.notify();
                 });
@@ -2017,7 +2080,7 @@ impl AppView {
             edit_user: String::new(),
             edit_host: String::new(),
             user: new_input(window, cx, "", ""),
-            host: new_input(window, cx, "localhost", ""),
+            host: new_input(window, cx, if self.tab == RuntimeTab::Postgres { "" } else { "localhost" }, ""),
             password: new_input(window, cx, "", ""),
             error: None,
         });
@@ -2066,7 +2129,7 @@ impl AppView {
 
     pub fn submit_mariadb_user_form(&mut self, cx: &mut Context<Self>) {
         let (install_root, state) = match &self.data {
-            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Ok(data) => (data.database_paths(self.tab), data.state.clone()),
             Err(_) => return,
         };
         let Some(form) = self.mariadb_user_form.as_ref() else {
@@ -2087,7 +2150,7 @@ impl AppView {
                 self.set_mariadb_user_form_error("用户名不能为空".into(), cx);
                 return;
             }
-            if host.is_empty() {
+            if !install_root.is_postgres() && host.is_empty() {
                 self.set_mariadb_user_form_error("主机不能为空".into(), cx);
                 return;
             }
@@ -2100,6 +2163,7 @@ impl AppView {
             let (tx, rx) = async_channel::unbounded::<Result<(), String>>();
             let thread_install_root = install_root.clone();
             let thread_state = state.clone();
+            let account = if host.is_empty() { user.clone() } else { format!("{user}@{host}") };
             let thread_user = user.clone();
             let thread_host = host.clone();
             std::thread::spawn(move || {
@@ -2119,10 +2183,10 @@ impl AppView {
                         match result {
                             Ok(()) => {
                                 this.mariadb_user_form = None;
-                                this.log_info(&format!("已创建 MariaDB 用户 {user}@{host}"));
+                                this.log_info(&format!("已创建用户 {account}"));
                                 this.set_message(
                                     false,
-                                    format!("已创建用户 {user}@{host}"),
+                                    format!("已创建用户 {account}"),
                                     cx,
                                 );
                                 this.refresh_mariadb_lists(cx);
@@ -2147,24 +2211,32 @@ impl AppView {
             self.set_mariadb_user_form_error("密码至少 8 位".into(), cx);
             return;
         }
-        let is_root = edit_user == "root";
-        let current = devhub_core::mariadb_runtime::load_settings(&install_root);
+        let is_root = edit_user == if install_root.is_postgres() { "postgres" } else { "root" };
+        let current = match devhub_core::mariadb_runtime::load_settings(&install_root) {
+            Ok(config) => config,
+            Err(err) => {
+                self.set_message(true, err, cx);
+                return;
+            }
+        };
         if is_root && password == current.root_password {
             self.mariadb_user_form = None;
             cx.notify();
             return;
         }
         let was_running = self
-            .mariadb_runtime
+            .database_runtime()
             .status(&install_root, &state)
             .state
             == MariaDbState::Running;
         self.mariadb_ui.busy = Some(MariaDbBusy::ChangingPassword);
         cx.notify();
-        let runtime = self.mariadb_runtime.clone();
+        let runtime = self.database_runtime().clone();
+        let target_runtime = runtime.clone();
         let (tx, rx) = async_channel::unbounded::<Result<(), String>>();
         let thread_install_root = install_root.clone();
         let thread_state = state.clone();
+        let account = if edit_host.is_empty() { edit_user.clone() } else { format!("{edit_user}@{edit_host}") };
         let thread_edit_user = edit_user.clone();
         let thread_edit_host = edit_host.clone();
         std::thread::spawn(move || {
@@ -2195,20 +2267,19 @@ impl AppView {
                         Ok(()) => {
                             this.mariadb_user_form = None;
                             this.log_info(&format!(
-                                "已修改 MariaDB 用户 {edit_user}@{edit_host} 的密码"
+                                "已修改用户 {account} 的密码"
                             ));
                             if is_root && was_running {
-                                let state_now = this
-                                    .mariadb_runtime
+                                let state_now = target_runtime
                                     .status(&install_root, &state)
                                     .state;
                                 if state_now != MariaDbState::Running {
                                     this.mariadb_ui.busy = Some(MariaDbBusy::Restarting);
                                     if let Err(err) =
-                                        this.mariadb_runtime.start(&install_root, &state)
+                                        target_runtime.start(&install_root, &state)
                                     {
                                         this.mariadb_ui.busy = None;
-                                        this.log_error(&format!("重启 MariaDB 失败：{err}"));
+                                        this.log_error(&format!("重启数据库失败：{err}"));
                                         this.set_message(
                                             true,
                                             format!("密码已修改，但启动失败：{err}"),
@@ -2218,11 +2289,11 @@ impl AppView {
                                 }
                             }
                             if is_root {
-                                this.set_message(false, "root 密码已修改".into(), cx);
+                                this.set_message(false, format!("{account} 密码已修改"), cx);
                             } else {
                                 this.set_message(
                                     false,
-                                    format!("已修改 {edit_user}@{edit_host} 的密码"),
+                                    format!("已修改 {account} 的密码"),
                                     cx,
                                 );
                             }
@@ -2251,7 +2322,7 @@ impl AppView {
 
     pub fn delete_mariadb_user(&mut self, user: &str, host: &str, cx: &mut Context<Self>) {
         let (install_root, state) = match &self.data {
-            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Ok(data) => (data.database_paths(self.tab), data.state.clone()),
             Err(_) => return,
         };
         if self.mariadb_ui.busy.is_some() {
@@ -2262,6 +2333,7 @@ impl AppView {
         self.mariadb_ui.busy = Some(MariaDbBusy::DropUser);
         cx.notify();
         let (tx, rx) = async_channel::unbounded::<Result<(), String>>();
+        let account = if host.is_empty() { user.clone() } else { format!("{user}@{host}") };
         let drop_user = user.clone();
         let drop_host = host.clone();
         std::thread::spawn(move || {
@@ -2279,8 +2351,8 @@ impl AppView {
                     this.mariadb_ui.busy = None;
                     match result {
                         Ok(()) => {
-                            this.log_info(&format!("已删除 MariaDB 用户 {user}@{host}"));
-                            this.set_message(false, format!("已删除用户 {user}@{host}"), cx);
+                            this.log_info(&format!("已删除用户 {account}"));
+                            this.set_message(false, format!("已删除用户 {account}"), cx);
                             this.refresh_mariadb_lists(cx);
                         }
                         Err(err) => {
@@ -2323,7 +2395,7 @@ impl AppView {
 
     pub fn submit_mariadb_db_form(&mut self, cx: &mut Context<Self>) {
         let (install_root, state) = match &self.data {
-            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Ok(data) => (data.database_paths(self.tab), data.state.clone()),
             Err(_) => return,
         };
         if self.mariadb_ui.busy.is_some() {
@@ -2341,7 +2413,7 @@ impl AppView {
             cx.notify();
             return;
         }
-        if devhub_core::mariadb_runtime::is_system_database(&name) {
+        if is_reserved_db(install_root.is_postgres(), &name) {
             if let Some(form) = self.mariadb_db_form.as_mut() {
                 form.error = Some(format!("{name} 是自带数据库名，请换一个"));
             }
@@ -2354,6 +2426,10 @@ impl AppView {
         let sql_name = name.clone();
         std::thread::spawn(move || {
             let result = (|| -> Result<(), String> {
+                if install_root.is_postgres() {
+                    let owner = bind_user.as_ref().map_or("postgres", |(user, _)| user.as_str());
+                    return devhub_core::postgresql_runtime::create_database(&install_root, &state, &sql_name, owner);
+                }
                 devhub_core::mariadb_runtime::create_database(&install_root, &state, &sql_name)?;
                 if let Some((user, host)) = bind_user {
                     devhub_core::mariadb_runtime::bind_user_to_database(
@@ -2376,7 +2452,7 @@ impl AppView {
                     match result {
                         Ok(()) => {
                             this.mariadb_db_form = None;
-                            this.log_info(&format!("已创建 MariaDB 数据库 {name}"));
+                            this.log_info(&format!("已创建数据库 {name}"));
                             this.set_message(false, format!("已创建数据库 {name}"), cx);
                             this.refresh_mariadb_lists(cx);
                         }
@@ -2394,15 +2470,26 @@ impl AppView {
     }
 
 
+    pub fn cancel_database_drop(&mut self, cx: &mut Context<Self>) {
+        self.mariadb_ui.pending_drop = None;
+        cx.notify();
+    }
+
     pub fn drop_mariadb_database(&mut self, name: &str, cx: &mut Context<Self>) {
+        if self.mariadb_ui.pending_drop.as_deref() != Some(name) {
+            self.mariadb_ui.pending_drop = Some(name.to_string());
+            cx.notify();
+            return;
+        }
+        self.mariadb_ui.pending_drop = None;
         let (install_root, state) = match &self.data {
-            Ok(data) => (data.install_root.clone(), data.state.clone()),
+            Ok(data) => (data.database_paths(self.tab), data.state.clone()),
             Err(_) => return,
         };
         if self.mariadb_ui.busy.is_some() {
             return;
         }
-        if devhub_core::mariadb_runtime::is_system_database(name) {
+        if is_reserved_db(install_root.is_postgres(), name) {
             self.set_message(true, format!("{name} 是自带数据库，不允许删除"), cx);
             return;
         }
@@ -2422,7 +2509,7 @@ impl AppView {
                     this.mariadb_ui.busy = None;
                     match result {
                         Ok(()) => {
-                            this.log_info(&format!("已删除 MariaDB 数据库 {name}"));
+                            this.log_info(&format!("已删除数据库 {name}"));
                             this.set_message(false, format!("已删除数据库 {name}"), cx);
                             this.refresh_mariadb_lists(cx);
                         }
@@ -2512,7 +2599,11 @@ impl AppView {
             Err(err) => {
                 self.log_error(&format!("{title} 失败：{err}"));
                 self.data = load_data();
-                self.show_site_error(format!("{title} 失败"), err, cx);
+                if err.ends_with("已被占用") {
+                    self.set_message(true, err, cx);
+                } else {
+                    self.show_site_error(format!("{title} 失败"), err, cx);
+                }
             }
         }
     }
@@ -2821,16 +2912,8 @@ impl AppView {
             return;
         };
         let install_root = data.install_root.clone();
-        let mut settings = match devhub_core::Settings::load(&install_root) {
-            Ok(settings) => settings,
-            Err(err) => {
-                self.set_message(true, format!("读取缓存设置失败：{err}"), cx);
-                return;
-            }
-        };
-        settings.cache_enabled = !settings.cache_enabled;
-        match settings.save(&install_root) {
-            Ok(()) => {
+        match devhub_core::Settings::toggle_cache(&install_root) {
+            Ok(settings) => {
                 let state = if settings.cache_enabled {
                     "已启用下载缓存"
                 } else {
@@ -2855,6 +2938,9 @@ impl AppView {
     }
 
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        if self.loading {
+            return;
+        }
         self.data = load_data();
         self.reload_logs(cx);
         self.message = None;
@@ -2875,9 +2961,38 @@ impl AppView {
         }
     }
 
+    fn mariadb_switch_blocked(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.tab == RuntimeTab::Postgres {
+            if let Ok(data) = &self.data {
+                self.postgres_runtime.status(&data.database_paths(self.tab), &data.state);
+            }
+        }
+        if self.mariadb_ui.busy.is_some() || self.database_runtime().has_active_process() {
+            self.set_message(true, "请先停止数据库并等待操作完成".into(), cx);
+            return true;
+        }
+        false
+    }
+
+    fn reset_mariadb_view(&mut self) {
+        if self.mariadb_ui.busy == Some(MariaDbBusy::Restarting) {
+            self.mariadb_ui.busy = None;
+        }
+        self.mariadb_refresh_task = None;
+        self.mariadb_ui.users.clear();
+        self.mariadb_ui.databases.clear();
+        self.mariadb_ui.pending_drop = None;
+        self.mariadb_ui.owners.clear();
+        self.mariadb_ui.running = false;
+        self.mariadb_ui.active_tab = views::runtimes::MariaDbTab::Databases;
+    }
+
     pub fn activate(&mut self, version: &str, variant: &str, cx: &mut Context<Self>) {
         if let Some(text) = self.blocking_reason() {
             self.set_message(true, text, cx);
+            return;
+        }
+        if self.tab.is_managed_db() && self.mariadb_switch_blocked(cx) {
             return;
         }
         if self.tab == RuntimeTab::Tomcat && self.tomcat_runtime.has_active_process() {
@@ -2970,6 +3085,10 @@ impl AppView {
                 self.log_info(&format!("启用 {} {}", self.tab.label(), version));
                 self.data = load_data();
                 let mut text = format!("已启用 {} {}", self.tab.label(), version);
+                if self.tab.is_managed_db() {
+                    self.reset_mariadb_view();
+                    text = MARIADB_SWITCH_NOTICE.into();
+                }
                 if let Some((_, _, _, ref store)) = nginx_switch {
                     if !store.sites.is_empty() {
                         text.push_str("，原站点配置已校验");
@@ -3123,28 +3242,35 @@ impl AppView {
         variant: &str,
         cx: &mut Context<Self>,
     ) {
-        if self.mariadb_runtime.has_active_process() {
-            self.set_message(true, "请先停止 MariaDB 再切换版本".into(), cx);
+        if self.mariadb_switch_blocked(cx) {
             return;
         }
         let same_active = self
             .data
             .as_ref()
             .ok()
-            .and_then(|data| data.state.active.get("mariadb"))
+            .and_then(|data| data.state.active.get(self.tab.id()))
             .is_some_and(|key| key.version == version && key.variant == variant);
         if same_active {
             return;
         }
-        match devhub_core::use_mariadb(version, variant) {
+        let result = if self.tab == RuntimeTab::Postgres {
+            devhub_core::use_postgresql(version, variant)
+        } else if self.tab == RuntimeTab::MySql {
+            devhub_core::use_mysql(version, variant)
+        } else {
+            devhub_core::use_mariadb(version, variant)
+        };
+        match result {
             Ok(_) => {
-                self.log_info(&format!("启用 MariaDB {version}"));
+                self.log_info(&format!("启用数据库版本 {version}"));
                 self.data = load_data();
-                self.set_message(false, format!("已启用 MariaDB {version}"), cx);
+                self.reset_mariadb_view();
+                self.set_message(false, MARIADB_SWITCH_NOTICE.into(), cx);
             }
             Err(err) => {
-                self.log_error(&format!("启用 MariaDB {version} 失败：{err}"));
-                self.set_message(true, format!("启用 MariaDB 失败：{err}"), cx);
+                self.log_error(&format!("启用数据库版本 {version} 失败：{err}"));
+                self.set_message(true, format!("启用数据库版本失败：{err}"), cx);
             }
         }
     }
@@ -3206,6 +3332,9 @@ impl AppView {
                     return;
                 }
             }
+        }
+        if self.tab.is_managed_db() && self.mariadb_switch_blocked(cx) {
+            return;
         }
         if self.tab == RuntimeTab::Tomcat && self.tomcat_runtime.has_active_process() {
             self.set_message(true, "请先停止 Tomcat 再停用该版本".into(), cx);
@@ -3443,6 +3572,9 @@ impl AppView {
         active: bool,
         cx: &mut Context<Self>,
     ) {
+        if self.tab.is_managed_db() && self.mariadb_switch_blocked(cx) {
+            return;
+        }
         if self.tab == RuntimeTab::Tomcat && self.tomcat_runtime.has_active_process() {
             self.set_message(true, "请先停止 Tomcat 再删除版本".into(), cx);
             return;
@@ -3965,6 +4097,13 @@ impl AppView {
                     .flex()
                     .items_center()
                     .gap_2()
+                    .child(
+                        img("devhub.png")
+                            .w(px(20.0))
+                            .h(px(20.0))
+                            .object_fit(ObjectFit::Contain)
+                            .flex_shrink_0(),
+                    )
                     .child(div().text_sm().child("DevHub"))
                     .child(
                         div()
@@ -4047,22 +4186,6 @@ impl AppView {
             )
             .child(
                 div().w_full().child(
-                    (if self.page == Page::Database {
-                        Button::new("database").primary()
-                    } else {
-                        Button::new("database").ghost()
-                    })
-                    .w_full()
-                    .label(RuntimeCategory::Databases.label())
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.page = Page::Database;
-                        this.tab = RuntimeCategory::Databases.first();
-                        this.refresh(cx);
-                    })),
-                ),
-            )
-            .child(
-                div().w_full().child(
                     (if self.page == Page::Website {
                         Button::new("website").primary()
                     } else {
@@ -4073,6 +4196,22 @@ impl AppView {
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.page = Page::Website;
                         this.tab = RuntimeCategory::Websites.first();
+                        this.refresh(cx);
+                    })),
+                ),
+            )
+            .child(
+                div().w_full().child(
+                    (if self.page == Page::Database {
+                        Button::new("database").primary()
+                    } else {
+                        Button::new("database").ghost()
+                    })
+                    .w_full()
+                    .label(RuntimeCategory::Databases.label())
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.page = Page::Database;
+                        this.select_runtime(RuntimeCategory::Databases.first(), cx);
                         this.refresh(cx);
                     })),
                 ),
@@ -4200,6 +4339,30 @@ impl AppView {
     }
 
     fn content(&self, cx: &mut Context<Self>, palette: Palette) -> AnyElement {
+        if self.loading {
+            return div()
+                .flex()
+                .flex_1()
+                .h_full()
+                .items_center()
+                .justify_center()
+                .p_6()
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .gap_2()
+                        .child(div().text_xl().child("正在初始化 DevHub"))
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_color(palette.muted)
+                                .child("正在准备安装目录和运行环境…"),
+                        ),
+                )
+                .into_any_element();
+        }
         let pending = self
             .pending_uninstall
             .as_ref()
@@ -4269,7 +4432,7 @@ impl AppView {
                 Err(message) => views::not_initialized(message, palette).into_any_element(),
             },
             Page::About => match &self.data {
-                Ok(data) => views::about::content(data, palette).into_any_element(),
+                Ok(data) => views::about::content(data, palette, cx).into_any_element(),
                 Err(message) => views::not_initialized(message, palette).into_any_element(),
             },
             Page::Runtime | Page::Database | Page::Website => match &self.data {
@@ -4283,10 +4446,10 @@ impl AppView {
                         && self.tab == RuntimeTab::Tomcat)
                         .then_some(&self.tomcat_runtime);
                     let mariadb_runtime = (self.page == Page::Database
-                        && self.tab == RuntimeTab::MariaDb)
-                        .then_some(&self.mariadb_runtime);
+                        && self.tab.is_managed_db())
+                        .then_some(self.database_runtime());
                     let mariadb_ui = (self.page == Page::Database
-                        && self.tab == RuntimeTab::MariaDb)
+                        && self.tab.is_managed_db())
                         .then_some(&self.mariadb_ui);
                     views::runtimes::content(
                         category,
@@ -4334,6 +4497,7 @@ impl AppView {
         }
         if let Some(form) = self.mariadb_user_form.as_ref() {
             return Some(views::runtimes::mariadb_user_form_modal(
+                self.tab == RuntimeTab::Postgres,
                 form,
                 palette,
                 self.site_modal_offset,
@@ -4342,6 +4506,7 @@ impl AppView {
         }
         if let Some(form) = self.mariadb_db_form.as_ref() {
             return Some(views::runtimes::mariadb_db_form_modal(
+                self.tab == RuntimeTab::Postgres,
                 form,
                 &self.mariadb_ui.users,
                 palette,
@@ -4697,25 +4862,20 @@ fn merge_databases_order(
     result
 }
 
+fn is_reserved_db(postgres: bool, name: &str) -> bool {
+    if postgres { devhub_core::postgresql_runtime::system(name) }
+    else { devhub_core::mariadb_runtime::is_system_database(name) }
+}
+
 fn merge_users_order(
     old: Vec<devhub_core::mariadb_runtime::MariaDbUser>,
     fetched: Vec<devhub_core::mariadb_runtime::MariaDbUser>,
 ) -> Vec<devhub_core::mariadb_runtime::MariaDbUser> {
-    let key = |user: &devhub_core::mariadb_runtime::MariaDbUser| {
-        format!("{}@{}", user.user, user.host)
-    };
-    let fetched_keys: Vec<String> = fetched.iter().map(key).collect();
-    let mut result: Vec<devhub_core::mariadb_runtime::MariaDbUser> = old
-        .into_iter()
-        .filter(|user| fetched_keys.contains(&key(user)))
-        .collect();
-    for user in fetched {
-        let k = key(&user);
-        if !result.iter().any(|existing| key(existing) == k) {
-            result.push(user);
-        }
-    }
-    result
+    let mut rows = fetched;
+    rows.sort_by_key(|row| old.iter()
+        .position(|prev| prev.user == row.user && prev.host == row.host)
+        .unwrap_or(usize::MAX));
+    rows
 }
 
 fn save_theme_mode(mode: ThemeMode) -> std::io::Result<()> {
@@ -4847,6 +5007,96 @@ fn clear_pending_cleanup_for_artifact(
     if let Some((stem, _)) = artifact_partial_info(install_root, runtime, version, variant) {
         remove_pending_cleanup_name(install_root, &stem);
     }
+}
+
+/// Installed builds keep bootstrap.json in the application directory. Open
+/// the GUI for the first time and initialize that directory automatically,
+/// using the PATH choice recorded by the installer when present.
+fn load_jobs_from_history(install_root: &Path) -> (BTreeMap<u64, InstallJob>, u64) {
+    let mut jobs = BTreeMap::new();
+    let mut max_job_id = 0;
+    if let Ok(history) = devhub_core::read_history(install_root) {
+        for record in history.jobs {
+            let Some(tab) = RuntimeTab::from_id(&record.runtime) else {
+                continue;
+            };
+            let status = match record.status.as_str() {
+                "finished" => JobStatus::Finished,
+                "failed" => JobStatus::Failed,
+                "paused" => JobStatus::Paused,
+                "running" => JobStatus::Paused,
+                _ => continue,
+            };
+            let interrupted = record.status == "running";
+            let phase = if interrupted {
+                "上次退出时未完成".to_string()
+            } else {
+                record.phase
+            };
+            max_job_id = max_job_id.max(record.id);
+            jobs.insert(
+                record.id,
+                InstallJob {
+                    id: record.id,
+                    runtime: tab.id(),
+                    version: record.version,
+                    variant: record.variant,
+                    downloaded: record.downloaded,
+                    total: record.total,
+                    speed: 0,
+                    peak_speed: record.peak_speed,
+                    phase,
+                    source: record.source,
+                    source_url: record.source_url,
+                    status,
+                    cancel: new_cancel_flag(),
+                    started_at: record.started_at,
+                    finished_at: record.finished_at,
+                    duration_ms: record.duration_ms,
+                    active_since: None,
+                },
+            );
+        }
+    }
+    (jobs, max_job_id)
+}
+
+fn ensure_initialized() -> Result<(), String> {
+    match Config::load() {
+        Ok(config) => {
+            let cli = config.install_root.join("devhub.exe");
+            if cli.is_file() {
+                devhub_core::ensure_binary(&config.install_root, &cli)
+                    .map_err(|err| format!("复制 devhub.exe 到 bin 失败：{err}"))?;
+            }
+            let source = config.bin_dir().join("devhub.exe");
+            let state = State::load(&config.install_root).map_err(|e| e.to_string())?;
+            for runtime in state.active.keys() {
+                devhub_core::ensure_shims(&config.install_root, runtime, &source)
+                    .map_err(|e| format!("更新命令入口失败：{e}"))?;
+            }
+            devhub_core::config::clear_installer_marker(&config.install_root);
+            return Ok(());
+        }
+        Err(DevHubError::NotInitialized(_)) => {}
+        Err(err) => return Err(err.to_string()),
+    }
+
+    let install_root = devhub_core::config::default_install_root()
+        .map_err(|err| format!("无法确定安装目录：{err}"))?;
+    let path_mode = devhub_core::config::installer_path_mode(&install_root);
+    let config = devhub_core::config::init(devhub_core::InitOptions {
+        install_root: Some(install_root.clone()),
+        path_mode,
+    })
+    .map_err(|err| format!("自动初始化失败（{}）：{err}", install_root.display()))?;
+    let cli = install_root.join("devhub.exe");
+    if cli.is_file() {
+        devhub_core::ensure_binary(&config.install_root, &cli)
+            .map_err(|err| format!("复制 devhub.exe 到 bin 失败：{err}"))?;
+    }
+    devhub_core::config::clear_installer_marker(&install_root);
+    Ok(())
 }
 
 fn load_data() -> Result<AppData, String> {
@@ -5012,3 +5262,16 @@ mod tests {
         assert_eq!(parse_theme_mode("system"), None);
     }
 }
+
+
+impl AppData {
+    pub fn database_paths(&self, tab: RuntimeTab) -> MariaDbPaths {
+        if tab == RuntimeTab::Postgres {
+            MariaDbPaths::postgres(&self.install_root, &self.state)
+        } else {
+            MariaDbPaths::for_engine(&self.install_root, &self.state, tab == RuntimeTab::MySql)
+        }
+    }
+}
+
+const MARIADB_SWITCH_NOTICE: &str = "各版本使用独立的数据目录，切换版本不会迁移数据";

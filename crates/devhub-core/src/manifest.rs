@@ -229,7 +229,41 @@ pub struct ArtifactOwner {
 }
 
 pub fn php_artifact(version: &str, variant: &str) -> Result<ArtifactSpec> {
-    runtime_artifact("php", version, variant)
+    let mut artifact = runtime_artifact("php", version, variant)?;
+    let mut fallbacks = Vec::new();
+    for source in &artifact.sources {
+        let Some(url) = php_archive_fallback_url(&source.url) else {
+            continue;
+        };
+        if artifact
+            .sources
+            .iter()
+            .chain(fallbacks.iter())
+            .any(|existing: &SourceSpec| existing.url == url)
+        {
+            continue;
+        }
+        fallbacks.push(SourceSpec {
+            id: "official-archive".into(),
+            url,
+            priority: source.priority.saturating_add(10),
+        });
+    }
+    artifact.sources.extend(fallbacks);
+    Ok(artifact)
+}
+
+/// PHP releases move from `releases/` to `releases/archives/` after a new
+/// patch is published. Keep an archive fallback source for every current-path
+/// PHP manifest URL so stale manifests degrade to the archive instead of 404.
+fn php_archive_fallback_url(url: &str) -> Option<String> {
+    const MARKER: &str = "/releases/";
+    let marker = url.find(MARKER)?;
+    let rest = &url[marker + MARKER.len()..];
+    if rest.starts_with("archives/") || !rest.ends_with(".zip") {
+        return None;
+    }
+    Some(format!("{}{}archives/{}", &url[..marker], MARKER, rest))
 }
 
 pub fn python_artifact(version: &str, variant: &str) -> Result<ArtifactSpec> {
@@ -359,6 +393,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn php_archive_fallback_url_inserts_archives() {
+        assert_eq!(
+            php_archive_fallback_url(
+                "https://downloads.php.net/~windows/releases/php-9.0.0-nts-Win32-vs18-x64.zip"
+            )
+            .as_deref(),
+            Some(
+                "https://downloads.php.net/~windows/releases/archives/php-9.0.0-nts-Win32-vs18-x64.zip"
+            )
+        );
+        assert_eq!(
+            php_archive_fallback_url(
+                "https://downloads.php.net/~windows/releases/archives/php-8.6.0-nts-Win32-vs18-x64.zip"
+            ),
+            None
+        );
+        let artifact = php_artifact("8.6.0", "nts-x64").unwrap();
+        assert!(artifact.sources.iter().any(|source| source.id == "official"));
+        assert!(
+            artifact
+                .sources
+                .iter()
+                .all(|source| !source.url.contains("/releases/archives/")
+                    || source.id == "official-archive" || source.id == "official")
+        );
+    }
+
+    #[test]
     fn java_artifact_is_manifested() {
         let channels = java_version_channels().unwrap();
         assert_eq!(channels.len(), 12);
@@ -399,44 +461,51 @@ mod tests {
         assert_eq!(artifact.archive, "zip");
         assert_eq!(artifact.strip_prefix, "jdk-11.0.33.1+1/");
         assert_eq!(artifact.size, 199_546_220);
-        assert_eq!(artifact.sources.len(), 3);
+        assert_eq!(artifact.sources.len(), 6);
         assert!(
             artifact
                 .sources
                 .iter()
                 .any(|source| source.id == "official")
         );
+        assert!(artifact.sources.iter().any(|source| source.id == "ustc"));
 
         let artifact = java_artifact("17.0.21.1+2", "temurin-x64").unwrap();
         assert_eq!(artifact.strip_prefix, "jdk-17.0.21.1+2/");
         assert_eq!(artifact.size, 191_150_540);
-        assert_eq!(artifact.sources.len(), 2);
+        assert_eq!(artifact.sources.len(), 5);
+        for mirror in ["tuna", "lzu", "nju"] {
+            assert!(
+                artifact.sources.iter().any(|source| source.id == mirror),
+                "17 missing {mirror} mirror"
+            );
+        }
 
         let artifact = java_artifact("21.0.13.1+2", "temurin-x64").unwrap();
         assert_eq!(artifact.strip_prefix, "jdk-21.0.13.1+2/");
         assert_eq!(artifact.size, 205_447_663);
-        assert_eq!(artifact.sources.len(), 2);
+        assert_eq!(artifact.sources.len(), 5);
 
         let artifact = java_artifact("25.0.5.1+2", "temurin-x64").unwrap();
         assert_eq!(artifact.strip_prefix, "jdk-25.0.5.1+2/");
         assert_eq!(artifact.size, 141_295_462);
-        assert_eq!(artifact.sources.len(), 3);
+        assert_eq!(artifact.sources.len(), 6);
 
         let artifact = java_artifact("8u514-b01", "temurin-x64").unwrap();
         assert_eq!(artifact.channel, "stable");
         assert_eq!(artifact.strip_prefix, "jdk8u514-b01/");
         assert_eq!(artifact.size, 106_534_452);
-        assert_eq!(artifact.sources.len(), 3);
+        assert_eq!(artifact.sources.len(), 6);
 
         let artifact = java_artifact("8u512-b09", "temurin-x64").unwrap();
         assert_eq!(artifact.strip_prefix, "jdk8u512-b09/");
         assert_eq!(artifact.size, 106_490_535);
-        assert_eq!(artifact.sources.len(), 1);
+        assert_eq!(artifact.sources.len(), 2);
 
         let artifact = java_artifact("8u504-b01", "temurin-x64").unwrap();
         assert_eq!(artifact.strip_prefix, "jdk8u504-b01/");
         assert_eq!(artifact.size, 106_457_258);
-        assert_eq!(artifact.sources.len(), 1);
+        assert_eq!(artifact.sources.len(), 2);
 
         let artifact = java_artifact("8u502-b07", "temurin-x64").unwrap();
         assert_eq!(artifact.strip_prefix, "jdk8u502-b07/");

@@ -1,6 +1,6 @@
 # ADR-0005：安装根目录由用户选择，默认 `%LOCALAPPDATA%\DevHub`
 
-- 状态：已接受（项目所有者决定）
+- 状态：已被 [ADR-0006](0006-installer-single-directory.md) 取代（2026-12-19）；以下为历史记录
 - 日期：2026-12-11
 - 决策者：项目所有者
 - 相关文档：[架构总览](../02-architecture/overview.md)、[首期范围](../01-product/scope.md)、[交互流程](../03-ux/flows.md)

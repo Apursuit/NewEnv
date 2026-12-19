@@ -1,5 +1,7 @@
 # Nginx 站点配置（阶段 A）VM 验证清单
 
+> 当前回归请使用 `logs/nginx/<站点 ID>/` 和 `logs/phpcgi/<端口>/php-cgi.log`。下文旧路径仅对应当时的验收环境。
+
 > 对应构建：`target\release\devhub-app.exe`（阶段 A 完成时构建；阶段 B 已将站点级 Nginx 版本收敛为全局单版本，回归请以 [phase-b-vm-checklist.md](phase-b-vm-checklist.md) 为准）
 > 对应用例：[test-matrix.md](test-matrix.md) 的 T-SITE-01 / T-SITE-02 / T-SITE-03
 > 范围：只验证站点配置生成、校验、回滚与 UI；**不验证** Nginx/php-cgi 进程启停，DevHub 也不自动重载 Nginx。

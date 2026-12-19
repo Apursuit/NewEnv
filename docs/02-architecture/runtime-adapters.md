@@ -1,72 +1,41 @@
-# 运行时适配器
+# 运行时适配器参考
 
-> 状态：草案（待评审）｜最后更新：2026-12-15｜适用阶段：首期（Phase 1）
+改版本号、下载地址或校验值，先看[清单规则](manifest.md)。包内布局、命令和安装动作有变化时再查本页。各节中的版本和来源是当时的样例，实际清单见 [manifest.json](../../assets/manifests/manifest.json)。
 
-## 1. 为什么需要适配器
+## 按组件跳转
 
-PHP、Python、Go、Java 都能用“绿色压缩包”安装，但安装语义不同：
+[PHP](#adapter-3) · [Python](#adapter-4) · [Go](#adapter-5) · [Java](#adapter-6) · [Nginx](#adapter-7) · [MariaDB](#adapter-8) · [PostgreSQL](#adapter-9) · [Node.js](#adapter-10) · [LLVM MinGW](#adapter-11) · [跨运行时事项](#adapter-12)
 
-- PHP 需要区分 NTS/TS、生成 `php.ini`、可能依赖 VC++ 运行库；
-- Python 需要选择发行方式，保证 `python.exe` 和目录布局可用；pip/venv 由用户负责；
-- Go 解压即用，但需要 `GOROOT`；`GOTOOLCHAIN` / `GOPROXY` 由用户控制；
-- Java 解压即用，但需要用户级 `JAVA_HOME`，且命令数量多，shim 需避免重复复制大文件。
+| 补充模块 | 入口 | 重点 |
+| --- | --- | --- |
+| MySQL | [运行层](../03-ux/mysql.md) | 5.5 / 5.6 使用包内模板，5.7 和 8.x 使用服务端初始化 |
+| MariaDB | [运行层](../03-ux/mariadb.md) | 区分旧目录迁移和新版本初始化 |
+| Tomcat | [运行层验收](../04-quality/tomcat-vm-checklist.md) | Java 版本、启动脚本与端口 |
+| Caddy | [站点实现](../../crates/devhub-core/src/caddy_sites.rs) | 独立站点配置、PHP 进程、状态同步 |
+| SQLite | [安装实现](../../crates/devhub-core/src/install.rs) | 核对压缩包根目录和 sqlite3 命令 |
 
-因此：**manifest 描述数据，adapter 描述安装配方**。主流程（下载、校验、解压、记录、shim）保持统一，差异收敛在 adapter。adapter 和 manifest 都是 DevHub 内部实现，用户不需要提供或编辑。
+## 安装接口
 
-## 2. 适配器契约
+[RuntimeAdapter](../../crates/devhub-core/src/install.rs) 只对安装过程负责。按下面的顺序检查差异。
 
-每个运行时实现同一组能力：
+1. `id` 和 `artifact` 定位运行时与安装包。
+2. `commands` 返回命令映射。同步核对 [capabilities.rs](../../crates/devhub-core/src/capabilities.rs) 和共享命令归属。
+3. `post_install` 在临时目录执行内置动作。清单不提供任意脚本。
+4. `smoke_check` 检查最小命令和版本。网站与数据库的初始化、启停另行验证。
 
-| 能力 | 说明 |
-|---|---|
-| `id` | `php` / `python` / `go` |
-| `display_name` | 界面显示名 |
-| `default_variant` | 默认推荐变体（如 PHP NTS x64） |
-| `post_install` | 安装后内置动作，只允许注册过的动作 ID |
-| `shim_entries` | 需要注册的运行时本体命令：文件名、目标相对路径、注入的环境变量；只有该运行时存在已安装版本时才创建 |
-| `env` | 启动真实程序前设置/覆盖的环境变量 |
-| `smoke_check` | 安装后最小验证命令与预期；只验证运行时本体，不验证 pip/venv 等包管理器 |
-| `uninstall_cleanup` | 卸载时需要额外清理的内容 |
-| `quirks` | 已知平台坑与检测项 |
-
-> 运行时不包含包管理器 shim。pip/venv、Composer、npm 等由用户自行管理，DevHub 不创建对应入口。
-
-> 运行时没有 active 版本时，shim 返回 `NotActive`，提示运行 `devhub use` 或在 DevHub 中选择版本；该运行时最后一个版本卸载后，移除对应 shim。
-
-### 2.0 能力描述与选择/生效分离
-
-- **静态能力表**（`devhub-core::capabilities`）：每个运行时声明默认变体、shim 命令、启用校验命令、shim 运行期环境变量（PHPRC/GOROOT/JAVA_HOME）、用户级环境变量接管（当前为 Java 的 `JAVA_HOME`）、是否投放共享 DLL（llvm-mingw）以及是否可设全局版本。命令表不再散落在各 adapter 与 `shim.rs` 的 match 中。
-- **安装适配器**：只负责制品解析、安装后动作与 smoke check，不再承担启用/命令/环境逻辑。
-- **选择**：`select_runtime` / `use_*` 校验已安装版本与能力后只写 `state.active`；`deactivate_runtime` 只移除 `state.active`。
-- **生效**：`apply::reconcile` 根据 `installed`、`active` 与能力表统一应用用户环境变量接管/恢复、共享 DLL 投放/清理和过期 shim 清理；`state.json` 用 `envOwnership` 键值对记录每个接管变量的原值与托管值，旧的 `javaHome` 字段在读取时自动迁移。
-- **shim 运行期**：CLI `run_shim` 从能力表读取需要注入的环境变量，不再按运行时写 if 分支。
-
-### 2.1 内置 post-install 动作
-
-首期只允许以下类型（具体 ID 在 M1 定义）：
-
-- 从模板生成配置文件（如 `php-ini-development`）；
-- 创建必要的空目录（如临时目录、扩展目录）；
-- 写入运行时局部配置（不写注册表、不写用户全局配置）；
-- 校验目录结构完整性。
-
-禁止：
-
-- 执行下载包内的脚本；
-- 调用系统安装器；
-- 修改系统环境变量；
-- 联网执行额外脚本。
+<a id="adapter-3"></a>
 
 ## 3. PHP
 
 ### 3.1 来源
 
-| 来源 | 地址 | 状态（2026-12-11 抽查） |
+| 来源 | 地址 | 状态（2026-12-19 抽查） |
 |---|---|---|
-| 官方 | `https://windows.php.net/downloads/releases/` | 可用，支持 Range（可续传） |
+| 官方当前发布 | `https://downloads.php.net/~windows/releases/` | 可用，支持 Range（可续传） |
+| 官方归档 | `https://downloads.php.net/~windows/releases/archives/` | 可用；旧补丁发布新补丁后会从 releases 移入 archives |
 | 国内镜像 | 华为云 `/php/` 只有源码包，无 Windows zip | 不可用 |
 
-结论：PHP 的 Windows 二进制没有稳定国内镜像，首期只保留官方源 + 断点续传 + 明确失败提示；不再因为“来源风险”考虑延期 PHP。
+结论：PHP 的 Windows 二进制没有稳定国内镜像，首期只保留官方源（manifest 使用 `downloads.php.net` 直链，避免 `windows.php.net` 跳转后 404）+ 断点续传 + 明确失败提示。PHP 在 2026-12-17 发布 8.6.1 / 8.5.14 / 8.4.29 后，8.6.0 / 8.5.13 / 8.4.28 已移入 archives；manifest 中这些版本及 legacy 版本统一直接指向 archives 路径。后续新版本即使 manifest 只写当前 `releases/...zip`，`php_artifact()` 也会自动追加对应的 `releases/archives/...zip` 作为 `official-archive` 兜底源，避免上游再次归档时 404。
 
 ### 3.2 变体
 
@@ -139,13 +108,15 @@ php -v
   - 5.5/5.6：VC++ 2012 x64（11.0.61030，`msvcr110.dll`）；
   - 7.0/7.1：VC++ 2015 x64；
   - 7.2–8.5：VC++ 2015–2022 x64 可覆盖；
-  - 8.6：VS18/2026 构建，可能需要更新的 VC++ 运行库，待 VM 验证。
+  - 8.6：VS18/2026 构建，需要 VC++ 2015–2026（v14）x64 运行库 14.51 或更新版本；旧版 14.40 会出现 `VCRUNTIME140.dll ... is not compatible` 错误，设置页会显示“版本过旧”并给出最新版 Redistributable 下载入口。
 - PHP 5.5/5.6 的 VC++ 2012 x64 官方入口：
   - 官方下载页：`https://www.microsoft.com/en-us/download/details.aspx?id=30679`
   - 直链：`https://download.microsoft.com/download/9/c/d/9cd480dc-0301-41b0-aaab-fe9ac1f60237/VSU4/vcredist_x64.exe`
   - 2026-12-11 观察：7,190,168 bytes，SHA-256 `cb5396cb100f7599114420bea82825500ccc26aa0a156d07758b6699656a7a0`，Authenticode 签名有效（Microsoft Corporation）。
   - 直链是微软 CDN 便利入口，不承诺永久不变；失效时应回到官方下载页，不静默安装运行库。
 - Windows 自带 UCRT 和旧版 `msvcrt.dll`，但不保证预装所有版本的 VC++ Runtime；PHP 官方 Windows 构建动态链接对应版本的 VC++ Runtime，因此需要安装 Redistributable。这不是 PHP 特有的“闹脾气”，也不是 DevHub 的 GNU 约束。
+
+<a id="adapter-4"></a>
 
 ## 4. Python
 
@@ -242,6 +213,8 @@ python -V
 - 3.10.11 官方文件 `python-3.10.11-embed-amd64.zip`，8,629,277 bytes；新增 legacy 3.5–3.9 与 3.15.3 文件大小与 SHA-256 已从 TUNA 镜像下载核对，并与官方 `Content-Length` 比对一致。
 - embeddable 包不包含 pip/venv；`_pth` 中被注释的只有 `#import site` 一行，`site.pyc` 本身存在，只是默认不自动导入。`exit`/`quit`/`help` 等由 `site` 提供，所以默认不可用。
 
+<a id="adapter-5"></a>
+
 ## 5. Go
 
 ### 5.1 来源
@@ -316,6 +289,8 @@ go env GOROOT
 - 卸载后模块缓存（`GOPATH\pkg\mod`）仍存在，这是预期行为，不随运行时卸载删除；
 - `go env -w` 写入用户级配置文件，DevHub 不主动修改。
 
+<a id="adapter-6"></a>
+
 ## 6. Java
 
 **MVP 决策**：使用 Eclipse Temurin（Adoptium）JDK **11 / 17 / 21 / 25 LTS**、**27 / 26 非 LTS** 以及 **8u514-b01 / 8u512-b09 / 8u504-b01 / 8u502-b07 / 8u492-b09 / 8u482-b08** 的 x64 zip，安装 JDK 而非 JRE。Java 命令多，但都通过统一的 shim 目录暴露，不把 JDK `bin` 加入 PATH；JDK 8 缺少的命令按版本生成，不做无效声明。
@@ -337,19 +312,23 @@ go env GOROOT
 | 8u492-b09 | `OpenJDK8U-jdk_x64_windows_hotspot_8u492b09.zip` | 106,462,632 | `1e33881ea6bfc1c532e3eaad1c1de7777169c0c1333e2b880621e0e0a16073b2` |
 | 8u482-b08 | `OpenJDK8U-jdk_x64_windows_hotspot_8u482b08.zip` | 106,448,448 | `51637ae41af1bce379a9d059109820864949c8d57ca302e0d502fcf329d33a72` |
 
-| 来源 ID | 地址模式 | 状态（2026-12-15 抽查） |
+| 来源 ID | 地址模式 | 状态（2026-12-18 全量核查） |
 |---|---|---|
-| `official` | `https://github.com/adoptium/temurin{feature}-binaries/releases/download/{release-tag}/` | 可用，支持 Range |
-| `proxy` | `https://gh-proxy.com/https://github.com/adoptium/temurin{feature}-binaries/releases/download/{release-tag}/` | 26 / 27 与 8u502 / 8u492 / 8u482 实测可下载；SHA-256 与官方一致 |
-| `tuna` | `https://mirrors.tuna.tsinghua.edu.cn/Adoptium/{feature}/jdk/x64/windows/` | 仅保留各 feature 最新版本；8/11/17/21/25 可用，26/27 无目录 |
-| `ustc` | `https://mirrors.ustc.edu.cn/adoptium/releases/temurin{feature}-binaries/{release-tag}/` | 8 / 11 / 25 最新版可用；17 / 21 目录停留在 17.0.9 / 21.0.9 |
+| `official` | `https://github.com/adoptium/temurin{feature}-binaries/releases/download/{release-tag}/` | 可用，支持 Range；官方 digest 与 manifest SHA-256 12/12 一致 |
+| `proxy` | `https://gh-proxy.com/https://github.com/adoptium/temurin{feature}-binaries/releases/download/{release-tag}/` | 全部 12 个资产 Range 总长/魔数一致；8u504 全量下载 SHA-256 一致（1.3 MB/s） |
+| `tuna` | `https://mirrors.tuna.tsinghua.edu.cn/Adoptium/{feature}/jdk/x64/windows/` | 仅保留各 feature 最新版本；8/11/17/21/25 全量下载校验通过（12–31 MB/s），26/27 无目录 |
+| `lzu` | `https://mirror.lzu.edu.cn/adoptium/{feature}/jdk/x64/windows/` | 2026-12-18 新增；TUNA 同步布局，8/11/17/21/25 全量下载校验通过（10–37 MB/s），26/27 无目录 |
+| `nju` | `https://mirror.nju.edu.cn/adoptium/{feature}/jdk/x64/windows/` | 2026-12-18 新增；8/11/17/21/25 全量下载校验通过（2.6–4 MB/s），26/27 无目录 |
+| `ustc` | `https://mirrors.ustc.edu.cn/adoptium/releases/temurin{feature}-binaries/{release-tag}/` | 8 / 11 / 25 最新版可用（带 `.sha256.txt` 旁车，全量校验通过）；17 / 21 目录停留在 17.0.9 / 21.0.9，不收录 |
 
 `release-tag` 以 manifest 为准，例如 `jdk-27.0.1.1+4`、`jdk-25.0.5.1+2`、`jdk-11.0.33.1+1`、`jdk8u514-b01`。
 
-- 8u514、11、25：`official` + `tuna` + `ustc`
-- 17、21：`official` + `tuna`
-- 8u512、8u504：仅 `official`；镜像站只保留 8u514 最新版
-- 26、27、8u502、8u492、8u482：`proxy`（gh-proxy，priority 10）+ `official`（priority 20）；镜像站未收录，代理仅作传输通道，校验值仍取官方发布物
+- 8u514、11、25：`tuna` + `lzu` + `nju` + `ustc` + `proxy` + `official`
+- 17、21：`tuna` + `lzu` + `nju` + `proxy` + `official`
+- 8u512、8u504、8u502、8u492、8u482：镜像站只保留 8u514 最新版，走 `proxy` + `official`
+- 26、27：镜像站无目录，走 `proxy` + `official`；代理仅作传输通道，校验值仍取官方发布物
+
+2026-12-18 核查记录：阿里云、搜狐、腾讯云、北外、上交、哈工大、重大、北理、吉大、大连理工、地大、西农、163 均未镜像 Adoptium；华为云 `/adoptium/` 是门户软 404（任意路径返回 HTML）、`/openjdk/` 为 2021 年停更的旧 AdoptOpenJDK 构建且目录不同，均不收录；备选 GitHub 代理（ghproxy.net / ghfast.top / mirror.ghproxy.com / moeyy / llkk / gitmirror / ghproxy.cc 等）实测仅 ghproxy.net 存活，但出现单资产返回 HTML、整包下载 9 KB/s 且截断的问题，不收录。所有新增镜像源先全量下载并按 manifest SHA-256 校验通过后才收录。
 
 大小与 SHA-256 均以官方 Adoptium 发布物为准，镜像必须逐字节一致，否则安装时会校验失败并回退。
 
@@ -423,6 +402,8 @@ javac -version
 - 首期支持 JDK 8u514 / 8u512 / 8u504 / 8u502 / 8u492 / 8u482、11 / 17 / 21 / 25 LTS、26 / 27 (Temurin x64)；其他 vendor 与更早的 EOL 旧非 LTS 不在范围内。
 - JDK 8 的命令集与 11+ 不同：没有 `jshell`、`jlink`、`jmod`；版本号使用 `8u514-b01` 形式，需要单独的排序规则。
 
+<a id="adapter-7"></a>
+
 ## 7. Nginx
 
 **MVP 决策**：使用 nginx.org 官方 Windows zip，收录 1.31.11（mainline）、1.30.9（stable）与 1.28.3–1.0.15 的 15 个最终 patch（legacy），共 17 个版本。运行时 adapter 只管理文件，不启动、停止或重载服务；站点配置（阶段 A）通过 `devhub-core::sites` 仅修改 `conf/nginx.conf` 的受控 include 标记块，不修改其它 Nginx 配置；阶段 B 运行层由 `devhub-core::site_runtime` 管理全局单 Nginx 实例与每站点 php-cgi（Job Object 生命周期、全局版本切换事务）。
@@ -463,7 +444,7 @@ docs\
 |---|---|
 | 环境变量 | 不注入；shim 仅转发进程和退出码 |
 | shim | `nginx.exe`，目标 `nginx.exe` |
-| 启停 | 不管理；无参数运行会启动服务，由用户自行负责 |
+| 启停 | 网站页管理进程。直接执行无参数 nginx 命令会启动独立进程 |
 
 ### 7.5 验证
 
@@ -478,11 +459,13 @@ nginx -v
 - 官方将 Windows 版标注为测试用途，性能与稳定性以官方说明为准；本程序只负责文件安装。
 - 17 个版本的 `nginx.exe` 均只依赖系统 DLL（`KERNEL32` / `USER32` / `ADVAPI32` / `WS2_32` / `CRYPT32`，1.14.2 及更早另含 `GDI32`），不依赖 VC++ 运行库。
 - 无参数运行会启动服务并占用端口；删除正在运行的版本时走通用文件占用流程，提示关闭进程后重试。
-- 站点配置只修改 `conf/nginx.conf` 的受控 include 标记块；其它端口、日志路径仍由用户自行配置；不启停 Nginx 进程。
+- 站点配置只修改 `conf/nginx.conf` 的受控 include 标记块；服务启停由网站运行层负责。
+
+<a id="adapter-8"></a>
 
 ## 8. MariaDB
 
-**MVP 决策**：使用 `archive.mariadb.org` 官方 Windows zip，收录 12.3.4（stable）与 11.8.10 / 11.4.14 / 10.11.20 / 10.6.28（LTS），共 5 个版本。只管理运行时文件，不初始化数据目录，不注册或启停服务。
+**MVP 决策**：使用 `archive.mariadb.org` 官方 Windows zip，收录 12.3.4（stable）与 11.8.10 / 11.4.14 / 10.11.20 / 10.6.28（LTS），共 5 个版本。安装仅管理文件，首次启动初始化，按完整版本独立保存数据和配置，不注册系统服务。
 
 ### 8.1 来源
 
@@ -527,7 +510,7 @@ bin\
 | shim | 创建 `mariadb.exe`、`mysql.exe`、`mysqldump.exe`、`mysqladmin.exe`（客户端）。VM 实测 `bin` 内四个 exe 均存在（12.3.4 包内 51 个 exe） |
 | 冲突 | `mysql`/`mysqldump`/`mysqladmin` 与 MySQL 运行时同名，归属见「跨运行时事项 → 共享命令名」 |
 | 服务端 | `mariadbd.exe`、`mysqld.exe` 不创建 shim，避免误启动服务 |
-| 数据目录 | 不运行 `mariadb-install-db`，不生成 `data\` |
+| 数据目录 | 安装时不初始化。数据库页首次启动时在 `data/mariadb/<版本>/` 初始化 |
 
 ### 8.5 验证
 
@@ -540,13 +523,15 @@ mariadb --version
 ### 8.6 已知坑
 
 - 依赖 VC++ 2015-2022（`VCRUNTIME140` / `VCRUNTIME140_1`），但包内已自带，缺失系统运行库时仍可启动。
-- 不初始化数据目录，`mariadbd` 无法直接启动；需要时由用户自行执行 `mariadb-install-db`。
+- 首次启动由 DevHub 调用 `mariadb-install-db`。旧目录的处理见[迁移说明](../03-ux/mariadb.md)。
 - 12.3.4 为 stable 线，10.6 / 10.11 / 11.4 / 11.8 为 LTS；10.6 已接近 EOL，仅建议兼容场景使用。
 - 卸载时若 `mysqld` 正在运行，目录占用走通用流程，提示关闭进程后重试。
 
+<a id="adapter-9"></a>
+
 ## 9. PostgreSQL
 
-**MVP 决策**：使用 EDB 官方 Windows binaries zip，收录 17.10 / 17.9 / 17.8 / 16.11 / 15.15，共 5 个版本。只管理运行时文件，不运行 `initdb`，不注册或启停服务。
+**MVP 决策**：使用 EDB 官方 Windows binaries zip，收录 17.10 / 17.9 / 17.8 / 16.11 / 15.15，共 5 个版本。安装只解压和检查工具。首次启动由[数据库页面](../03-ux/postgresql.md)初始化，不注册 Windows 服务。
 
 ### 9.1 来源
 
@@ -589,7 +574,7 @@ bin\
 | 环境变量 | 不注入；shim 仅转发进程和退出码 |
 | shim | 只创建 `psql.exe`、`pg_dump.exe`（客户端） |
 | 服务端 | `postgres.exe`、`pg_ctl.exe`、`initdb.exe` 不创建 shim，避免误启动服务或初始化数据目录 |
-| 数据目录 | 不运行 `initdb`，不生成 `data\` |
+| 数据目录 | 安装时不运行 `initdb`，不生成 `data\` |
 
 ### 9.5 验证
 
@@ -602,9 +587,11 @@ psql --version
 ### 9.6 已知坑
 
 - 依赖 VC++ 2015-2022 x64（`VCRUNTIME140`），包内不自带；缺失时 smoke check 失败并回滚，提示文案会说明需要安装运行库。
-- 不初始化数据目录，`postgres` 无法直接启动；需要时由用户自行执行 `initdb`。
+- 切换前先停止实例。卸载保留数据与配置。
 - 单源 EDB，包约 320 MB，国内下载可能较慢；下载中断会续传，但不会自动换源。
 - 15.x 的支持窗口临近结束，仅建议兼容场景使用。
+
+<a id="adapter-10"></a>
 
 ## 10. Node.js
 
@@ -678,6 +665,8 @@ node --version
 - 若系统已安装 Node，`C:\Program Files\nodejs\npm.cmd` 若排在 DevHub `bin` 之前，cmd 下可能先命中旧命令；需保证 DevHub `bin` 在用户 PATH 前部。
 - PowerShell 执行 `npm` 时按 `PATHEXT` 命中 `npm.exe`，不会执行发行包里的 `npm.ps1`；如需 ps1 行为，直接调用版本目录内的脚本。
 
+<a id="adapter-11"></a>
+
 ## 11. LLVM MinGW
 
 ### 11.1 来源与布局
@@ -747,6 +736,8 @@ smoke check 用 `clang --version`，输出到 stdout、退出码 0。UCRT 版本
 - 没有 `cmake`，需另行安装，不进首期范围；
 - 编译产物默认动态链接 libc++/libunwind。本机运行靠 `DevHub\bin` 的 DLL 投放解决；拷到其他机器需 `clang++ -static`。
 
+<a id="adapter-12"></a>
+
 ## 12. 跨运行时事项
 
 ### 12.1 共享命令名
@@ -803,141 +794,22 @@ smoke check 用 `clang --version`，输出到 stdout、退出码 0。UCRT 版本
 - Java 卸载时，若 `JAVA_HOME` 仍指向被卸载的 JDK，恢复首次接管前的备份值或删除；最后一个 Java 版本卸载后清理备份记录；
 - 删除版本目录；
 - 清理安装记录与 active 状态；
-- 不删除用户数据（如 Go 模块缓存、用户自行安装的 Python 包、项目文件）；
+- 保留版本目录外的用户数据。版本目录内自行安装的文件会随版本一起删除；
 - 不自动删除下载缓存，由用户显式清理。
 
 ### 12.7 包管理器与生态工具
 
 - DevHub **只提供运行时本体**；
-- 不安装、升级、检测或生成 shim：pip/venv、Composer、npm、GOPROXY、GOTOOLCHAIN、Maven、Gradle 等；
+- 不管理 pip/venv、Composer、Go 工具链策略、Maven 或 Gradle。Node.js 随包的 npm 和 npx 提供 shim，用户自行管理全局包；
 - 运行时发行包自带这些工具时，按原样保留，不承诺其可用性；
 - 包管理器、虚拟环境、第三方库和模块代理由用户自行负责。
 
-### 12.8 多源下载策略
+### 12.8 下载注意事项
 
-每个 artifact 可以带多个 `sources`，同一文件在所有源上内容一致，最终以 manifest 的 SHA-256 为准。
-
-安装时的顺序：
-
-1. 缓存命中且大小、SHA-256 通过 → 直接使用，不联网；
-2. 有多个源时，并行发 `Range: bytes=0-524287` 探测（最多 4 秒，读到 512 KB 或 1.5 秒即停），按实测吞吐排序；
-3. 选中源下载到 `cache/downloads/<file>.part`；
-4. 下载失败或中断 → 保留 `.part`，按排名换下一个源，用 `Range` 从已有字节续传；
-5. 服务器忽略 Range（返回 200）时清空 `.part` 重新下载；
-6. 全部源失败或 SHA-256 不匹配 → 删除 `.part` 并报错，不产生半安装状态。
-
-已知限制：
+下载测速与回退规则见[清单与下载](manifest.md)。
 
 - 探测结果只代表当前连接的前几百 KB，不代表整包稳定速度；
 - 阿里云镜像对空 `User-Agent` 返回 403（`denied by UA ACL`），HTTP 客户端统一发送 `devhub/<version>`；
 - 华为云和 npmmirror 的 Python zip 与官方字节不一致，校验会失败，因此只收录 USTC 和清华镜像；
 - `go.dev` 对 Range 的支持不稳定，实现会退回整包下载；
 - 不做并发分片下载，也不自动记忆历史测速结果。
-
-## 13. 来源矩阵（M0 填写）
-
-> 本文中标注“实测/抽查”的结果仅代表 2026-12-11 当前开发机网络的一次抽样，不代表普遍情况；M0 必须在目标环境复测。
-
-M0 必须对每个运行时、每个候选来源记录以下信息：
-
-| 字段 | 说明 |
-|---|---|
-| runtime / version / variant | 测试对象 |
-| 来源 ID / URL | 官方或镜像 |
-| HTTP 状态 | 200/302/404/超时 |
-| 连接耗时 / 下载速度 | 粗略记录即可 |
-| 文件大小 | 与 manifest 比对 |
-| SHA-256 | 实际计算值 |
-| 解压结果 | 目录结构、是否完整 |
-| 运行验证 | `php -v` / `python -V` / `go version` |
-| 结论 | 可用 / 不稳定 / 不可用 |
-| 备注 | 是否需要代理、是否被安全软件拦截 |
-
-结果记录到 [notes/m0-findings.md](../notes/m0-findings.md)。
-
-## 14. 各运行时完成定义（DoD）
-
-### PHP
-
-- [ ] 至少一个 NTS x64 版本可下载、校验、解压；
-- [ ] `php.exe` 可运行，`php -v` 版本正确；
-- [ ] `php.ini` 生成正确，扩展目录可用；
-- [ ] shim 切换后 `php -v` 随 active 变化；
-- [ ] 未激活时 shim 返回 `NotActive`；
-- [ ] 卸载后目录与记录清理干净；同运行时仍有版本时保留 shim，最后版本移除；
-- [ ] 来源不可用时有明确提示。
-
-### Python
-
-- [ ] D-03 已锁定发行方式（3.x embeddable + 2.7.18 NuGet）；
-- [ ] Python 3.5.4 / 3.6.8 / 3.7.9 / 3.8.10 / 3.9.13 / 3.10.11 / 3.11.9 / 3.12.10 / 3.13.17 / 3.14.11 / 3.15.3 与 Python 2.7.18 全部可下载、校验、解压；
-- [ ] `python -V` 正确，目录布局可用；Python 2.7.18 缺少 MSVCR90.dll 时给出 VC++ 2008 x64 运行库提示；
-- [ ] 不验证、不管理 pip/venv；发行包自带工具按原样保留；
-- [ ] Store 别名与 PATH 顺序有检测/提示；
-- [ ] Python 3 激活时 `python3.exe` 可用；Python 2.7.18 激活时 `python3.exe` 提示不提供该命令；
-- [ ] shim 切换正确；未激活时返回 `NotActive`；卸载干净。
-
-### Go
-
-- [ ] 官方/镜像至少两个来源可用；Go 1.27.5 / 1.26.12 / 1.25.14 / 1.25.9 / 1.24.13 / 1.23.12 / 1.22.12 / 1.21.13 / 1.20.14 均可下载校验，阿里云与南京大学镜像可用；
-- [ ] `go version` 正确，`GOROOT` 指向版本目录；
-- [ ] `gofmt` 可用；
-- [ ] shim 切换正确；未激活时返回 `NotActive`；卸载干净；
-- [ ] 不修改 `GOTOOLCHAIN`，由用户控制。
-
-### Java
-
-- [ ] Temurin JDK 27.0.1.1+4 / 26.0.2.1+1 / 11.0.33.1+1 / 17.0.21.1+2 / 21.0.13.1+2 / 25.0.5.1+2 / 8u514-b01 / 8u512-b09 / 8u504-b01 / 8u502-b07 / 8u492-b09 / 8u482-b08 x64 可下载、校验、解压；
-- [ ] `java -version` 与 `javac -version` 均正确；
-- [ ] 启用后用户级 `JAVA_HOME` 指向 JDK 根目录，原值已备份并记录；CLI 提示、UI 不额外提示；
-- [ ] 停用/卸载时按条件恢复或删除 `JAVA_HOME`；外部修改不被覆盖；
-- [ ] 21 个 Java shim 创建成功；未激活时返回 `NotActive`；卸载干净；
-- [ ] JDK 8 的 `commands` 只包含实际存在的 18 个命令；`jshell` / `jlink` / `jmod` 给出明确“不支持”提示；
-- [ ] 不把 JDK `bin` 加入 PATH，不创建 Maven/Gradle shim。
-
-### Nginx
-
-- [x] 官方 zip 17 个版本可下载、校验、解压；
-- [x] `nginx -v` 输出正确，退出码 0；
-- [x] shim 切换后 `bin\nginx.exe -v` 随 active 变化；未激活时返回 `NotActive`；
-- [x] 卸载后目录与记录清理干净；最后一个版本卸载后移除 shim；
-- [x] 官方源失败时回退到华为云；校验失败不落盘；
-- [x] 运行时 adapter 不启动/停止服务，不修改 `conf/nginx.conf`；站点配置由 `devhub-core::sites` 单独管理受控 include 标记块；站点运行层由 `devhub-core::site_runtime` 管理 Nginx/php-cgi 进程。
-
-### MariaDB
-
-- [x] 官方 zip 5 个版本可下载、校验、解压；
-- [x] `mariadb --version` 输出正确，退出码 0；
-- [x] shim 切换后 `bin\mariadb.exe --version` 随 active 变化；`mysql` 同时创建；
-- [x] 服务端 `mariadbd`/`mysqld` 不创建 shim；
-- [x] 卸载后目录与记录清理干净；最后一个版本卸载后移除两个 shim；
-- [x] 不初始化数据目录、不注册或启停服务；
-- [ ] 新增的 12.3.4 / 11.4.14 / 10.11.20 / 10.6.28 待 VM 复测。
-
-### PostgreSQL
-
-- [x] 官方 zip 5 个版本可下载、校验、解压；
-- [x] `psql --version` 输出正确，退出码 0；
-- [x] shim 切换后 `bin\psql.exe --version` 随 active 变化；`pg_dump` 同时创建；
-- [x] 服务端 `postgres`/`pg_ctl`/`initdb` 不创建 shim；
-- [x] 卸载后目录与记录清理干净；最后一个版本卸载后移除两个 shim；
-- [x] 不 initdb、不注册或启停服务；
-- [ ] 新增的 17.9 / 17.8 / 16.11 / 15.15 待 VM 复测。
-
-### Node.js
-
-- [x] 官方 zip 3 个 LTS（26.15.0 / 24.24.0 / 22.24.0）可下载、校验（官方 SHASUMS 与清华镜像一致）、解压；
-- [x] `node --version` 输出正确，退出码 0；
-- [ ] legacy 20.20.2 / 18.20.8 / 16.20.2 / 14.21.3 可下载、校验、解压与 `node --version`（已补充，VM 待验证）；
-- [x] 官方/TUNA/腾讯云/南京大学/npmmirror 已下载比对全部 7 个版本，逐字节一致（华为云 26.15.0 与 legacy 一致，24.24.0 / 22.24.0 无文件）；
-- [x] 多版本切换后 `node -v` / `npm -v` / `npx -v` 均跟随 active 变化；
-- [x] shim 为 `node.exe`/`npm.exe`/`npx.exe` 三个 devhub 副本，不产生 `.cmd`；
-- [x] 卸载后目录、记录与三个 shim 均清理；
-- [x] 不 shim `corepack`，不修改 npm registry 配置；
-- [ ] `npm i -g` 全局包的落点与卸载连带删除待 VM 确认。
-
-## 15. 待确认
-
-- D-03 Python 发行方式（只验证 `python.exe` 与布局）；
-- D-04 PHP 国内镜像与首期是否保留；
-- 是否首期提供 `php-cgi.exe` 等运行时附加 shim。

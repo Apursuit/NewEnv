@@ -93,6 +93,7 @@ pub struct FileDiff {
 
 #[derive(Debug, Clone)]
 pub struct SiteChangePlan {
+    store_before: SiteStore,
     pub store_after: SiteStore,
     pub site_diffs: Vec<FileDiff>,
     pub nginx_diffs: Vec<FileDiff>,
@@ -159,13 +160,10 @@ pub fn nginx_backups_dir(install_root: &Path) -> PathBuf {
 
 pub fn load_sites(install_root: &Path) -> SiteResult<SiteStore> {
     let path = sites_path(install_root);
-    if !path.exists() {
+    let Some(mut store) = crate::util::optional(crate::util::read_protected::<SiteStore>(&path, SITES_SCHEMA_VERSION))
+        .map_err(|e| format!("读取 {} 失败：{e}", path.display()))? else {
         return Ok(SiteStore::empty());
-    }
-    let data = fs::read_to_string(&path)
-        .map_err(|err| format!("读取 sites.json 失败：{err}"))?;
-    let mut store: SiteStore = serde_json::from_str(&data)
-        .map_err(|err| format!("解析 sites.json 失败：{err}"))?;
+    };
     if store.schema_version != SITES_SCHEMA_VERSION
         && store.schema_version != SITES_SCHEMA_VERSION_LEGACY
     {
@@ -182,20 +180,8 @@ pub fn load_sites(install_root: &Path) -> SiteResult<SiteStore> {
 
 pub fn save_sites(install_root: &Path, store: &SiteStore) -> SiteResult<()> {
     let path = sites_path(install_root);
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|err| format!("创建 sites.json 目录失败：{err}"))?;
-    }
-    let data = serde_json::to_string_pretty(store)
-        .map_err(|err| format!("序列化 sites.json 失败：{err}"))?
-        + "\n";
-    let tmp = path.with_extension("tmp");
-    fs::write(&tmp, data).map_err(|err| format!("写入 sites.json 临时文件失败：{err}"))?;
-    if path.exists() {
-        fs::remove_file(&path).map_err(|err| format!("替换 sites.json 失败：{err}"))?;
-    }
-    fs::rename(&tmp, &path).map_err(|err| format!("保存 sites.json 失败：{err}"))?;
-    Ok(())
+    crate::util::write_protected(&path, store, SITES_SCHEMA_VERSION)
+        .map_err(|e| format!("保存 {} 失败：{e}", path.display()))
 }
 
 pub fn generate_site_id(store: &SiteStore) -> String {
@@ -812,6 +798,7 @@ fn prepare_site_change_inner(
     }
 
     let mut plan = SiteChangePlan {
+        store_before: store_before.clone(),
         store_after: store_after.clone(),
         site_diffs: Vec::new(),
         nginx_diffs: Vec::new(),
@@ -961,6 +948,10 @@ pub fn apply_site_change_with_options(
     plan: &SiteChangePlan,
     options: SiteApplyOptions,
 ) -> SiteResult<SiteApplyOutcome> {
+    let _guard = crate::util::lock(&sites_path(install_root)).map_err(|e| e.to_string())?;
+    if load_sites(install_root)? != plan.store_before {
+        return Err("站点配置已更改，请刷新后重试".into());
+    }
     let mut snapshots: Vec<(PathBuf, Option<Vec<u8>>)> = Vec::new();
     let remember = |path: &Path, snapshots: &mut Vec<(PathBuf, Option<Vec<u8>>)>| {
         if !snapshots.iter().any(|(existing, _)| existing == path) {

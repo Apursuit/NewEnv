@@ -1,129 +1,267 @@
-# DevHub
+<p align="center">
+  <img src="assets/devhub.png" width="112" alt="DevHub logo" />
+</p>
 
-Windows 本地开发环境管理器：用绿色压缩包管理常见开发运行时的多版本安装、切换与卸载。
+<h1 align="center">DevHub</h1>
 
-> 当前阶段：M1 已完成，M2 进行中（M2-04 VM 已验证；概览、日志页、设置页、下载管理页已实现；PHP/Python/Go/Java/Nginx/MariaDB/PostgreSQL/SQLite/Node.js/MySQL/Caddy/Tomcat 等运行时已接入，Tomcat 运行层阶段 A 已通过 VM 验证；Nginx 站点配置阶段 A 已完成；Nginx 站点运行层阶段 B 首版已通过 VM 验证；Caddy 运行层阶段 A（静态站点）已实现，CLI `devhub caddy-site` 管理站点，GUI 只读展示；数据库服务运行层待做）。PHP 覆盖 8.6.0 / 8.5.13 / 8.4.28 及 8.3–7.0、5.6/5.5 的 legacy 最终版（共 14 个），Python 覆盖 2.7.18 与 3.5.4–3.15.3，Go 覆盖 1.20.14–1.27.5，Java 覆盖 8u482–8u514、11/17/21/25 LTS、26/27，Node.js 覆盖 14.21.3–26.15.0；下载支持多源测速选源、断点续传、峰值/用时、任务历史与 `.part` 清理，全部已收录运行时版本均已通过 VM 验证。
->
-> 当前范围以 [PROJECT.md](PROJECT.md) 为准；本文中的“愿景”不等于首期承诺。
+<p align="center">
+  <strong>基于 Rust 与 GPUI 的轻量级 Windows 本地开发环境管理器</strong>
+</p>
 
-## 为什么做 DevHub
+<p align="center">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-2024-orange?logo=rust&logoColor=white" />
+  <img alt="GPUI" src="https://img.shields.io/badge/UI-GPUI-blue" />
+  <img alt="Windows x64" src="https://img.shields.io/badge/Platform-Windows%20x64-0078D4?logo=windows&logoColor=white" />
+  <img alt="MIT License" src="https://img.shields.io/badge/License-MIT-green" />
+</p>
 
-Windows 上安装和切换开发运行时，常见几类麻烦：
+DevHub 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node.js、Java、Go、PHP** 等开发运行时，同时管理 **Nginx、Caddy、Tomcat** 站点和 **MySQL、MariaDB、PostgreSQL** 数据库。
 
-- 官方安装包会写注册表、装服务、改系统 PATH，卸载不干净；
-- 多版本共存依赖手工解压、改环境变量或软链接；
-- 国内网络访问部分官方下载源不稳定；
-- 集成环境（如 Laragon、PhpStudy）偏重，不适合只想管理几个 CLI 运行时的开发者。
+它使用 **Rust + GPUI** 原生构建，不依赖 Electron 或 WebView，不捆绑运行时，不注册 Windows 服务；所有功能都在用户权限范围内完成，开发环境集中保存在一个可自定义的目录中。
 
-DevHub 的目标是把这件事做成：**绿色、可验证、可回退、无需管理员权限**。
+## 核心亮点
 
-## 首期范围（Phase 1）
+- **Rust + GPUI 原生桌面**：原生编译、单进程桌面应用，不引入浏览器内核或额外常驻进程。
+- **轻量低占用**：安装包只包含 GUI 和 CLI；运行时按需下载、服务按需启停，不使用时不会常驻后台。
+- **热门运行时多版本共存**：Python、Node.js、Java、Go、PHP 等可同时安装多个版本，由用户显式启用和切换。
+- **网站与数据库一站式管理**：内置 Nginx、Caddy、Tomcat 站点管理，以及 MySQL、MariaDB、PostgreSQL 本地实例管理。
+- **普通权限、单一目录**：默认安装到 `%LOCALAPPDATA%\DevHub`，程序、运行时、数据库、配置和日志统一保存在该目录。
+- **可控、可追溯**：用户 PATH 和 `JAVA_HOME` 接管可恢复；下载使用内置清单、多源测速、断点续传和 SHA-256 校验。
 
-- 运行时：PHP、Python（2.7.18 NuGet + 3.5.4–3.15.3 embeddable，x64）、Go（1.27.5 / 1.26.12 / 1.25.14 / 1.25.9 / 1.24.13 / 1.23.12 / 1.22.12 / 1.21.13 / 1.20.14，x64）、Java（Temurin JDK 11 / 17 / 21 / 25 LTS + 27 / 26 + 8u514 / 8u512 / 8u504 / 8u502 / 8u492 / 8u482，x64）、Nginx（mainline 1.31.11、stable 1.30.9、legacy 1.28.3–1.0.15，共 17 个版本，x64）、Apache Tomcat（5.5.36–11.0.30，共 15 个版本，x64）、Caddy（2.11.9、2.11.8、2.11.7、2.11.4，x64）、MariaDB（12.3.4、11.8.10、11.4.14、10.11.20、10.6.28，x64）、PostgreSQL（17.10、17.9、17.8、16.11、15.15，x64）、SQLite（3.55.0、3.54.1、3.53.4、3.52.0、3.51.3、3.50.4、3.44.2，x64）、Node.js（26.15.0、24.24.0、22.24.0、20.20.2、18.20.8、16.20.2、14.21.3，x64）、MySQL（8.4.13.1 与 5.5–8.0 共 10 个版本）、LLVM MinGW（20261202 等 6 个 UCRT x64 版本）
-- 能力：版本浏览、下载、安装、删除、全局启用；安装后为“已安装未激活”，需显式“启用此版本”；安装位置首启或 `devhub init` 由用户选择；Nginx 站点配置（阶段 A）支持站点 CRUD、启用清单、配置生成/校验/回滚；Nginx 站点运行层（阶段 B 首版）统一使用全局启用的单个 Nginx 版本，网站 → Nginx 顶部下拉直接选择已安装 Nginx 版本，顶部统一显示运行状态与启动/重启/停止，站点行只保留编辑、启用/禁用/删除，切换版本时校验并事务切换、失败回滚，每站点独立 php-cgi；Tomcat 运行层（阶段 A 首版，VM 已验证通过）支持全局单版本、顶部下拉选择已安装 Tomcat 与 Java 版本（Java 跟随全局）、兼容性检查、启动/重启/停止、只读端口检测与打开 webapps/conf/logs，网站 → Tomcat 不再显示版本文列表；不显示 PID；深色主题下下拉菜单与背景保持清晰对比；退出时若 Nginx/Tomcat 正在运行会弹窗确认并随退出关闭服务（不做托盘化/后台继续运行）；站点列表采用两行布局（状态小方块、名称省略、固定地址列、PHP/静态站点徽标、路径省略与 tooltip）；所有页面统一弹窗交互（遮罩/浮起对话框/内部滚动/Esc 与 Enter）；概览/日志/设置/下载管理已完成可用性打磨
-- 来源：官方源 + 国内镜像（含 TUNA / USTC / BFSU / NJU / 腾讯云 / 华为云 / 阿里云 / npmmirror / NuGet 国内），并行测速后选源，失败自动回退并断点续传
-- 形态：Windows 10/11 x64 桌面应用 + 内部 CLI
-- 权限：普通用户，无需 UAC
-- 隔离：PATH 只在用户同意时注入一个 shim 目录，不建软链接；Java 额外接管用户级 `JAVA_HOME`（先备份旧值）
-- 边界：只提供运行时本体；pip/venv、Composer、npm、GOPROXY/GOTOOLCHAIN、Maven/Gradle 等由用户自行管理
+> DevHub 本身保持轻量；实际资源占用取决于用户安装并正在运行的运行时、网站服务和数据库。
 
-当前**不做**：项目级环境切换、数据库初始化/服务管理、Caddy 运行层、hosts 自动写入、站点高级配置（伪静态模板、HTTPS、站点级 php.ini）、Tomcat `server.xml` 修改/端口编辑/应用部署，以及 pip/venv、Composer、npm、GOPROXY/GOTOOLCHAIN、Maven/Gradle、cmake 等包管理器或生态工具。Nginx/php-cgi 站点运行层与 Tomcat 运行层（阶段 A 首版）已实现，其中 Tomcat 已通过 VM 验证；完整边界见 [docs/01-product/scope.md](docs/01-product/scope.md)。
+## 界面预览
 
-## 设计原则
+<p align="center">
+  <img src="assets/img/light.png" width="49%" alt="DevHub 概览（浅色主题）" />
+  <img src="assets/img/dark.png" width="49%" alt="DevHub 概览（深色主题）" />
+</p>
+<p align="center">
+  <sub>概览：浅色 / 深色主题</sub>
+</p>
 
-1. **绿色优先**：运行时解压到用户目录，不把运行时和 DevHub 配置写注册表（用户 PATH、`JAVA_HOME` 的修改除外），不装服务。
-2. **清单驱动**：版本、下载地址、校验值由 DevHub 内部维护的 manifest 描述，UI 不实时爬官网；用户不需要提供或编辑 manifest 或 adapter。
-3. **单一入口**：PATH 只加用户选定安装根目录下的 `bin`（默认 `%LOCALAPPDATA%\DevHub\bin`），前置到用户 PATH；恢复时只移除 DevHub 条目，由 shim 转发到当前激活版本。Java 的 `JAVA_HOME` 指向 JDK 根目录，不把 JDK `bin` 加入 PATH。
-4. **可验证**：下载必须校验 SHA-256；安装记录可审计；失败可重试、可恢复。
-5. **UI 可替换**：核心逻辑与 GPUI 解耦，CLI 先验证闭环。
-6. **不做隐式修改**：改 PATH、启用版本等操作必须明确告知并可撤销；已有非 DevHub 的 `JAVA_HOME` 会先备份，CLI 提示接管，UI 不额外提示，当前值可在关于页查看。
-7. **下载与启用分离**：下载只完成下载、解压和记录，用户显式“启用此版本”后才切换 active；未启用时 shim 给出明确提示。
-8. **运行时边界**：只管理运行时本体，不接管 pip/venv、Composer、npm、GOPROXY/GOTOOLCHAIN、Maven/Gradle 等包管理器或生态工具。
+<p align="center">
+  <img src="assets/img/environment.png" width="49%" alt="DevHub 环境管理" />
+  <img src="assets/img/download.png" width="49%" alt="DevHub 下载管理" />
+</p>
+<p align="center">
+  <sub>环境管理与下载管理</sub>
+</p>
 
-## 技术栈与约束
+<p align="center">
+  <img src="assets/img/about.png" width="49%" alt="DevHub 关于页面" />
+</p>
+<p align="center">
+  <sub>关于页面</sub>
+</p>
 
-- Rust（edition 2024）
-- GPUI + GPUI Kit（首期锁定 `gpui-kit = "=0.13.0"`，其上游快照为 `gpui-pre 0.3.16`；里程碑内不升级）
-- Tokio、Reqwest、Serde
-- Windows 10 22H2+ / Windows 11，x64
-- 开发工具链：`stable-x86_64-pc-windows-gnu`（项目决定，首期不使用 MSVC）
-- 本地构建：仓库内 `.cargo/config.toml` 限制 `jobs = 2`，避免编译时占满 CPU；需要更快可临时执行 `cargo build -j 8`
-- GPUI 已在 GNU 工具链下完成 `devhub-app` 最小窗口 spike：debug/release 构建、窗口启动和点击通过；中文输入、字体和 DPI 仍属 M0 待人工验证项，见 [m0-findings.md](docs/notes/m0-findings.md)
+## 支持的运行时
 
-## 文档
+| 类别 | 支持 |
+| --- | --- |
+| 语言运行时 | **Python、Node.js（含 npm/npx）、Java（Temurin）、Go、PHP、LLVM MinGW** |
+| Web 服务 | **Nginx、Caddy、Tomcat** |
+| 数据库 | **MySQL、MariaDB、PostgreSQL** |
+| 命令行工具 | **SQLite**（仅在「环境」页安装和管理） |
 
-从 [docs/00-index.md](docs/00-index.md) 开始。当前文档均为草案，等待项目所有者评审。
+- 可安装的具体版本以内置清单 [assets/manifests/manifest.json](assets/manifests/manifest.json) 为准。
+- 标记为 `legacy` 的版本为 EOL 历史版本，仅建议用于兼容或研究环境，不承诺安全更新。
+- 运行时**不会随 DevHub 捆绑分发**，而是在用户需要时从官方源或镜像源下载，并继续适用各自的许可证。
 
-- [PROJECT.md](PROJECT.md)：当前里程碑的唯一事实来源
-- [docs/01-product/vision.md](docs/01-product/vision.md)：长期愿景（非首期承诺）
-- [docs/01-product/scope.md](docs/01-product/scope.md)：首期范围与验收标准
-- [docs/02-architecture/overview.md](docs/02-architecture/overview.md)：架构总览
-- [docs/02-architecture/project-structure.md](docs/02-architecture/project-structure.md)：workspace 与代码结构规划
-- [docs/reference/README.md](docs/reference/README.md)：GPUI / GPUI Kit 本地文档说明
-- [docs/05-roadmap.md](docs/05-roadmap.md)：M0-M3 路线图
+## 功能概览
 
-## 状态
+### 环境管理
 
-- [x] 愿景与首期范围梳理
-- [x] 文档体系与架构草案
-- [x] M1 最小 CLI 骨架（init/config/list/doctor）
-- [x] PHP 最小安装闭环（下载/校验/解压/激活/shim，VM 已验证）
-- [x] PHP 卸载（VM 已验证）
-- [x] 第二个 PHP 版本（VM 已验证）
-- [x] PATH 加入/移除（VM 已验证）
-- [x] PHP 7.4.33 legacy（VM 已验证）
-- [x] PHP 5.6.40 legacy（安装 VC11 后 VM 已验证）
-- [x] Python 3.10.11 legacy embeddable 安装/激活（VM 已验证）
-- [x] Python 3.11.9 / 3.13.17 / 3.14.11 安装、切换、卸载（VM 已验证）
-- [x] Python 3.12.10（VM 已验证）
-- [x] Python 3.15.3 与 legacy 3.9.13 / 3.8.10 / 3.7.9 / 3.6.8 / 3.5.4 embeddable 安装、切换、卸载（VM 已验证通过）
-- [x] Python 2.7.18（官方 NuGet `python2`，需 VC++ 2008 x64 运行库 MSVCR90.dll）安装、切换、卸载（VM 已验证通过）
-- [x] PHP 8.5.13（VM 已验证）
-- [x] PHP legacy 版本扩充：8.3.37 / 8.2.36 / 8.1.34 / 8.0.30 / 7.3.33 / 7.2.34 / 7.1.33 / 7.0.33 / 5.5.38（VM 已验证）
-- [x] PHP 8.6.0 manifest 收录（VM 已验证）
-- [x] Python 卸载（VM 已验证，非活动版本）
-- [x] Go 1.27.5 / 1.26.12 / 1.25.9 legacy 安装、切换、卸载（VM 已验证）
-- [x] Go 1.25.14 / 1.24.13 / 1.23.12 / 1.22.12 / 1.21.13 / 1.20.14 legacy 安装、切换、卸载（VM 已验证通过）
-- [x] Java 11.0.33.1+1 Temurin x64 安装、`JAVA_HOME` 接管与恢复、shim（VM 已验证）
-- [x] Java 17.0.21.1+2 / 21.0.13.1+2 Temurin x64 安装、切换、卸载（VM 已验证）
-- [x] Java 25.0.5.1+2 Temurin x64 安装、切换、卸载（VM 已验证）
-- [x] Java 8u514-b01 Temurin x64 安装、切换、卸载（VM 已验证）
-- [x] Java 8u512-b09 / 8u504-b01 Temurin x64 安装、切换、卸载（VM 已验证）
-- [x] Java 27.0.1.1+4 / 26.0.2.1+1 Temurin x64 安装、切换、卸载（VM 已验证通过）
-- [x] Java 8u502-b07 / 8u492-b09 / 8u482-b08 Temurin x64 安装、切换、卸载（VM 已验证通过）
-- [x] Nginx 17 个版本（mainline 1.31.11、stable 1.30.9、legacy 1.28.3–1.0.15）安装、切换、卸载（CLI 与 UI，VM 已验证；运行时只管理文件，不管理启停）
-- [x] Nginx 站点配置（阶段 A）：站点 CRUD、启用清单、配置生成/校验/回滚、根目录打开（VM 已验证；不启停 Nginx/php-cgi）
-- [x] Nginx 站点运行层（阶段 B 首版）：全局单 Nginx 版本、顶部统一运行状态与启动/重启/停止、站点只保留编辑/启用禁用/删除、切换版本事务回滚、每站点独立 php-cgi、Job Object 生命周期、失败回滚（VM 已验证通过）
-- [x] Tomcat 运行层（阶段 A 首版）：全局单 Tomcat 版本、顶部下拉选择 Tomcat/Java 版本、跟随全局 Java 兼容性检查、启动/重启/停止、只读端口检测、打开 webapps/conf/logs、Job Object（VM 已验证通过）
-- [x] MariaDB 5 个版本（12.3.4、11.8.10、11.4.14、10.11.20、10.6.28）安装、切换、卸载（CLI 与 UI，VM 已验证；不初始化数据目录、不管理服务）
-- [x] PostgreSQL 5 个版本（17.10、17.9、17.8、16.11、15.15）安装、切换、卸载（CLI 与 UI，17.10 VM 已验证；单源 EDB，不 initdb、不管理服务）
-- [x] Node.js 3 个 LTS（26.15.0、24.24.0、22.24.0）安装、切换、卸载（CLI 与 UI，三个版本 VM 已验证；shim `node`/`npm`/`npx`，不 shim corepack）
-- [x] Node.js legacy（20.20.2、18.20.8、16.20.2、14.21.3）安装、切换、卸载（VM 已验证通过）
-- [x] MySQL 8.4.13.1 与 5.5–8.0 共 10 个版本；SHA-256 校验；国内源自动测速（阿里云/华为云/搜狐）与官方回退
-- [x] LLVM MinGW 6 个 UCRT x64 版本；九个 shim（clang/gcc 等 + mingw32-make）；工具链自包含无需环境变量；激活时把运行时 DLL 投放进 `bin`，编译产物免配置即可运行；下载走 gh-proxy 代理加速（182 MB 约 85 秒），校验以官方 digest 为准；VM 编译验证通过
-- [x] 可续传下载记录：启动扫描 `cache/downloads/*.part` 生成快照，下载管理页展示未完成的可续传条目（仅 `.part` 派生快照；任务历史另存 `config/download-history.json`）
-- [x] 启用与停用分离：`devhub unuse <runtime>` 或 UI 点击对勾停用；shim 保留并提示未激活；llvm-mingw 停用时清除运行时 DLL
-- [x] Caddy 运行层阶段 A（静态站点）：`devhub caddy-site list/add/edit/remove/enable/disable/start/reload/stop/status`；Caddyfile 生成与 `caddy validate` 前置校验、失败回滚、任意端口占用检测、reload 热应用；GUI「网站 → Caddy」只读站点列表与状态按钮；不含 PHP/HTTPS/反代
-- [x] 下载管理：多任务并发、暂停/继续/重试、右上角 `×` 删除、清空确认、统一来源显示、中文阶段、下载峰值与完成/失败用时、任务历史持久化；删除任务时同步清理 `.part` 并通过 `config/pending-partial-cleanup.txt` 兜底，重启不再作为可续传条目残留
-- [x] 下载管理历史持久化：`config/download-history.json` 保留完成/失败/暂停记录、峰值、来源、完成时间与用时，重启不丢失；运行中任务恢复为暂停可继续
-- [x] UI 统一：概览摘要顺序与配色、CPU/内存占用条对齐；站点列表两行布局；设置页路径复制/状态徽标/缓存确认；日志页级别着色、搜索与排序；除日志页外移除页面刷新按钮并由侧栏导航自动刷新；统一弹窗外壳与快捷键/拖动行为
-- [x] ANSI 终端状态与下载进度条
-- [x] 多源并行测速、自动选源、失败回退、断点续传（VM 已验证）
-- [x] GPUI spike：`gpui-kit =0.13.0` 在 GNU 下构建、窗口启动、点击、中文输入、DPI 通过
-- [x] M2-01 只读骨架：运行时导航、已安装/可用版本、active 标记
-- [x] M2-02 刷新与启用（VM 已验证）
-- [x] M2-03 安装流程：可用版本安装、进度/阶段、完成后保持未激活
-- [x] M2-04 删除与关于页：删除确认、版本图标操作、路径信息集中到关于（VM 已验证）
-- [x] 深色模式：标题栏最小化按钮左侧切换，首次启动跟随系统并记住选择；深色采用浅一档的中性色避免近黑（VM 已验证）
-- [x] 概览：应用内存、CPU 状态、内存状态实时显示（后两项为整机状态，非当前应用占用）；指标卡进度条对齐；运行时/站点/数据库/下载管理摘要卡可点击跳转
-- [x] 日志页：应用日志与错误日志分离展示，级别着色/徽标、错误行高亮、关键字搜索、最新在前/时间正序切换，支持复制、刷新与分别清空
-- [x] 设置页：PATH 加入/移除、下载缓存启用/禁用、缓存清理确认、VC++ 运行库只读检测（System32 DLL 优先，缺失项打开官方下载页）；路径等宽可复制、状态徽标
-- [ ] 文档评审（进行中）
-- [x] M0 技术验证（GPUI GNU 构建与中文输入/DPI、来源矩阵、shim 验证通过）
-- [x] M1 核心闭环（CLI）
-- [ ] M2 桌面 UI（M2-04 删除与关于页 VM 已验证；概览/日志/设置/下载管理已实现并打磨；Nginx 站点配置阶段 A 已完成；Nginx 站点运行层阶段 B 首版 VM 已验证通过；Tomcat 运行层阶段 A VM 已验证通过；Caddy 与数据库运行层待做；首启目录选择、来源顺序待做）
-- [ ] M3 发布硬化
+- 多版本共存、显式启用、停用和卸载；安装完成后不会自动启用。
+- 运行时列表来自内置清单，离线时仍可查看已安装版本和可用版本。
+- 删除当前版本前要求选择替代版本或明确停用，避免留下悬空配置。
 
-## 许可
+### 下载管理
 
-待定。
+- 内置 manifest 驱动，支持官方源与国内镜像源。
+- 多源测速、失败自动回退、断点续传和本地缓存。
+- 下载与解压完成后校验大小和 SHA-256，校验失败不会写入安装记录。
+- 下载任务历史、进度、速度和来源可在「下载管理」页查看。
+
+### 网站管理
+
+- Nginx 与 Caddy 支持创建、编辑、启用/禁用和删除站点。
+- 支持静态站点和 PHP 站点，PHP 通过独立 FastCGI 端口运行。
+- Nginx 保存前执行 `nginx -t` 校验，失败时回滚配置。
+- Tomcat 使用全局启用的 Java，支持启动、重启和停止。
+- hosts 文件不会被自动修改；需要时由用户主动打开编辑器手动编辑。
+
+### 数据库管理
+
+- MySQL、MariaDB、PostgreSQL 支持初始化、启停、创建/删除数据库、用户管理和端口/监听地址配置。
+- 每个引擎按完整版本隔离数据、配置、凭据和日志；切换版本不会迁移数据。
+- 数据库服务仅在用户启动时运行，退出 DevHub 时统一停止。
+- SQLite 作为命令行工具在「环境」页管理，不提供数据库页服务管理。
+
+### 设置与诊断
+
+- 管理用户 PATH：只添加或移除 DevHub 的 `bin` 条目，不修改系统 PATH。
+- 管理下载缓存：支持启用/禁用缓存、查看缓存大小和清理缓存。
+- 检测 VC++ 2012 / 2013 / 2015–2022 x64 运行库状态，缺失时提供官方下载入口。
+- 提供应用日志、错误日志、运行指标和只读应用信息页面。
+- Java 启用时会备份并接管用户级 `JAVA_HOME`，停用或卸载时按规则恢复。
+
+## 安装
+
+### 系统要求
+
+- Windows 10 22H2 及以上，或 Windows 11
+- x64 架构
+- 普通用户权限即可，不需要管理员权限
+
+### 安装包
+
+从 [GitHub Releases](https://github.com/Apursuit/DevHub/releases) 下载 `DevHub_x64_setup.exe` 并运行。
+
+安装过程：
+
+1. 选择安装目录，默认 `%LOCALAPPDATA%\DevHub`；
+2. 默认勾选“加入用户 PATH”和“创建桌面快捷方式”，可以按需取消；
+3. 安装器只放入 `devhub-app.exe`、`devhub.exe`、图标和许可文件；
+4. 首次打开 GUI 时自动初始化当前安装目录，写入 `bootstrap.json`、创建目录结构并复制 CLI 到 `bin\devhub.exe`；如果安装时勾选了 PATH，会在首次启动时加入用户 PATH。
+
+> 安装器不会初始化运行时，也不会修改 hosts 或防火墙。除用户主动打开 hosts 编辑器等显式提权操作外，日常安装和使用不需要管理员权限。
+
+### 升级
+
+覆盖安装新版本安装包即可升级程序文件，DevHub 会保留安装目录中的运行时、数据库数据、配置和日志，并同步更新 `bin\devhub.exe` 和已启用运行时的 shim。
+
+## 快速开始
+
+1. 安装并首次打开 DevHub；
+2. 进入「环境」，选择运行时和版本进行安装；
+3. 安装完成后点击「启用」，新打开终端后即可通过 shim 使用；
+4. 按需安装 Nginx、Caddy、Tomcat 或数据库运行时；
+5. 在「网站」创建站点，在「数据库」初始化并启动本地数据库。
+
+也可以使用 CLI 管理同一套环境：
+
+```powershell
+devhub doctor
+devhub list
+devhub install python <version>
+devhub use python <version>
+devhub config show
+```
+
+启用运行时后，`<安装目录>\bin` 中会生成 `python.exe`、`node.exe`、`java.exe` 等 shim；在新增该目录到用户 PATH 并打开新终端后，可以直接在终端中运行对应命令。
+
+## 数据位置与卸载
+
+程序、运行时、缓存、配置、数据库数据和日志共用同一个安装目录：
+
+```text
+<install_root>\
+├── devhub-app.exe            # 桌面程序
+├── devhub.exe                # CLI
+├── devhub.ico                # 应用图标
+├── bootstrap.json            # 安装根目录引导信息
+├── LICENSE
+├── THIRD-PARTY-NOTICES.txt
+├── licenses\                 # 第三方许可证与来源清单
+├── bin\                      # PATH 唯一入口：CLI 与运行时 shim
+├── versions\                 # 已安装的运行时
+├── cache\                    # 下载缓存与临时文件
+├── config\                   # state.json、站点配置、数据库配置等
+├── data\                     # 数据库数据文件
+└── logs\                     # 应用日志、错误日志和服务日志
+```
+
+需要注意：
+
+- **本地数据库配置包含明文凭据**。分享日志、截图或配置前，请移除密码和令牌。
+- 数据库按引擎和完整版本隔离；在应用内卸载某个数据库版本会保留对应数据，但切换版本不会自动迁移数据。
+- **卸载 DevHub 程序会永久删除整个安装目录中的数据库数据、运行时、配置和日志，无法恢复。** 请在卸载前自行备份需要保留的数据。
+- 卸载时会移除 DevHub 添加的用户 PATH 条目，并在当前值仍由 DevHub 接管时恢复 `JAVA_HOME`。
+- 为避免误删数据，卸载器会拒绝静默卸载，并要求用户在界面中明确确认。
+
+## 从源码构建
+
+### 环境要求
+
+- Rust 工具链：`stable-x86_64-pc-windows-gnu`
+- 桌面端依赖固定 `gpui-kit = "=0.13.0"`
+- 构建安装包需要 [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+
+### 构建
+
+```powershell
+cargo build --release --workspace -j 1
+```
+
+构建产物位于 `target\release`：
+
+- `devhub-app.exe`：桌面程序
+- `devhub.exe`：CLI
+
+将两者放在同一目录即可直接运行；首次打开 `devhub-app.exe` 会自动初始化所在目录。也可以先用 CLI 初始化：
+
+```powershell
+.\devhub.exe init --path skip
+.\devhub-app.exe
+```
+
+### 测试
+
+```powershell
+cargo test --workspace -j 1
+```
+
+### 制作安装包
+
+```powershell
+pwsh -File scripts\package.ps1
+```
+
+脚本会执行 Release 构建、收集分发文件并调用 Inno Setup，输出：
+
+```text
+dist\DevHub_x64_setup.exe
+```
+
+## 项目结构
+
+```text
+crates/
+├── devhub-app    # GPUI 桌面应用
+├── devhub-cli    # CLI 与 shim 命令分发
+├── devhub-core   # 清单、下载、安装、运行时、网站和数据库核心逻辑
+└── devhub-shim   # 独立 shim 工程入口
+installer/        # Inno Setup 安装器工程
+scripts/          # 构建与打包脚本
+assets/           # 图标、Logo、界面截图和内置 manifest
+docs/             # 产品、架构、交互、质量与决策文档
+```
+
+## 文档导航
+
+| 想了解 | 文档 |
+| --- | --- |
+| 当前产品范围与边界 | [PROJECT.md](PROJECT.md) |
+| 文档总导航 | [docs/00-index.md](docs/00-index.md) |
+| 架构与文件归属 | [docs/02-architecture/overview.md](docs/02-architecture/overview.md) |
+| 按现象定位代码 | [docs/02-architecture/project-structure.md](docs/02-architecture/project-structure.md) |
+| 清单与下载规则 | [docs/02-architecture/manifest.md](docs/02-architecture/manifest.md) |
+| 运行时适配说明 | [docs/02-architecture/runtime-adapters.md](docs/02-architecture/runtime-adapters.md) |
+| 界面交互流程 | [docs/03-ux/flows.md](docs/03-ux/flows.md) |
+| 测试与验收矩阵 | [docs/04-quality/test-matrix.md](docs/04-quality/test-matrix.md) |
+| 风险登记 | [docs/04-quality/risks.md](docs/04-quality/risks.md) |
+| 路线图与待验证项 | [docs/05-roadmap.md](docs/05-roadmap.md) |
+| 架构决策记录 | [docs/adr/](docs/adr/) |
+
+## 许可证与第三方声明
+
+- DevHub 自有代码采用 [MIT License](LICENSE)，版权归 Apursuit 所有。
+- 第三方依赖、图标和商标声明见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
+- 依赖到许可证文本的完整映射见 [licenses/INDEX.txt](licenses/INDEX.txt)，许可证文本位于 [licenses/texts/](licenses/texts/)。
+- 运行时由用户从官方或镜像按需下载，其许可证由对应项目提供；DevHub 不重新分发运行时。
+- 第三方名称和标识仅用于识别对应软件，不表示其权利人对 DevHub 的赞助、认可或合作。
+
+## 当前状态
+
+DevHub 目前处于早期公开版本阶段（0.1.0），优先支持 Windows x64 本地开发场景。欢迎通过 [GitHub Issues](https://github.com/Apursuit/DevHub/issues) 反馈问题和建议。

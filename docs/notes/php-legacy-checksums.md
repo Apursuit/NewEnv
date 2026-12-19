@@ -3,6 +3,7 @@
 > 核对日期：2026-12-12
 > 方法：从 `windows.php.net` 下载对应 zip，复算 SHA-256，与官方校验文件比对；大小与 `Content-Length` 一致。
 > 覆盖本次新增和复核的条目；8.4.28 / 8.5.13 已在既有 manifest 中，未重复列出。
+> 2026-12-19 说明：PHP 在 2026-12-17 发布 8.6.1 / 8.5.14 / 8.4.29 后，8.6.0 / 8.5.13 / 8.4.28 已从 releases 目录移入 `https://downloads.php.net/~windows/releases/archives/`；manifest 中这些版本及全部 legacy 版本改用 `downloads.php.net` 的 archives 直链，文件大小与 SHA-256 不变。
 
 ## 收录范围
 

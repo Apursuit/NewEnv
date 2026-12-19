@@ -1,27 +1,157 @@
-use crate::error::Result;
+use crate::error::{DevHubError, Result};
 use serde::{Serialize, de::DeserializeOwned};
-use std::{fs, path::Path};
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    fs::{self, File, TryLockError},
+    io::{ErrorKind, Write},
+    path::{Path, PathBuf},
+    rc::{Rc, Weak},
+    sync::atomic::{AtomicU64, Ordering},
+    time::{Duration, Instant},
+};
 use time::{OffsetDateTime, UtcOffset};
 
-pub(crate) fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
-    let data = fs::read_to_string(path)?;
-    Ok(serde_json::from_str(&data)?)
+thread_local! {
+    static HELD: RefCell<HashMap<PathBuf, Weak<File>>> = RefCell::new(HashMap::new());
 }
 
-pub(crate) fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+// Never unlink the sidecar: another process may already have opened it.
+// Nested saves on this thread share the outer read-modify-write lock.
+pub(crate) fn lock(path: &Path) -> Result<Rc<File>> {
+    let sidecar = path.with_added_extension("lock");
+    if let Some(file) = HELD.with(|held| held.borrow().get(&sidecar).and_then(Weak::upgrade)) {
+        return Ok(file);
+    }
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-
-    let data = serde_json::to_string_pretty(value)? + "\n";
-    let tmp = path.with_extension("tmp");
-    fs::write(&tmp, data)?;
-
-    if path.exists() {
-        fs::remove_file(path)?;
+    let file = Rc::new(File::options().read(true).write(true).create(true)
+        .truncate(false).open(&sidecar)?);
+    let start = Instant::now();
+    loop {
+        match file.try_lock() {
+            Ok(()) => break,
+            Err(TryLockError::Error(err)) => return Err(err.into()),
+            Err(TryLockError::WouldBlock) if start.elapsed() < Duration::from_secs(3) =>
+                std::thread::sleep(Duration::from_millis(30)),
+            Err(_) => return Err(DevHubError::Blocked(format!("文件正在使用，请稍后重试：{}", path.display()))),
+        }
     }
-    fs::rename(tmp, path)?;
+    HELD.with(|held| {
+        let mut map = held.borrow_mut();
+        map.retain(|_, weak| weak.strong_count() > 0);
+        map.insert(sidecar, Rc::downgrade(&file));
+    });
+    Ok(file)
+}
+
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<()> {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let (tmp, mut file) = loop {
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        let tmp = path.with_added_extension(format!("{}.{id}.tmp", std::process::id()));
+        match File::create_new(&tmp) {
+            Ok(file) => break (tmp, file),
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e.into()),
+        }
+    };
+    let result = file.write_all(bytes).and_then(|_| file.sync_all());
+    drop(file);
+    if let Err(err) = result.and_then(|_| fs::rename(&tmp, path)) {
+        let _ = fs::remove_file(tmp);
+        return Err(err.into());
+    }
     Ok(())
+}
+
+pub(crate) fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
+    Ok(serde_json::from_slice(&fs::read(path)?)?)
+}
+
+pub(crate) fn optional<T>(value: Result<T>) -> Result<Option<T>> {
+    match value {
+        Err(DevHubError::Io(e)) if e.kind() == ErrorKind::NotFound => Ok(None),
+        other => other.map(Some),
+    }
+}
+
+fn encode<T: Serialize>(value: &T) -> Result<Vec<u8>> {
+    let mut data = serde_json::to_vec_pretty(value)?;
+    data.push(b'\n');
+    Ok(data)
+}
+
+pub(crate) fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+    let _guard = lock(path)?;
+    replace(path, &encode(value)?)
+}
+
+// Check the on-disk version before deserialization can migrate or discard it.
+fn decode<T: DeserializeOwned>(path: &Path, bytes: &[u8], max: u32) -> Result<T> {
+    let raw: serde_json::Value = serde_json::from_slice(bytes)?;
+    if let Some(version) = raw.get("schemaVersion") {
+        if !matches!(version.as_u64(), Some(v) if (1..=u64::from(max)).contains(&v)) {
+            return Err(DevHubError::Unsupported(format!("{} schemaVersion: {version}", path.display())));
+        }
+    }
+    // StateWire has defaults for legacy keys. An unrelated object must
+    // not deserialize as an empty installation and replace the backup.
+    if path.file_name().is_some_and(|name| name == "state.json" || name == "state.json.bak")
+        && !["installed", "active", "javaHome", "envOwnership"].iter().any(|key| raw.get(key).is_some())
+    {
+        return Err(DevHubError::Json(serde::de::Error::custom("缺少安装状态字段")));
+    }
+    Ok(serde_json::from_slice(bytes)?)
+}
+
+fn checked<T: DeserializeOwned>(path: &Path, max: u32) -> Result<(T, Vec<u8>)> {
+    let bytes = fs::read(path)?;
+    Ok((decode(path, &bytes, max)?, bytes))
+}
+
+pub(crate) fn read_protected<T: DeserializeOwned>(path: &Path, max: u32) -> Result<T> {
+    let backup = path.with_added_extension("bak");
+    match checked(path, max) {
+        Ok((value, _)) => return Ok(value),
+        Err(DevHubError::Json(_)) => (),
+        Err(DevHubError::Io(e)) if e.kind() == ErrorKind::NotFound && backup.try_exists()? => (),
+        Err(e) => return Err(e),
+    }
+    let _guard = lock(path)?;
+    match optional(checked(path, max)) {
+        Ok(Some((value, _))) => return Ok(value),
+        Ok(None) | Err(DevHubError::Json(_)) => (),
+        Err(e) => return Err(e),
+    }
+    let (value, bytes) = checked(&backup, max).map_err(|e|
+        DevHubError::Blocked(format!("{} 无法读取，备份不可用：{e}", path.display())))?;
+    replace(path, &bytes).map_err(|e|
+        DevHubError::Blocked(format!("恢复 {} 失败：{e}", path.display())))?;
+    Ok(value)
+}
+
+pub(crate) fn write_protected<T: Serialize + DeserializeOwned>(path: &Path, value: &T, max: u32) -> Result<()> {
+    let _guard = lock(path)?;
+    let bytes = encode(value)?;
+    decode::<T>(path, &bytes, max)?;
+    let backup = path.with_added_extension("bak");
+    if let Some((_, previous)) = optional(checked::<T>(path, max))? {
+        if previous == bytes && checked::<T>(&backup, max).is_ok() {
+            return Ok(());
+        }
+        replace(&backup, &previous)?;
+    } else if backup.try_exists()? {
+        return Err(DevHubError::Blocked(format!("请重新加载配置：{}", path.display())));
+    } else {
+        replace(path, &bytes)?;
+        return replace(&backup, &bytes);
+    }
+    replace(path, &bytes)
 }
 
 /// 1024 进制，符号用 GB/MB/KB 对齐任务管理器。

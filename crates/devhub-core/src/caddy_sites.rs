@@ -172,12 +172,13 @@ fn write_php_pids(install_root: &Path, pids: &std::collections::BTreeMap<String,
     }
     if pids.is_empty() {
         let _ = fs::remove_file(&path);
-    } else if let Ok(text) = serde_json::to_string(pids) {
-        let _ = fs::write(&path, text);
+    } else {
+        let _ = util::write_json_atomic(&path, pids);
     }
 }
 
 fn record_php_pid(install_root: &Path, site_id: &str, pid: u32, version: &str, port: u16) {
+    let Ok(_guard) = util::lock(&caddy_php_pids_path(install_root)) else { return };
     let mut pids = read_php_pids(install_root);
     pids.insert(
         site_id.to_string(),
@@ -205,7 +206,8 @@ fn kill_pid_tree(pid: u32) {
 /// Spawn php-cgi for every enabled PHP site, recording PIDs so they can be
 /// stopped later (CLI path). Returns the number started.
 pub fn cli_start_php(install_root: &Path, state: &State) -> Result<()> {
-    let store = load_sites(install_root).unwrap_or_default();
+    let store = load_sites(install_root).map_err(crate::error::DevHubError::Blocked)?;
+    let _guard = util::lock(&caddy_php_pids_path(install_root))?;
     let mut pids = read_php_pids(install_root);
     let wanted: std::collections::BTreeSet<String> = store
         .sites
@@ -272,6 +274,7 @@ pub fn cli_start_php(install_root: &Path, state: &State) -> Result<()> {
 }
 
 pub fn cli_stop_php(install_root: &Path) {
+    let Ok(_guard) = util::lock(&caddy_php_pids_path(install_root)) else { return };
     let pids = read_php_pids(install_root);
     for entry in pids.values() {
         let pid = entry.pid();
@@ -387,12 +390,12 @@ pub fn cli_start(install_root: &Path, state: &State) -> Result<()> {
     let exe = root.join("caddy.exe");
     let config = caddyfile_path(install_root);
     if !config.is_file() {
-        let store = load_sites(install_root).unwrap_or_default();
+        let store = load_sites(install_root).map_err(crate::error::DevHubError::Blocked)?;
         write_caddyfile(install_root, &generate_caddyfile(install_root, &store))
             .map_err(crate::error::DevHubError::Unsupported)?;
     }
     validate_caddyfile(&root, &config).map_err(crate::error::DevHubError::Unsupported)?;
-    let store = load_sites(install_root).unwrap_or_default();
+    let store = load_sites(install_root).map_err(crate::error::DevHubError::Blocked)?;
     ensure_caddy_log_dirs(install_root, &store);
     if !port_available("127.0.0.1", ADMIN_PORT) {
         return Err(crate::error::DevHubError::Unsupported(format!(
@@ -521,13 +524,10 @@ pub fn cli_reload(install_root: &Path, state: &State) -> Result<()> {
 
 pub fn load_sites(install_root: &Path) -> SiteResult<CaddySiteStore> {
     let path = caddy_sites_path(install_root);
-    if !path.is_file() {
+    let Some(mut store) = crate::util::optional(crate::util::read_protected::<CaddySiteStore>(&path, CADDY_SITES_SCHEMA_VERSION))
+        .map_err(|e| format!("读取 {} 失败：{e}", path.display()))? else {
         return Ok(CaddySiteStore::empty());
-    }
-    let text = fs::read_to_string(&path)
-        .map_err(|err| format!("读取 Caddy 站点配置失败：{err}"))?;
-    let mut store: CaddySiteStore = serde_json::from_str(&text)
-        .map_err(|err| format!("解析 Caddy 站点配置失败：{err}"))?;
+    };
     if store.schema_version != CADDY_SITES_SCHEMA_VERSION {
         return Err(format!(
             "不支持的 Caddy 站点配置版本 {}（期望 {}）",
@@ -542,12 +542,8 @@ pub fn load_sites(install_root: &Path) -> SiteResult<CaddySiteStore> {
 
 pub fn save_sites(install_root: &Path, store: &CaddySiteStore) -> SiteResult<()> {
     let path = caddy_sites_path(install_root);
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|err| format!("创建 Caddy 配置目录失败：{err}"))?;
-    }
-    util::write_json_atomic(&path, store)
-        .map_err(|err| format!("保存 Caddy 站点配置失败：{err}"))
+    crate::util::write_protected(&path, store, CADDY_SITES_SCHEMA_VERSION)
+        .map_err(|e| format!("保存 {} 失败：{e}", path.display()))
 }
 
 fn normalize_site(site: &mut CaddySite) {
@@ -1052,13 +1048,13 @@ impl CaddyRuntime {
         let exe = root.join("caddy.exe");
         let config = caddyfile_path(install_root);
         if !config.is_file() {
-            let content = generate_caddyfile(install_root, &load_sites(install_root).unwrap_or_default());
+            let content = generate_caddyfile(install_root, &load_sites(install_root).map_err(crate::error::DevHubError::Blocked)?);
             write_caddyfile(install_root, &content)
                 .map_err(crate::error::DevHubError::Unsupported)?;
         }
         validate_caddyfile(&root, &config)
             .map_err(crate::error::DevHubError::Unsupported)?;
-        ensure_caddy_log_dirs(install_root, &load_sites(install_root).unwrap_or_default());
+        ensure_caddy_log_dirs(install_root, &load_sites(install_root).map_err(crate::error::DevHubError::Blocked)?);
         if !port_available("127.0.0.1", ADMIN_PORT) {
             let detail = if cli_status(install_root).state == ProcessState::Running {
                 format!(
@@ -1072,7 +1068,7 @@ impl CaddyRuntime {
 
         // Start php-cgi for enabled PHP sites before Caddy, so the FastCGI
         // upstreams are listening when the Caddyfile is loaded.
-        let store = load_sites(install_root).unwrap_or_default();
+        let store = load_sites(install_root).map_err(crate::error::DevHubError::Blocked)?;
         self.start_php_sites(install_root, state, &store)
             .map_err(crate::error::DevHubError::Unsupported)?;
 
@@ -1189,6 +1185,7 @@ impl CaddyRuntime {
             }
         }
         drop(inner);
+        let Ok(_guard) = util::lock(&caddy_php_pids_path(install_root)) else { return };
         let _ = fs::remove_file(caddy_php_pids_path(install_root));
     }
 
@@ -1253,6 +1250,7 @@ impl CaddyRuntime {
         }
         // Drop pid records for sites that are no longer wanted (disabled,
         // removed, or PHP turned off) so php-cgi.json tracks only live sites.
+        let _guard = util::lock(&caddy_php_pids_path(install_root))?;
         let mut pids = read_php_pids(install_root);
         let stale_pids: Vec<String> = pids
             .keys()
@@ -1297,6 +1295,7 @@ impl CaddyRuntime {
                 }
             }
         }
+        let Ok(_guard) = util::lock(&caddy_php_pids_path(install_root)) else { return };
         let mut pids = read_php_pids(install_root);
         let stale: Vec<String> = pids
             .keys()
@@ -1326,12 +1325,15 @@ pub fn apply_site_change(
     runtime: &CaddyRuntime,
     store_after: &CaddySiteStore,
 ) -> Result<()> {
-    let previous = load_sites(install_root).unwrap_or_default();
-    let previous_config = fs::read_to_string(caddyfile_path(install_root)).unwrap_or_default();
+    let _guard = util::lock(&caddy_sites_path(install_root))?;
+    let previous = load_sites(install_root).map_err(crate::error::DevHubError::Blocked)?;
+    let path = caddy_sites_path(install_root);
+    let previous_bytes = util::optional(fs::read(&path).map_err(Into::into))?;
+    let previous_config = util::optional(fs::read_to_string(caddyfile_path(install_root)).map_err(Into::into))?
+        .unwrap_or_default();
 
+    save_sites(install_root, store_after).map_err(crate::error::DevHubError::Unsupported)?;
     let result = (|| -> Result<()> {
-        save_sites(install_root, store_after)
-            .map_err(crate::error::DevHubError::Unsupported)?;
         let content = generate_caddyfile(install_root, store_after);
         write_caddyfile(install_root, &content)
             .map_err(crate::error::DevHubError::Unsupported)?;
@@ -1374,8 +1376,14 @@ pub fn apply_site_change(
     })();
 
     if result.is_err() {
-        let _ = save_sites(install_root, &previous);
         let _ = write_caddyfile(install_root, &previous_config);
+        if let Some(bytes) = previous_bytes {
+            util::replace(&path, &bytes)?;
+        } else {
+            // A failed first save must not be resurrected by recovery.
+            fs::remove_file(path.with_added_extension("bak"))?;
+            fs::remove_file(path)?;
+        }
     }
     result
 }
@@ -1390,6 +1398,7 @@ pub fn save_site(
     runtime: &CaddyRuntime,
     candidate: &CaddySite,
 ) -> std::result::Result<(), Vec<String>> {
+    let _guard = util::lock(&caddy_sites_path(install_root)).map_err(|e| vec![e.to_string()])?;
     let store = load_sites(install_root)
         .map_err(|err| vec![err])?;
     let errors = validate_site(&store, candidate, state);
@@ -1414,6 +1423,7 @@ pub fn set_site_enabled(
     site_id: &str,
     enabled: bool,
 ) -> std::result::Result<(), String> {
+    let _guard = util::lock(&caddy_sites_path(install_root)).map_err(|e| e.to_string())?;
     let store = load_sites(install_root)?;
     if store.site(site_id).is_none() {
         return Err(format!("未找到站点 {site_id}"));
@@ -1432,6 +1442,7 @@ pub fn remove_site(
     runtime: &CaddyRuntime,
     site_id: &str,
 ) -> std::result::Result<(), String> {
+    let _guard = util::lock(&caddy_sites_path(install_root)).map_err(|e| e.to_string())?;
     let store = load_sites(install_root)?;
     if store.site(site_id).is_none() {
         return Err(format!("未找到站点 {site_id}"));

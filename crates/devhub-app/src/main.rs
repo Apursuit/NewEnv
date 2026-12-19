@@ -33,6 +33,9 @@ struct AppAssets;
 impl AssetSource for AppAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
         match path {
+            "devhub.png" => Ok(Some(Cow::Borrowed(include_bytes!(
+                "../../../assets/devhub.png"
+            )))),
             "logos/php.png" => Ok(Some(Cow::Borrowed(include_bytes!(
                 "../../../assets/logos/php.png"
             )))),
@@ -124,5 +127,8 @@ mod tests {
 
         let listed = AppAssets.list("logos/").unwrap();
         assert_eq!(listed.len(), LOGO_PATHS.len());
+
+        let app_logo = AppAssets.load("devhub.png").unwrap().unwrap();
+        assert_eq!(&app_logo[..8], b"\x89PNG\r\n\x1a\n");
     }
 }

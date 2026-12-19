@@ -27,10 +27,15 @@ impl Default for Settings {
 impl Settings {
     pub fn load(install_root: &Path) -> Result<Self> {
         let path = settings_path(install_root);
-        if !path.is_file() {
-            return Ok(Self::default());
-        }
-        util::read_json(&path)
+        Ok(util::optional(util::read_json(&path))?.unwrap_or_default())
+    }
+
+    pub fn toggle_cache(install_root: &Path) -> Result<Self> {
+        let _guard = util::lock(&settings_path(install_root))?;
+        let mut settings = Self::load(install_root)?;
+        settings.cache_enabled = !settings.cache_enabled;
+        settings.save(install_root)?;
+        Ok(settings)
     }
 
     pub fn save(&self, install_root: &Path) -> Result<()> {

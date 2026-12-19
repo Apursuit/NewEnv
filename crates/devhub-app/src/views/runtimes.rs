@@ -56,6 +56,10 @@ pub enum RuntimeTab {
 }
 
 impl RuntimeTab {
+    pub fn is_managed_db(self) -> bool {
+        matches!(self, Self::MariaDb | Self::MySql | Self::Postgres)
+    }
+
     pub const ALL: [RuntimeTab; 13] = [
         RuntimeTab::Python,
         RuntimeTab::Node,
@@ -180,6 +184,19 @@ impl RuntimeCategory {
         }
     }
 
+    /// Runtimes listed on the standalone domain pages. SQLite is a CLI shell
+    /// over an embedded library (no server, port, users or data dir), so the
+    /// "数据库" page — which is about init/start/stop/databases/users —
+    /// excludes it; it stays only inside the "环境" page's database group.
+    pub fn page_runtimes(self) -> &'static [RuntimeTab] {
+        match self {
+            RuntimeCategory::Databases => {
+                &[RuntimeTab::MySql, RuntimeTab::MariaDb, RuntimeTab::Postgres]
+            }
+            _ => self.runtimes(),
+        }
+    }
+
     pub fn first(self) -> RuntimeTab {
         self.runtimes()[0]
     }
@@ -228,9 +245,9 @@ pub enum MariaDbTab {
 
 impl MariaDbTab {
     pub const ALL: [MariaDbTab; 3] = [
-        MariaDbTab::Config,
-        MariaDbTab::Users,
         MariaDbTab::Databases,
+        MariaDbTab::Users,
+        MariaDbTab::Config,
     ];
 
     pub fn label(self) -> &'static str {
@@ -304,6 +321,8 @@ pub struct MariaDbUi {
     pub bind_address: String,
     pub users: Vec<devhub_core::mariadb_runtime::MariaDbUser>,
     pub databases: Vec<String>,
+    pub owners: std::collections::BTreeMap<String, String>,
+    pub pending_drop: Option<String>,
 }
 
 
@@ -342,9 +361,9 @@ pub fn content(
             detail_content(tab, data, palette, installs, pending_uninstall, cx)
                 .into_any_element()
         }
-    } else if tab == RuntimeTab::MariaDb && category == RuntimeCategory::Databases {
+    } else if tab.is_managed_db() && category == RuntimeCategory::Databases {
         if let (Some(runtime), Some(ui)) = (mariadb_runtime, mariadb_ui) {
-            mariadb_database_detail(data, palette, runtime, ui, cx)
+            mariadb_database_detail(tab, data, palette, runtime, ui, cx)
         } else {
             detail_content(tab, data, palette, installs, pending_uninstall, cx)
                 .into_any_element()
@@ -423,7 +442,7 @@ fn secondary_nav(
     } else {
         nav = nav.children(
             category
-                .runtimes()
+                .page_runtimes()
                 .iter()
                 .copied()
                 .map(|tab| secondary_nav_item(tab, active, cx)),
@@ -735,17 +754,14 @@ fn tomcat_status_bar(
         .child(title);
 
     if !has_version {
-        let hint = if tomcat_entries.is_empty() {
-            "请先在「环境 → Tomcat」安装一个 Tomcat 版本"
-        } else {
-            "请选择已安装的 Tomcat 版本（安装/删除请到「环境 → Tomcat」）"
-        };
-        info = info.child(
-            div()
-                .text_xs()
-                .text_color(palette.muted)
-                .child(hint),
-        );
+        if !tomcat_entries.is_empty() {
+            info = info.child(
+                div()
+                    .text_xs()
+                    .text_color(palette.muted)
+                    .child("请选择已安装的 Tomcat 版本（安装/删除请到「环境 → Tomcat」）"),
+            );
+        }
     } else {
         info = info.child(
             div()
@@ -900,13 +916,14 @@ fn tomcat_status_bar(
 }
 
 fn mariadb_database_detail(
+    engine: RuntimeTab,
     data: &AppData,
     palette: Palette,
     runtime: &MariaDbRuntime,
     ui: &MariaDbUi,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
-    let status = runtime.status(&data.install_root, &data.state);
+    let status = runtime.status(&data.database_paths(engine), &data.state);
 
     let mut tab_bar = div()
         .flex()
@@ -933,9 +950,9 @@ fn mariadb_database_detail(
 
     let running = status.state == MariaDbState::Running;
     let panel = match ui.active_tab {
-        MariaDbTab::Config => mariadb_config_panel(ui, palette, cx),
-        MariaDbTab::Users => mariadb_users_panel(&status, running, ui, palette, cx),
-        MariaDbTab::Databases => mariadb_databases_panel(&status, running, ui, palette, cx),
+        MariaDbTab::Config => mariadb_config_panel(&data.database_paths(engine), &status, ui, palette, cx),
+        MariaDbTab::Users => mariadb_users_panel(engine == RuntimeTab::Postgres, &status, running, ui, palette, cx),
+        MariaDbTab::Databases => mariadb_databases_panel(engine == RuntimeTab::Postgres, &status, running, ui, palette, cx),
     };
 
     let scroll = div()
@@ -958,8 +975,8 @@ fn mariadb_database_detail(
         .h_full()
         .p_6()
         .gap_4()
-        .child(runtime_header(RuntimeTab::MariaDb))
-        .child(mariadb_status_bar(data, palette, runtime, ui, cx))
+        .child(runtime_header(engine))
+        .child(mariadb_status_bar(engine, data, palette, runtime, ui, cx))
         .child(tab_bar)
         .child(scroll)
         .into_any_element()
@@ -967,11 +984,16 @@ fn mariadb_database_detail(
 
 
 fn mariadb_config_panel(
+    paths: &devhub_core::mariadb_runtime::MariaDbPaths,
+    status: &devhub_core::mariadb_runtime::MariaDbStatus,
     ui: &MariaDbUi,
     palette: Palette,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
-    let busy = ui.busy.is_some();
+    use devhub_core::mariadb_runtime as db;
+    let postgres = paths.is_postgres();
+    let busy = ui.busy.is_some() || (postgres && (status.version.is_none() ||
+        matches!(status.state, MariaDbState::Initializing | MariaDbState::Starting | MariaDbState::Stopping)));
     let bind_local = if ui.bind_address == "127.0.0.1" {
         Button::new("mariadb-bind-local").compact().primary()
     } else {
@@ -991,7 +1013,7 @@ fn mariadb_config_panel(
         this.set_mariadb_bind_address("0.0.0.0", cx);
     }));
 
-    div()
+    let panel = div()
         .flex()
         .flex_col()
         .gap_4()
@@ -1039,11 +1061,30 @@ fn mariadb_config_panel(
                             this.apply_mariadb_settings(cx);
                         })),
                 ),
-        )
-        .into_any_element()
+        );
+    let mut shortcuts = vec![("打开数据目录", status.data_dir.clone())];
+    if postgres {
+        shortcuts.push(("打开配置文件", status.config_path.clone()));
+    } else {
+        shortcuts.push(("打开配置目录", db::config_dir(paths)));
+        shortcuts.push(("打开日志目录", db::log_dir(paths)));
+    }
+    let mut buttons = div().flex().flex_wrap().gap_2();
+    for (index, (label, path)) in shortcuts.into_iter().enumerate() {
+        buttons = buttons.child(
+            Button::new(format!("database-path-{index}"))
+                .compact()
+                .secondary()
+                .label(label)
+                .disabled(status.version.is_none() || !path.exists())
+                .on_click(cx.listener(move |this, _, _, cx| this.open_database_path(&path, cx))),
+        );
+    }
+    panel.child(buttons).into_any_element()
 }
 
 fn mariadb_users_panel(
+    postgres: bool,
     _status: &devhub_core::mariadb_runtime::MariaDbStatus,
     running: bool,
     ui: &MariaDbUi,
@@ -1052,20 +1093,21 @@ fn mariadb_users_panel(
 ) -> AnyElement {
     // Collapse the several root@<host> accounts (localhost, 127.0.0.1,
     // ::1, machine hostname) into a single "root" row.
+    let admin = if postgres { "postgres" } else { "root" };
     let root_password = ui
         .users
         .iter()
-        .find(|user| user.user == "root")
+        .find(|user| user.user == admin)
         .map(|user| user.password.clone());
     let mut display_users: Vec<devhub_core::mariadb_runtime::MariaDbUser> = Vec::new();
     if let Some(password) = root_password {
         display_users.push(devhub_core::mariadb_runtime::MariaDbUser {
-            user: "root".to_string(),
+            user: admin.to_string(),
             host: String::new(),
             password,
         });
     }
-    display_users.extend(ui.users.iter().filter(|user| user.user != "root").cloned());
+    display_users.extend(ui.users.iter().filter(|user| user.user != admin).cloned());
 
     let mut root = div().flex().flex_col().gap_4();
     root = root.child(
@@ -1106,7 +1148,7 @@ fn mariadb_users_panel(
     } else {
         let mut rows = div().flex().flex_col().gap_2();
         for user in &display_users {
-            let is_root = user.user == "root";
+            let is_root = user.user == admin;
             let edit_user = user.user.clone();
             let edit_host = user.host.clone();
             let del_user = user.user.clone();
@@ -1202,6 +1244,7 @@ fn mariadb_users_panel(
 }
 
 fn mariadb_databases_panel(
+    postgres: bool,
     _status: &devhub_core::mariadb_runtime::MariaDbStatus,
     running: bool,
     ui: &MariaDbUi,
@@ -1242,12 +1285,15 @@ fn mariadb_databases_panel(
                 .justify_center()
                 .py_8()
                 .text_color(palette.muted)
-                .child("没有数据库"),
+                .child(if running { "暂无数据库，点击新建开始开发" } else { "启动后可查看数据库列表" }),
         );
     } else {
         let mut rows = div().flex().flex_col().gap_2();
         for (index, name) in ui.databases.iter().enumerate() {
-            let system = devhub_core::mariadb_runtime::is_system_database(name);
+            let system = if postgres { devhub_core::postgresql_runtime::system(name) }
+                else { devhub_core::mariadb_runtime::is_system_database(name) };
+            let owner = ui.owners.get(name).filter(|_| postgres);
+            let confirming = ui.pending_drop.as_deref() == Some(name.as_str());
             let db_name = name.clone();
             rows = rows.child(
                 div()
@@ -1268,11 +1314,22 @@ fn mariadb_databases_panel(
                             .text_color(palette.foreground)
                             .child(format!("#{} {}", index + 1, name)),
                     )
+                    .children(owner.map(|user| {
+                        div().flex_1().min_w(px(0.0)).text_sm()
+                            .text_color(palette.muted).child(user.clone())
+                    }))
+                    .children(confirming.then(|| {
+                        Button::new(format!("database-cancel-drop-{index}"))
+                            .compact()
+                            .secondary()
+                            .label("取消")
+                            .on_click(cx.listener(|this, _, _, cx| this.cancel_database_drop(cx)))
+                    }))
                     .child(
                         Button::new(format!("mariadb-db-del-{index}"))
                             .compact()
                             .danger()
-                            .label("删除")
+                            .label(if confirming { "确认" } else { "删除" })
                             .disabled(system || !running || ui.busy.is_some())
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 this.drop_mariadb_database(&db_name, cx);
@@ -1286,6 +1343,7 @@ fn mariadb_databases_panel(
 }
 
 pub(crate) fn mariadb_user_form_modal(
+    postgres: bool,
     form: &MariaDbUserFormState,
     palette: Palette,
     modal_offset: (f32, f32),
@@ -1299,12 +1357,14 @@ pub(crate) fn mariadb_user_form_modal(
                 "用户名",
                 Input::new(&form.user).id("mariadb-user-form-user").w_full(),
                 palette,
-            ))
-            .child(field_row(
+            ));
+        if !postgres {
+            body = body.child(field_row(
                 "主机",
                 Input::new(&form.host).id("mariadb-user-form-host").w_full(),
                 palette,
             ));
+        }
     } else {
         let edit_label = if form.edit_host.is_empty() {
             form.edit_user.clone()
@@ -1390,21 +1450,23 @@ pub(crate) fn mariadb_user_form_modal(
 }
 
 pub(crate) fn mariadb_db_form_modal(
+    postgres: bool,
     form: &MariaDbDatabaseFormState,
     users: &[devhub_core::mariadb_runtime::MariaDbUser],
     palette: Palette,
     modal_offset: (f32, f32),
     cx: &mut Context<AppView>,
 ) -> AnyElement {
+    let default_owner = if postgres { "postgres" } else { "不绑定" };
     let bind_label = form
         .bind_user
         .as_ref()
-        .map(|(user, host)| format!("{user}@{host}"))
-        .unwrap_or_else(|| "不绑定".to_string());
+        .map(|(user, host)| if postgres { user.clone() } else { format!("{user}@{host}") })
+        .unwrap_or_else(|| default_owner.to_string());
     let entity = cx.entity().downgrade();
     let menu_users: Vec<(String, String)> = users
         .iter()
-        .filter(|user| user.user != "root" && user.user != "mariadb.sys")
+        .filter(|user| if postgres { user.user != "postgres" } else { user.user != "root" && user.user != "mariadb.sys" })
         .map(|user| (user.user.clone(), user.host.clone()))
         .collect();
     let selected = form.bind_user.clone();
@@ -1416,7 +1478,7 @@ pub(crate) fn mariadb_db_form_modal(
         .dropdown_menu(move |mut menu, _, _| {
             let entity_none = entity.clone();
             menu = menu.item(
-                PopupMenuItem::new("不绑定")
+                PopupMenuItem::new(default_owner)
                     .checked(selected.is_none())
                     .on_click(move |_, _, cx| {
                         let _ = entity_none.update(cx, |this, cx| {
@@ -1433,7 +1495,7 @@ pub(crate) fn mariadb_db_form_modal(
                 let host_value = host.clone();
                 let entity_click = entity.clone();
                 menu = menu.item(
-                    PopupMenuItem::new(format!("{user}@{host}"))
+                    PopupMenuItem::new(if postgres { user.clone() } else { format!("{user}@{host}") })
                         .checked(checked)
                         .on_click(move |_, _, cx| {
                             let _ = entity_click.update(cx, |this, cx| {
@@ -1461,7 +1523,7 @@ pub(crate) fn mariadb_db_form_modal(
             Input::new(&form.name).id("mariadb-db-form-name").w_full(),
             palette,
         ))
-        .child(field_row("绑定用户", dropdown.into_any_element(), palette));
+        .child(field_row(if postgres { "所有者" } else { "绑定用户" }, dropdown.into_any_element(), palette));
     let dialog = if let Some(error) = form.error.as_ref() {
         dialog.child(
             div()
@@ -1498,6 +1560,7 @@ pub(crate) fn mariadb_db_form_modal(
 }
 
 fn mariadb_status_bar(
+    engine: RuntimeTab,
     data: &AppData,
     palette: Palette,
     runtime: &MariaDbRuntime,
@@ -1505,8 +1568,8 @@ fn mariadb_status_bar(
     cx: &mut Context<AppView>,
 ) -> AnyElement {
     let busy_kind = ui.busy;
-    let status = runtime.status(&data.install_root, &data.state);
-    let has_version = status.version.is_some();
+    let status = runtime.status(&data.database_paths(engine), &data.state);
+    let has_version = status.version.as_ref().is_some_and(|v| engine != RuntimeTab::MySql || devhub_core::mysql_runtime::supported(v));
     let base_text = || match status.state {
         MariaDbState::Stopped => ("已停止", palette.muted),
         MariaDbState::Initializing => ("初始化中", palette.info),
@@ -1528,7 +1591,7 @@ fn mariadb_status_bar(
         .state
         .installed
         .iter()
-        .filter(|entry| entry.runtime == "mariadb")
+        .filter(|entry| entry.runtime == engine.id() && (engine != RuntimeTab::MySql || devhub_core::mysql_runtime::supported(&entry.version)))
         .map(|entry| (entry.version.clone(), entry.variant.clone()))
         .collect::<Vec<_>>();
     mariadb_entries.sort_by(|left, right| version_cmp(&right.0, &left.0));
@@ -1538,7 +1601,9 @@ fn mariadb_status_bar(
     ) || status.has_process
         || busy_kind.is_some();
 
-    let mariadb_label = if mariadb_entries.is_empty() {
+    let mariadb_label = if engine == RuntimeTab::MySql && !has_version {
+        "选择版本".to_string()
+    } else if mariadb_entries.is_empty() {
         "未安装".to_string()
     } else {
         status
@@ -1549,7 +1614,7 @@ fn mariadb_status_bar(
     let mariadb_entity = cx.entity().downgrade();
     let mariadb_menu_entries = mariadb_entries.clone();
     let selected_mariadb = status.version.clone();
-    let mariadb_disabled = mariadb_entries.is_empty() || busy;
+    let mariadb_disabled = mariadb_entries.is_empty() || busy || status.has_process;
     let mariadb_dropdown = Button::new("mariadb-global-version")
         .compact()
         .secondary()
@@ -1586,7 +1651,7 @@ fn mariadb_status_bar(
                 .flex_row()
                 .items_center()
                 .gap_2()
-                .child(div().text_sm().child("MariaDB"))
+                .child(div().text_sm().child(engine.label()))
                 .child(mariadb_dropdown)
                 .child(div().text_sm().text_color(state_color).child(state_text)),
         );
@@ -2162,7 +2227,7 @@ pub fn not_initialized(message: &str, palette: Palette) -> impl IntoElement {
                 .child(
                     div()
                         .text_sm()
-                        .child("先在终端运行 devhub init，然后重新打开 DevHub"),
+                        .child("请确认安装目录可写且未被占用，然后重新打开 DevHub"),
                 ),
         )
 }

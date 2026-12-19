@@ -18,6 +18,8 @@ pub mod site_runtime;
 pub mod sites;
 pub mod source;
 pub mod mariadb_runtime;
+pub mod mysql_runtime;
+pub use mariadb_runtime::postgresql_runtime;
 pub mod tomcat_runtime;
 pub mod state;
 pub mod state_writer;
@@ -38,7 +40,9 @@ pub use caddy_sites::{
     remove_site as caddy_remove_site,
     validate_caddyfile as validate_caddyfile_config, validate_site as validate_caddy_site,
 };
-pub use config::{Config, InitOptions, PathMode, init};
+pub use config::{
+    Config, InitOptions, PathMode, cleanup_environment_for_uninstall, init,
+};
 pub use downloads::{
     DownloadHistory, DownloadHistoryJob, DownloadRecord, DownloadSnapshot, read_history,
     read_snapshot, refresh_snapshot, write_history,

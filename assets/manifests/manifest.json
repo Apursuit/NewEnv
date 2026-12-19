@@ -590,7 +590,7 @@
                 "sources": [
                   {
                     "id": "official",
-                    "url": "https://windows.php.net/downloads/releases/php-8.6.0-nts-Win32-vs18-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-8.6.0-nts-Win32-vs18-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -619,7 +619,7 @@
                 "sources": [
                   {
                     "id": "official",
-                    "url": "https://windows.php.net/downloads/releases/php-8.5.13-nts-Win32-vs17-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-8.5.13-nts-Win32-vs17-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -648,7 +648,7 @@
                 "sources": [
                   {
                     "id": "official",
-                    "url": "https://windows.php.net/downloads/releases/php-8.4.28-nts-Win32-vs17-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-8.4.28-nts-Win32-vs17-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -677,7 +677,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -706,7 +706,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-8.2.36-nts-Win32-vs16-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-8.2.36-nts-Win32-vs16-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -735,7 +735,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-8.1.34-nts-Win32-vs16-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-8.1.34-nts-Win32-vs16-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -764,7 +764,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-8.0.30-nts-Win32-vs16-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-8.0.30-nts-Win32-vs16-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -793,7 +793,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-7.4.33-nts-Win32-vc15-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-7.4.33-nts-Win32-vc15-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -822,7 +822,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-7.3.33-nts-Win32-VC15-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-7.3.33-nts-Win32-VC15-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -851,7 +851,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-7.2.34-nts-Win32-VC15-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-7.2.34-nts-Win32-VC15-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -880,7 +880,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-7.1.33-nts-Win32-VC14-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-7.1.33-nts-Win32-VC14-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -909,7 +909,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-7.0.33-nts-Win32-VC14-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-7.0.33-nts-Win32-VC14-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -938,7 +938,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-5.6.40-nts-Win32-VC11-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-5.6.40-nts-Win32-VC11-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -967,7 +967,7 @@
                 "sources": [
                   {
                     "id": "official-archive",
-                    "url": "https://windows.php.net/downloads/releases/archives/php-5.5.38-nts-Win32-VC11-x64.zip",
+                    "url": "https://downloads.php.net/~windows/releases/archives/php-5.5.38-nts-Win32-VC11-x64.zip",
                     "priority": 10,
                     "region": "global"
                   }
@@ -2078,22 +2078,40 @@
                 "sha256": "849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b",
                 "sources": [
                   {
-                    "id": "official",
-                    "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
-                    "priority": 10,
-                    "region": "global"
-                  },
-                  {
                     "id": "tuna",
                     "url": "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/25/jdk/x64/windows/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "lzu",
+                    "url": "https://mirror.lzu.edu.cn/adoptium/25/jdk/x64/windows/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
                     "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/adoptium/25/jdk/x64/windows/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
+                    "priority": 30,
                     "region": "cn"
                   },
                   {
                     "id": "ustc",
                     "url": "https://mirrors.ustc.edu.cn/adoptium/releases/temurin25-binaries/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
-                    "priority": 30,
+                    "priority": 40,
                     "region": "cn"
+                  },
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
+                    "priority": 70,
+                    "region": "global"
                   }
                 ],
                 "postInstall": []
@@ -2117,16 +2135,34 @@
                 "sha256": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2",
                 "sources": [
                   {
-                    "id": "official",
-                    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
-                    "priority": 10,
-                    "region": "global"
-                  },
-                  {
                     "id": "tuna",
                     "url": "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/x64/windows/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "lzu",
+                    "url": "https://mirror.lzu.edu.cn/adoptium/21/jdk/x64/windows/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
                     "priority": 20,
                     "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/adoptium/21/jdk/x64/windows/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+                    "priority": 70,
+                    "region": "global"
                   }
                 ],
                 "postInstall": []
@@ -2150,16 +2186,34 @@
                 "sha256": "eafba0944f777abdc74d5aad16049c9b5a1275b6ce99e2939ba9f7f3e6f08c87",
                 "sources": [
                   {
-                    "id": "official",
-                    "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip",
-                    "priority": 10,
-                    "region": "global"
-                  },
-                  {
                     "id": "tuna",
                     "url": "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/17/jdk/x64/windows/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "lzu",
+                    "url": "https://mirror.lzu.edu.cn/adoptium/17/jdk/x64/windows/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip",
                     "priority": 20,
                     "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/adoptium/17/jdk/x64/windows/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip",
+                    "priority": 70,
+                    "region": "global"
                   }
                 ],
                 "postInstall": []
@@ -2183,22 +2237,40 @@
                 "sha256": "e4018284a707cbf7b76ac0daaaa8cfad256fb3282a4b0c1d8b2da2e8f3d14fcb",
                 "sources": [
                   {
-                    "id": "official",
-                    "url": "https://github.com/adoptium/temurin11-binaries/releases/download/jdk-11.0.33.1%2B1/OpenJDK11U-jdk_x64_windows_hotspot_11.0.33.1_1.zip",
-                    "priority": 10,
-                    "region": "global"
-                  },
-                  {
                     "id": "tuna",
                     "url": "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/11/jdk/x64/windows/OpenJDK11U-jdk_x64_windows_hotspot_11.0.33.1_1.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "lzu",
+                    "url": "https://mirror.lzu.edu.cn/adoptium/11/jdk/x64/windows/OpenJDK11U-jdk_x64_windows_hotspot_11.0.33.1_1.zip",
                     "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/adoptium/11/jdk/x64/windows/OpenJDK11U-jdk_x64_windows_hotspot_11.0.33.1_1.zip",
+                    "priority": 30,
                     "region": "cn"
                   },
                   {
                     "id": "ustc",
                     "url": "https://mirrors.ustc.edu.cn/adoptium/releases/temurin11-binaries/jdk-11.0.33.1%2B1/OpenJDK11U-jdk_x64_windows_hotspot_11.0.33.1_1.zip",
-                    "priority": 30,
+                    "priority": 40,
                     "region": "cn"
+                  },
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin11-binaries/releases/download/jdk-11.0.33.1%2B1/OpenJDK11U-jdk_x64_windows_hotspot_11.0.33.1_1.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin11-binaries/releases/download/jdk-11.0.33.1%2B1/OpenJDK11U-jdk_x64_windows_hotspot_11.0.33.1_1.zip",
+                    "priority": 70,
+                    "region": "global"
                   }
                 ],
                 "postInstall": []
@@ -2222,22 +2294,40 @@
                 "sha256": "c26f8d03fdebd096851fd1affedf1bffea065073931caa898ea4af64d06e8a47",
                 "sources": [
                   {
-                    "id": "official",
-                    "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jdk_x64_windows_hotspot_8u514b01.zip",
-                    "priority": 10,
-                    "region": "global"
-                  },
-                  {
                     "id": "tuna",
                     "url": "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/8/jdk/x64/windows/OpenJDK8U-jdk_x64_windows_hotspot_8u514b01.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "lzu",
+                    "url": "https://mirror.lzu.edu.cn/adoptium/8/jdk/x64/windows/OpenJDK8U-jdk_x64_windows_hotspot_8u514b01.zip",
                     "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/adoptium/8/jdk/x64/windows/OpenJDK8U-jdk_x64_windows_hotspot_8u514b01.zip",
+                    "priority": 30,
                     "region": "cn"
                   },
                   {
                     "id": "ustc",
                     "url": "https://mirrors.ustc.edu.cn/adoptium/releases/temurin8-binaries/jdk8u514-b01/OpenJDK8U-jdk_x64_windows_hotspot_8u514b01.zip",
-                    "priority": 30,
+                    "priority": 40,
                     "region": "cn"
+                  },
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jdk_x64_windows_hotspot_8u514b01.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jdk_x64_windows_hotspot_8u514b01.zip",
+                    "priority": 70,
+                    "region": "global"
                   }
                 ],
                 "postInstall": []
@@ -2261,9 +2351,15 @@
                 "sha256": "20f248ddd600f900cd9b235d50d54cdb27e7b750f140d381176a7612c53663cd",
                 "sources": [
                   {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u512-b09/OpenJDK8U-jdk_x64_windows_hotspot_8u512b09.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
                     "id": "official",
                     "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u512-b09/OpenJDK8U-jdk_x64_windows_hotspot_8u512b09.zip",
-                    "priority": 10,
+                    "priority": 20,
                     "region": "global"
                   }
                 ],
@@ -2288,9 +2384,15 @@
                 "sha256": "ea43d46ede95b51e44a12c66711706cddc762e0a766c54bccea18954e902b2aa",
                 "sources": [
                   {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u504-b01/OpenJDK8U-jdk_x64_windows_hotspot_8u504b01.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
                     "id": "official",
                     "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u504-b01/OpenJDK8U-jdk_x64_windows_hotspot_8u504b01.zip",
-                    "priority": 10,
+                    "priority": 20,
                     "region": "global"
                   }
                 ],

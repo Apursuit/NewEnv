@@ -146,6 +146,46 @@ pub fn processes_using_executable_root(root: &Path) -> Vec<u32> {
     pids
 }
 
+/// Same as [`processes_using_executable_root`], but ignores processes that
+/// are part of the uninstall itself: the cleanup CLI process and Inno Setup's
+/// `unins*.exe` uninstaller living directly under the install root.
+pub fn processes_blocking_uninstall(root: &Path) -> Vec<u32> {
+    let mut root_text = normalize_windows_path(root);
+    while root_text.len() > 3 && root_text.ends_with('\\') {
+        root_text.pop();
+    }
+    let root_key = root_text.trim_end_matches('\\');
+    let prefix = if root_text.ends_with('\\') {
+        root_text.clone()
+    } else {
+        format!("{root_text}\\")
+    };
+    let current = std::process::id();
+    let mut pids = Vec::new();
+    for (pid, _parent) in process_parent_map() {
+        if pid == 0 || pid == current {
+            continue;
+        }
+        let Some(image) = process_image_path(pid) else {
+            continue;
+        };
+        let image_text = normalize_windows_path(&image);
+        if !image_text.starts_with(&prefix) {
+            continue;
+        }
+        let (parent_text, name) = match image_text.rsplit_once('\\') {
+            Some(parts) => parts,
+            None => continue,
+        };
+        if parent_text.trim_end_matches('\\') == root_key && name.starts_with("unins") {
+            continue;
+        }
+        pids.push(pid);
+    }
+    pids.sort_unstable();
+    pids
+}
+
 pub fn read_log_tail(path: &Path, max_bytes: usize) -> String {
     let Ok(mut file) = fs::File::open(path) else {
         return String::new();
@@ -1094,7 +1134,7 @@ fn process_image_path(_pid: u32) -> Option<PathBuf> {
 }
 
 #[cfg(windows)]
-fn process_creation_time(pid: u32) -> Option<u64> {
+pub(crate) fn process_creation_time(pid: u32) -> Option<u64> {
     let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
     if handle.is_null() {
         return None;
@@ -1133,11 +1173,11 @@ fn process_creation_time(pid: u32) -> Option<u64> {
 }
 
 #[cfg(not(windows))]
-fn process_creation_time(_pid: u32) -> Option<u64> {
+pub(crate) fn process_creation_time(_pid: u32) -> Option<u64> {
     None
 }
 
-fn process_matches_executable(pid: u32, expected: &Path) -> bool {
+pub(crate) fn process_matches_executable(pid: u32, expected: &Path) -> bool {
     let Some(actual) = process_image_path(pid) else {
         return false;
     };
@@ -1312,7 +1352,8 @@ fn snapshot_plan_files(
     install_root: &Path,
     plan: &sites::SiteChangePlan,
 ) -> RtResult<Vec<(PathBuf, Option<Vec<u8>>)>> {
-    let mut paths = vec![sites::sites_path(install_root)];
+    let path = sites::sites_path(install_root);
+    let mut paths = vec![path.with_added_extension("bak"), path];
     for (path, _) in &plan.site_files_to_write {
         paths.push(path.clone());
     }
@@ -1347,7 +1388,7 @@ fn restore_snapshots(snapshots: &[(PathBuf, Option<Vec<u8>>)]) {
                 if let Some(parent) = path.parent() {
                     let _ = fs::create_dir_all(parent);
                 }
-                let _ = fs::write(path, bytes);
+                let _ = crate::util::replace(path, bytes);
             }
             None => {
                 let _ = fs::remove_file(path);
@@ -1365,6 +1406,10 @@ pub fn apply_site_change_with_runtime(
     force_restart_site: Option<&str>,
     force_start_site: Option<&str>,
 ) -> RtResult<Vec<String>> {
+    let _guard = crate::util::lock(&sites::sites_path(install_root)).map_err(|e| e.to_string())?;
+    if &sites::load_sites(install_root)? != store_before {
+        return Err("站点配置已更改，请刷新后重试".into());
+    }
     let effective_after = if force_restart_site.is_some() {
         store_before.clone()
     } else {
@@ -1979,6 +2024,7 @@ mod tests {
         let root = exe.parent().unwrap();
         let pids = processes_using_executable_root(root);
         assert!(pids.contains(&std::process::id()));
+        assert!(!processes_blocking_uninstall(root).contains(&std::process::id()));
         let empty = temp_dir("empty-root");
         assert!(processes_using_executable_root(&empty).is_empty());
         fs::remove_dir_all(empty).unwrap();

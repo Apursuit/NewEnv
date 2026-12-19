@@ -192,6 +192,7 @@ fn format_system_time(time: std::time::SystemTime) -> Option<String> {
 /// Rewrite `config/downloads.json` from the current `.part` files.
 /// Returns the snapshot that was written.
 pub fn refresh_snapshot(install_root: &Path) -> Result<DownloadSnapshot> {
+    let _guard = util::lock(&snapshot_path(install_root))?;
     let snapshot = DownloadSnapshot {
         schema_version: SNAPSHOT_SCHEMA_VERSION,
         records: scan_partials(install_root),

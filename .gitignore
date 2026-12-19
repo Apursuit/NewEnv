@@ -1,9 +1,12 @@
 /target
 /.ref/
 /.cargo/config.local.toml
+/.cargo/package-metadata.json
 /.workbuddy/
 /backups/
 /DevHub.zip
+/dist/
+/output/
 *.exe
 *.dll
 *.pdb

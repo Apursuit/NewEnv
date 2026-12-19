@@ -7,3 +7,6 @@ edition = "2024"
 async-channel = "2"
 devhub-core = { path = "../devhub-core" }
 gpui-kit = "=0.13.0"
+
+[build-dependencies]
+embed-resource = "3.0"

@@ -121,12 +121,8 @@ impl RuntimeAdapter for PhpAdapter {
     }
 
     fn smoke_check(&self, staging: &Path, version: &str) -> Result<()> {
-        run_smoke(
-            "php",
-            &staging.join("php.exe"),
-            "-v",
-            Some(vc_runtime_hint(version)),
-        )
+        let hint = vc_runtime_hint(version);
+        run_smoke("php", &staging.join("php.exe"), "-v", Some(&hint))
     }
 }
 
@@ -769,7 +765,13 @@ fn select_runtime_detailed(
             "{runtime} cannot be selected as a global version"
         )));
     }
+    let _pg_lock = (runtime == "postgresql")
+        .then(|| crate::util::lock(&crate::postgresql_runtime::operation_lock(&config.install_root)))
+        .transpose()?;
     let state = State::load(&config.install_root)?;
+    if runtime == "postgresql" {
+        crate::postgresql_runtime::check_switch(&config.install_root, &state)?;
+    }
     let installed = state
         .installed
         .iter()
@@ -900,7 +902,13 @@ pub fn use_llvm_mingw(version: &str, variant: &str) -> Result<Config> {
 /// active version, so they are removed when the runtime is deactivated.
 pub fn deactivate_runtime(runtime: &str) -> Result<Config> {
     let config = Config::load()?;
+    let _pg_lock = (runtime == "postgresql")
+        .then(|| crate::util::lock(&crate::postgresql_runtime::operation_lock(&config.install_root)))
+        .transpose()?;
     let state = State::load(&config.install_root)?;
+    if runtime == "postgresql" {
+        crate::postgresql_runtime::check_switch(&config.install_root, &state)?;
+    }
 
     if !state.active.contains_key(runtime) {
         return Err(DevHubError::NotFound(format!(
@@ -1022,6 +1030,9 @@ fn uninstall_runtime(
     deactivate: bool,
 ) -> Result<UninstallResult> {
     let config = Config::load()?;
+    let _pg_lock = (runtime == "postgresql")
+        .then(|| crate::util::lock(&crate::postgresql_runtime::operation_lock(&config.install_root)))
+        .transpose()?;
     let state = State::load(&config.install_root)?;
     if runtime == "php" {
         let nginx_referenced = crate::sites::sites_referencing_version(&config.install_root, runtime, version)
@@ -1087,7 +1098,7 @@ fn uninstall_runtime(
     }
 
     let entry = state.installed[position].clone();
-    if matches!(runtime, "nginx" | "php" | "caddy" | "mariadb") {
+    if matches!(runtime, "nginx" | "php" | "caddy" | "mariadb" | "mysql" | "postgresql") {
         let running = crate::site_runtime::processes_using_executable_root(&entry.path);
         if !running.is_empty() {
             let pids = running
@@ -1096,7 +1107,7 @@ fn uninstall_runtime(
                 .collect::<Vec<_>>()
                 .join("、");
             return Err(DevHubError::Blocked(format!(
-                "{runtime} {version} 仍有进程在运行（PID {pids}），请先停止相关 Nginx/php-cgi/Caddy/MariaDB 后再卸载"
+                "{runtime} {version} 仍有进程在运行（PID {pids}），请先停止相关进程再卸载"
             )));
         }
     }
@@ -1294,15 +1305,29 @@ fn python_runtime_hint(version: &str) -> Option<&'static str> {
     )
 }
 
-fn vc_runtime_hint(version: &str) -> &'static str {
+fn version_at_least(version: &str, major: u32, minor: u32) -> bool {
+    let mut parts = version.split('.');
+    let current_major = parts.next().and_then(|part| part.parse::<u32>().ok()).unwrap_or(0);
+    let current_minor = parts.next().and_then(|part| part.parse::<u32>().ok()).unwrap_or(0);
+    (current_major, current_minor) >= (major, minor)
+}
+
+fn vc_runtime_hint(version: &str) -> String {
     if version.starts_with("5.6") {
-        "PHP 5.6 requires the VC++ 2012 x64 runtime (msvcr110.dll); install it and retry."
+        "PHP 5.6 requires the VC++ 2012 x64 runtime (msvcr110.dll); install it and retry.".to_string()
     } else if version.starts_with("7.0") || version.starts_with("7.1") {
-        "PHP 7.0/7.1 requires the VC++ 2015 x64 runtime; install it and retry."
+        "PHP 7.0/7.1 requires the VC++ 2015 x64 runtime; install it and retry.".to_string()
     } else if version.starts_with("7.") {
-        "PHP 7.2-7.4 requires the VC++ 2015-2022 x64 runtime; install it and retry."
+        "PHP 7.2-7.4 requires the VC++ 2015-2022 x64 runtime; install it and retry.".to_string()
+    } else if version_at_least(version, 8, 6) {
+        let detected = crate::runtime_libs::vc14_runtime_version()
+            .unwrap_or_else(|| "未检测到".to_string());
+        let (min_major, min_minor) = crate::runtime_libs::VC14_MIN_VERSION;
+        format!(
+            "PHP {version} 使用 VS2026 构建，需要 Visual C++ 2015-2026 x64 运行库 {min_major}.{min_minor} 或更新版本（当前检测到 {detected}）。请安装最新版 VC++ Redistributable（https://aka.ms/vc14/vc_redist.x64.exe）后重试。"
+        )
     } else {
-        "Ensure the required VC++ 2015-2022 x64 runtime is installed and retry."
+        "Ensure the required VC++ 2015-2022 x64 runtime is installed and retry.".to_string()
     }
 }
 

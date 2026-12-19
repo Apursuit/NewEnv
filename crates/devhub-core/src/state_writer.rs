@@ -36,6 +36,7 @@ pub fn state_writer() -> &'static StateWriter {
             .spawn(move || {
                 while let Ok(Request::Mutate { root, op, done }) = rx.recv() {
                     let result = (|| -> Result<()> {
+                        let _guard = crate::util::lock(&crate::state::state_path(&root))?;
                         let mut state = State::load(&root)?;
                         op(&mut state)?;
                         state.save(&root)

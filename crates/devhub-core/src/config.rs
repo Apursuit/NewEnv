@@ -69,21 +69,104 @@ impl Config {
     }
 }
 
+pub const INSTALLER_INIT_MARKER: &str = "installer-init.ini";
+
+/// The installed layout keeps the application binaries, bootstrap.json and
+/// the development environment in one directory. `bin\devhub.exe` is the CLI
+/// copy placed on PATH, so its root is the parent of `bin`.
+pub fn executable_root() -> Result<PathBuf> {
+    let exe = env::current_exe()?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| DevHubError::InvalidRoot("cannot locate executable directory".into()))?;
+    let exe_name = exe
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let dir_name = dir
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if exe_name == "devhub.exe" && dir_name == "bin" {
+        if let Some(parent) = dir.parent() {
+            if parent.join("devhub-app.exe").is_file()
+                || parent.join("devhub.exe").is_file()
+                || parent.join("bootstrap.json").is_file()
+            {
+                return Ok(parent.to_path_buf());
+            }
+        }
+    }
+    Ok(dir.to_path_buf())
+}
+
 pub fn default_bootstrap_path() -> Result<PathBuf> {
-    let local_app_data = env::var_os("LOCALAPPDATA").ok_or_else(|| {
-        DevHubError::InvalidRoot("LOCALAPPDATA is not set; cannot locate bootstrap.json".into())
-    })?;
-    Ok(PathBuf::from(local_app_data)
-        .join("DevHub")
-        .join("bootstrap.json"))
+    Ok(executable_root()?.join("bootstrap.json"))
 }
 
 pub fn default_install_root() -> Result<PathBuf> {
-    let bootstrap = default_bootstrap_path()?;
-    bootstrap
-        .parent()
-        .map(Path::to_path_buf)
-        .ok_or_else(|| DevHubError::InvalidRoot("invalid bootstrap path".into()))
+    executable_root()
+}
+
+/// The installer records the user's PATH choice in a small marker file. The
+/// first GUI start consumes it while auto-initializing the install directory.
+pub fn installer_path_mode(install_root: &Path) -> PathMode {
+    let Ok(text) = fs::read_to_string(install_root.join(INSTALLER_INIT_MARKER)) else {
+        return PathMode::Skip;
+    };
+    for line in text.lines() {
+        if let Some((key, value)) = line.split_once('=') {
+            if key.trim().eq_ignore_ascii_case("path")
+                && value.trim().eq_ignore_ascii_case("add")
+            {
+                return PathMode::Add;
+            }
+        }
+    }
+    PathMode::Skip
+}
+
+pub fn clear_installer_marker(install_root: &Path) {
+    let _ = fs::remove_file(install_root.join(INSTALLER_INIT_MARKER));
+}
+
+/// Remove the environment changes owned by DevHub before its installation
+/// directory is deleted. User-modified variables are left untouched.
+pub fn cleanup_environment_for_uninstall(install_root: &Path) -> Result<()> {
+    let state = crate::util::optional(State::load(install_root))?;
+    let mut first_error = None;
+    if let Err(err) = crate::env::remove_path_entry(&install_root.join("bin")) {
+        first_error = Some(err);
+    }
+    if let Some(state) = state {
+        for (var, record) in &state.env_ownership {
+            let Some(managed) = record.managed_value.as_deref() else {
+                continue;
+            };
+            let Some(current) = crate::env::read_env_var(var)? else { continue; };
+            let still_managed = crate::env::path_matches(&current, Path::new(managed))
+                || current.eq_ignore_ascii_case(managed);
+            if !still_managed {
+                continue;
+            }
+            let previous = if record.taken_over {
+                record.original.as_deref()
+            } else {
+                None
+            };
+            if let Err(err) = crate::env::restore_env_var(var, previous) {
+                if first_error.is_none() {
+                    first_error = Some(err);
+                }
+            }
+        }
+    }
+    match first_error {
+        Some(err) => Err(err),
+        None => Ok(()),
+    }
 }
 
 pub fn init(options: InitOptions) -> Result<Config> {
@@ -92,23 +175,25 @@ pub fn init(options: InitOptions) -> Result<Config> {
         None => default_install_root()?,
     };
 
+    let bootstrap_path = install_root.join("bootstrap.json");
+    let _bootstrap = util::lock(&bootstrap_path)?;
+    let _ = util::optional(util::read_protected::<Bootstrap>(&bootstrap_path, SCHEMA_VERSION))?;
     validate_root(&install_root)?;
     fs::create_dir_all(&install_root)?;
     ensure_layout(&install_root)?;
 
-    if state_path(&install_root).exists() {
-        State::load(&install_root)?;
-    } else {
+    let _state = util::lock(&state_path(&install_root))?;
+    if util::optional(State::load(&install_root))?.is_none() {
         State::empty().save(&install_root)?;
     }
 
-    let bootstrap_path = default_bootstrap_path()?;
-    util::write_json_atomic(
+    util::write_protected(
         &bootstrap_path,
         &Bootstrap {
             schema_version: SCHEMA_VERSION,
             install_root: install_root.clone(),
         },
+        SCHEMA_VERSION,
     )?;
 
     if options.path_mode == PathMode::Add {
@@ -124,7 +209,7 @@ pub fn init(options: InitOptions) -> Result<Config> {
 impl Config {
     pub fn load() -> Result<Self> {
         let bootstrap_path = default_bootstrap_path()?;
-        let bootstrap: Bootstrap = match util::read_json(&bootstrap_path) {
+        let bootstrap: Bootstrap = match util::read_protected(&bootstrap_path, SCHEMA_VERSION) {
             Ok(value) => value,
             Err(DevHubError::Io(err)) if err.kind() == std::io::ErrorKind::NotFound => {
                 return Err(DevHubError::NotInitialized(format!(
@@ -208,10 +293,20 @@ fn validate_root(install_root: &Path) -> Result<()> {
             )));
         }
 
-        let mut entries = fs::read_dir(install_root)?;
+        let mut entries = fs::read_dir(install_root)?.filter(|entry| {
+            !matches!(entry, Ok(e) if e.file_name() == "bootstrap.json.lock" && e.path().is_file())
+        });
         let has_entries = entries.next().transpose()?.is_some();
-        let has_state = state_path(install_root).exists();
-        if has_entries && !has_state {
+        let has_state = state_path(install_root).try_exists()? || state_path(install_root).with_added_extension("bak").try_exists()?;
+        let has_program = install_root.join("devhub-app.exe").is_file()
+            || install_root.join("devhub.exe").is_file();
+        let has_managed_layout = ["bin", "versions", "cache", "config", "logs"]
+            .iter()
+            .any(|name| install_root.join(name).exists());
+        // The installer puts the two executables into the chosen directory
+        // before the first GUI start auto-initializes the environment.
+        let installer_layout = has_program && !has_managed_layout;
+        if has_entries && !has_state && !installer_layout {
             return Err(DevHubError::NonEmptyDirectory(format!(
                 "{} 非空且没有 DevHub 状态；请选择空目录",
                 install_root.display()

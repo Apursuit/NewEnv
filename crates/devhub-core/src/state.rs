@@ -130,11 +130,11 @@ impl State {
     }
 
     pub fn load(install_root: &Path) -> Result<Self> {
-        util::read_json(&state_path(install_root))
+        util::read_protected(&state_path(install_root), STATE_SCHEMA_VERSION)
     }
 
     pub fn save(&self, install_root: &Path) -> Result<()> {
-        util::write_json_atomic(&state_path(install_root), self)
+        util::write_protected(&state_path(install_root), self, STATE_SCHEMA_VERSION)
     }
 }
 

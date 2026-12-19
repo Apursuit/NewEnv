@@ -228,17 +228,14 @@ fn nginx_global_status_bar(
                 .child(div().text_xs().text_color(state_color).child(state_text)),
         );
     if active_version.is_none() {
-        let hint = if has_installed_versions {
-            "请选择已安装的 Nginx 版本"
-        } else {
-            "请先在「环境 → Nginx」安装一个 Nginx 版本"
-        };
-        left = left.child(
-            div()
-                .text_xs()
-                .text_color(palette.muted)
-                .child(hint),
-        );
+        if has_installed_versions {
+            left = left.child(
+                div()
+                    .text_xs()
+                    .text_color(palette.muted)
+                    .child("请选择已安装的 Nginx 版本"),
+            );
+        }
     } else if let Some(error) = status.last_error {
         left = left.child(
             div()
@@ -633,16 +630,6 @@ pub(crate) fn form_modal(
             palette,
         ))
         .child(field_row(
-            "启用站点",
-            Checkbox::new("site-form-enabled")
-                .label("启用")
-                .checked(form.enabled)
-                .on_change(cx.listener(|this, checked, _, cx| {
-                    this.set_site_form_enabled(*checked, cx);
-                })),
-            palette,
-        ))
-        .child(field_row(
             "监听地址",
             div()
                 .flex()
@@ -816,7 +803,7 @@ pub(crate) fn error_modal(
             div()
                 .text_xs()
                 .text_color(palette.muted)
-                .child("操作失败，已尝试自动回滚。"),
+                .child("操作未完成，请查看下方原因。"),
         )
         .child(
             div()
@@ -839,7 +826,7 @@ pub(crate) fn error_modal(
                 .flex_row()
                 .justify_end()
                 .child(
-                    Button::new("site-error-close")
+                    Button::new("site-error-dismiss")
                         .compact()
                         .primary()
                         .label("关闭")
