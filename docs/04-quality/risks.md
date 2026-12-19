@@ -28,7 +28,7 @@
 | R-20 | Nginx Windows 版为官方测试用途，无参数运行会启动服务；阶段 B 由 DevHub 托管启停 | 低 | 中 | 用户误以为运行时与系统服务一致；删除时进程占用 | 文档与 UI 明确进程由 DevHub Job Object 托管、不注册系统服务；站点配置仅改受控 include 标记块，写前备份；卸载走通用占用流程 | T-UNINSTALL-NGINX-01、发布文档 | 已接受 |
 | R-21 | Nginx legacy 版本（1.0.15–1.28.3）已 EOL，可能存在未修复漏洞 | 高 | 高 | 用户在生产或暴露服务时使用旧版本 | 标记 `channel: legacy`；安装时提示；文档建议仅用于兼容/研究，不承诺安全更新 | T-INSTALL-NGINX-01、发布文档 | 已接受 |
 | R-22 | 手动复制时误用其他版本的数据或遗漏凭据 | 中 | 高 | 无法启动或登录 | 按完整版本分目录，迁移前停库备份，按原版本复制数据和配置 | [迁移说明](../03-ux/mariadb.md) | 持续关注 |
-| R-23 | PostgreSQL 只有 EDB 单源，无国内镜像；且依赖系统 VC++，包内不自带 | 高 | 高 | 国内下载慢或中断；缺运行库时 smoke check 失败并回滚 | 下载支持续传；smoke check 失败提示安装 VC++ 2015-2022 x64；文档标注单源限制，不承诺镜像回退 | T-INSTALL-POSTGRES-01、T-UNINSTALL-POSTGRES-01 | 已接受 |
+| R-23 | PostgreSQL 只有 EDB 单源，无国内镜像；且依赖系统 VC++，包内不自带 | 高 | 高 | 国内下载慢或中断；缺运行库时 smoke check 失败并回滚 | 下载支持续传；smoke check 失败提示安装最新 VC++ v14（2015-2026）x64；文档标注单源限制，不承诺镜像回退 | T-INSTALL-POSTGRES-01、T-UNINSTALL-POSTGRES-01 | 已接受 |
 | R-24 | Node.js 的 `npm i -g` 全局包落在版本目录内，卸载版本会连带删除；Node 25+ 不再自带 corepack | 中 | 中 | 用户升级/删除版本后全局 CLI 突然消失；找不到 corepack | 文档明确全局包随版本删除、不自动迁移；corepack 需自行 `npm i -g corepack`；不 shim corepack | T-INSTALL-NODEJS-01、T-UNINSTALL-NODEJS-01、发布文档 | 已接受 |
 | R-25 | 系统已装 Node 时，`C:\Program Files\nodejs` 的 `npm.cmd` 可能与 DevHub 的 `npm.exe` 争抢 PATH 顺序 | 中 | 低 | cmd 下执行到旧 npm，版本与预期不符 | 安装流程把 DevHub `bin` 前置到用户 PATH；文档提示 `where npm` 自查 | T-SWITCH-NODEJS-01、发布文档 | 已接受 |
 | R-26 | MySQL 5.x 依赖系统 VC++ 运行库（5.5/5.6 需 2012，5.7 需 2013），包内不自带 | 高 | 中 | smoke check 失败；旧版 Windows 上缺 DLL 弹出系统错误框阻塞安装线程 | 按版本给出准确运行库提示；smoke check 前设置 `SetThreadErrorMode` 抑制子进程错误框；VM 预装对应运行库 | T-INSTALL-MYSQL-01、发布文档 | 已接受 |

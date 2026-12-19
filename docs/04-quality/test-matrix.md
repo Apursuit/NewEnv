@@ -110,13 +110,13 @@ ARM64 首期不支持，只验证“明确拒绝”的提示。
 | T-INSTALL-NODEJS-01 | P-01 | 安装 Node.js 3 个 LTS（26.15.0、24.24.0、22.24.0）与 legacy（20.20.2、18.20.8、16.20.2、14.21.3） | 下载、校验、解压、`node --version` smoke check 成功；状态为“已安装未激活”，legacy 提示 EOL；官方与 TUNA/腾讯云/南京大学/npmmirror 均可用，26 与 legacy 另有华为云（24/22 无华为云）；不生成全局 `npmrc` | P0 |
 | T-INSTALL-CANCEL-01 | P-01 | 下载中取消 | 无半安装状态；已有版本不受影响 | P0 |
 | T-INSTALL-CANCEL-02 | P-01 | 解压中取消 | 临时目录清理；无安装记录 | P1 |
-| T-INSTALL-ROOT-01 | P-01 | 运行安装器接受默认目录 `%LOCALAPPDATA%\DevHub`，默认勾选任务，首次打开 GUI | 安装目录只含 `devhub-app.exe`、`devhub.exe` 和卸载器；首启自动创建 `bin`（含 `devhub.exe`）、`versions/cache/config/logs`，`bootstrap.json` 位于该目录且 `installRoot` 正确；默认加入 PATH，标记文件被删除 | P0 |
+| T-INSTALL-ROOT-01 | P-01 | 运行安装器接受默认目录 `%LOCALAPPDATA%\DevHub`，默认勾选任务，首次打开 GUI | 安装目录含 `devhub-app.exe`、`devhub.exe`、`devhub.ico`、`LICENSE`、`THIRD-PARTY-NOTICES.txt`、`licenses\` 和卸载器，不含运行时；首启自动创建 `bin`（含 `devhub.exe`）、`versions/cache/config/logs`，`bootstrap.json` 位于该目录且 `installRoot` 正确；默认加入 PATH，标记文件被删除 | P0 |
 | T-INSTALL-ROOT-02 | P-07 | 安装器选择自定义目录 `D:\DevHub`（含取消 PATH/桌面快捷方式场景），首次打开 GUI | 程序与开发环境同目录；`bootstrap.json` 位于 `D:\DevHub`；取消勾选时不加 PATH、不建桌面快捷方式；未激活 shim 返回 `NotActive`；重启后仍使用该目录 | P0 |
 | T-INSTALL-ROOT-03 | P-09 | 安装器选择受保护目录/网络盘/可移动盘/光盘/未就绪盘符/盘符根 | 安装器拒绝并说明原因；不创建半安装 | P0 |
 | T-INSTALL-ROOT-04 | P-08 | 安装器选择含无关文件的非空目录 | 拒绝使用并提示选择空目录；不覆盖已有文件 | P1 |
 | T-INSTALL-ROOT-05 | P-02 | 删除/损坏 `bootstrap.json` | 缺失时 GUI 自动重新初始化当前安装目录；损坏时报错不静默覆盖 | P1 |
 | T-INSTALL-ROOT-06 | P-08 | 安装器选择含 `bin`/`config` 等 DevHub 同名项且无状态的目录 | 拒绝使用；不创建半安装；提示选择空目录 | P0 |
-| T-INSTALLER-01 | P-01 | 运行 `scripts\package.ps1` 后执行默认安装、首次启动、静默卸载 | 产出 `dist\DevHub_x64_setup.exe`；默认任务（PATH、桌面快捷方式）生效；卸载先移除 PATH/恢复 `JAVA_HOME` 接管记录，再删除整个安装目录、快捷方式和卸载登记 | P0 |
+| T-INSTALLER-01 | P-01 | 运行 `scripts\package.ps1` 后执行默认安装、首次启动、图形确认卸载；并尝试静默卸载 | 产出 `dist\DevHub_x64_setup.exe`；默认任务（PATH、桌面快捷方式）生效；卸载器提示数据将永久删除并要求确认，拒绝静默卸载；图形确认后先移除 PATH/恢复 `JAVA_HOME` 接管记录，再删除整个安装目录、快捷方式和卸载登记 | P0 |
 | T-INSTALLER-02 | P-01 | 安装器勾选加入 PATH 并在测试环境配置 `JAVA_HOME` 接管记录后卸载 | 只移除 DevHub 添加的 PATH 条目；`JAVA_HOME` 当前值仍为 DevHub 写入值时恢复原值，外部修改后保持不动 | P0 |
 
 ### 3.2 切换
