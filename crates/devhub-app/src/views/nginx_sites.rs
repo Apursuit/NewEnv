@@ -1,4 +1,5 @@
 use devhub_core::{
+    php_site,
     site_runtime::{ProcessState, SiteRuntime},
     sites::{self, Site},
 };
@@ -25,9 +26,16 @@ use crate::{
 
 pub type VersionSelect = Entity<SelectState<SearchableVec<SharedString>>>;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SiteFormTab {
+    Basic,
+    PhpConfig,
+}
+
 pub struct SiteFormState {
     pub is_new: bool,
     pub site_id: String,
+    pub active_tab: SiteFormTab,
     pub name: Entity<InputState>,
     pub enabled: bool,
     pub listen_address: String,
@@ -40,6 +48,14 @@ pub struct SiteFormState {
     pub php_select: VersionSelect,
     pub php_versions: Vec<String>,
     pub fastcgi_port: Option<u16>,
+    pub php_memory_limit: Entity<InputState>,
+    pub php_upload_max_filesize: Entity<InputState>,
+    pub php_post_max_size: Entity<InputState>,
+    pub php_max_execution_time: Entity<InputState>,
+    pub php_max_input_vars: Entity<InputState>,
+    pub php_display_errors: bool,
+    pub php_date_timezone: Entity<InputState>,
+    pub php_extensions: Vec<String>,
     pub error: Option<String>,
 }
 
@@ -560,7 +576,33 @@ pub(crate) fn form_modal(
     } else {
         "编辑站点"
     };
-    let _ = data;
+    let selected_php_version = form
+        .php_select
+        .read(cx)
+        .selected_value()
+        .map(|value| value.to_string());
+    let php_root = selected_php_version
+        .as_deref()
+        .and_then(|version| sites::installed_runtime_root(&data.state, "php", version));
+    let available_extensions = php_root
+        .as_deref()
+        .map(php_site::available_extensions)
+        .unwrap_or_default();
+    let mut extension_options = available_extensions.clone();
+    for extension in &form.php_extensions {
+        if !extension_options.contains(extension) {
+            extension_options.push(extension.clone());
+        }
+    }
+    let missing_extensions = if php_root.is_some() {
+        form.php_extensions
+            .iter()
+            .filter(|extension| !available_extensions.contains(extension))
+            .cloned()
+            .collect::<Vec<_>>()
+    } else {
+        Vec::new()
+    };
 
     let addr_local = if form.listen_address == "127.0.0.1" {
         Button::new("site-addr-local").compact().primary()
@@ -616,7 +658,7 @@ pub(crate) fn form_modal(
                 })),
         );
 
-    let mut body = div()
+    let mut basic_body = div()
         .flex()
         .flex_col()
         .flex_1()
@@ -670,7 +712,7 @@ pub(crate) fn form_modal(
         ));
 
     if form.php_enabled {
-        body = body
+        basic_body = basic_body
             .child(field_row(
                 "PHP 版本",
                 Select::new(&form.php_select)
@@ -697,43 +739,257 @@ pub(crate) fn form_modal(
             ));
     }
 
-    body = body
+    basic_body = basic_body.child(
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(palette.muted)
+                    .child("入口文件"),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_4()
+                    .child(
+                        Checkbox::new("site-form-index-php")
+                            .label("index.php")
+                            .checked(form.index_php)
+                            .disabled(!form.php_enabled)
+                            .on_change(cx.listener(|this, checked, _, cx| {
+                                this.set_site_form_index_php(*checked, cx);
+                            })),
+                    )
+                    .child(
+                        Checkbox::new("site-form-index-html")
+                            .label("index.html")
+                            .checked(form.index_html)
+                            .on_change(cx.listener(|this, checked, _, cx| {
+                                this.set_site_form_index_html(*checked, cx);
+                            })),
+                    ),
+            ),
+    );
+
+    let tab_bar = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_2()
+        .border_b_1()
+        .border_color(palette.border)
+        .pb_2()
         .child(
-            div()
-                .flex()
-                .flex_col()
-                .gap_2()
-                .child(
+            if form.active_tab == SiteFormTab::Basic {
+                Button::new("site-form-tab-basic").compact().primary()
+            } else {
+                Button::new("site-form-tab-basic").compact().ghost()
+            }
+            .label("基础信息")
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.set_site_form_tab(SiteFormTab::Basic, cx);
+            })),
+        )
+        .child(
+            if form.active_tab == SiteFormTab::PhpConfig {
+                Button::new("site-form-tab-php").compact().primary()
+            } else {
+                Button::new("site-form-tab-php").compact().ghost()
+            }
+            .label("PHP配置")
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.set_site_form_tab(SiteFormTab::PhpConfig, cx);
+            })),
+        );
+
+    let content: AnyElement = if form.active_tab == SiteFormTab::Basic {
+        basic_body.into_any_element()
+    } else {
+        let editable = form.php_enabled;
+        let no_php_root = editable && php_root.is_none();
+        let php_body = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .gap_3()
+            .min_h_0()
+            .overflow_y_scrollbar()
+            .id("site-form-php-scroll")
+            .when(!editable, |this| {
+                this.child(
                     div()
-                        .text_sm()
+                        .text_xs()
                         .text_color(palette.muted)
-                        .child("入口文件"),
+                        .child("勾选「启用 PHP」后可修改站点 PHP 配置。"),
                 )
-                .child(
+            })
+            .when(no_php_root, |this| {
+                this.child(
                     div()
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap_4()
-                        .child(
-                            Checkbox::new("site-form-index-php")
-                                .label("index.php")
-                                .checked(form.index_php)
-                                .disabled(!form.php_enabled)
-                                .on_change(cx.listener(|this, checked, _, cx| {
-                                    this.set_site_form_index_php(*checked, cx);
-                                })),
-                        )
-                        .child(
-                            Checkbox::new("site-form-index-html")
-                                .label("index.html")
-                                .checked(form.index_html)
-                                .on_change(cx.listener(|this, checked, _, cx| {
-                                    this.set_site_form_index_html(*checked, cx);
+                        .text_xs()
+                        .text_color(palette.warning)
+                        .child("请先在「基础信息」选择已安装的 PHP 版本。"),
+                )
+            })
+            .child(field_row(
+                "内存限制",
+                Input::new(&form.php_memory_limit)
+                    .id("site-form-php-memory-limit")
+                    .w_full()
+                    .disabled(!editable),
+                palette,
+            ))
+            .child(field_row(
+                "上传文件大小",
+                Input::new(&form.php_upload_max_filesize)
+                    .id("site-form-php-upload-max-filesize")
+                    .w_full()
+                    .disabled(!editable),
+                palette,
+            ))
+            .child(field_row(
+                "POST 大小上限",
+                Input::new(&form.php_post_max_size)
+                    .id("site-form-php-post-max-size")
+                    .w_full()
+                    .disabled(!editable),
+                palette,
+            ))
+            .child(field_row(
+                "最大执行时间",
+                Input::new(&form.php_max_execution_time)
+                    .id("site-form-php-max-execution-time")
+                    .w_full()
+                    .disabled(!editable),
+                palette,
+            ))
+            .child(field_row(
+                "输入变量上限",
+                Input::new(&form.php_max_input_vars)
+                    .id("site-form-php-max-input-vars")
+                    .w_full()
+                    .disabled(!editable),
+                palette,
+            ))
+            .child(field_row(
+                "显示错误",
+                Checkbox::new("site-form-php-display-errors")
+                    .label("display_errors")
+                    .checked(form.php_display_errors)
+                    .disabled(!editable)
+                    .on_change(cx.listener(|this, checked, _, cx| {
+                        this.set_site_form_display_errors(*checked, cx);
+                    })),
+                palette,
+            ))
+            .child(field_row(
+                "时区",
+                Input::new(&form.php_date_timezone)
+                    .id("site-form-php-date-timezone")
+                    .w_full()
+                    .disabled(!editable),
+                palette,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .gap_3()
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(palette.muted)
+                                    .child("扩展"),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(palette.muted)
+                                    .whitespace_normal()
+                                    .child(format!(
+                                        "已选 {} 项；扩展目录：{}",
+                                        form.php_extensions.len(),
+                                        php_root
+                                            .as_ref()
+                                            .map(|root| root.join("ext").display().to_string())
+                                            .unwrap_or_else(|| "-".into())
+                                    )),
+                            ),
+                    )
+                    .child(
+                        div().flex_shrink_0().child(
+                            Button::new("site-form-php-reset")
+                                .compact()
+                                .secondary()
+                                .label("恢复版本默认值")
+                                .disabled(!editable || php_root.is_none())
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.reset_site_php_config_defaults(window, cx);
                                 })),
                         ),
-                ),
-        );
+                    ),
+            )
+            .when(!missing_extensions.is_empty(), |this| {
+                this.child(
+                    div()
+                        .text_xs()
+                        .text_color(palette.danger)
+                        .child(format!(
+                            "当前 PHP 版本不提供已选扩展：{}",
+                            missing_extensions.join("、")
+                        )),
+                )
+            })
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .when(extension_options.is_empty() && editable && !no_php_root, |this| {
+                        this.child(
+                            div()
+                                .text_xs()
+                                .text_color(palette.muted)
+                                .child("当前 PHP 版本未发现可用扩展（ext\\php_*.dll）"),
+                        )
+                    })
+                    .children(extension_options.iter().map(|extension| {
+                        let checked = form.php_extensions.contains(extension);
+                        let toggle_name = extension.clone();
+                        div()
+                            .w(px(176.0))
+                            .child(
+                                Checkbox::new(format!("site-form-php-ext-{extension}"))
+                                    .label(extension.clone())
+                                    .checked(checked)
+                                    .disabled(!editable)
+                                    .on_change(cx.listener(move |this, checked, _, cx| {
+                                        this.toggle_site_form_php_extension(
+                                            &toggle_name,
+                                            *checked,
+                                            cx,
+                                        );
+                                    })),
+                            )
+                            .into_any_element()
+                    })),
+            );
+        php_body.into_any_element()
+    };
 
     let dialog = crate::views::modal_dialog(palette, 640.0, modal_offset)
         .h(px(640.0))
@@ -744,9 +1000,11 @@ pub(crate) fn form_modal(
             |this, cx| this.close_site_form(cx),
             cx,
         ))
-        .child(body)
+        .child(tab_bar)
+        .child(content)
         .when_some(form.error.as_ref(), |this, error| {
-            this.child(
+            let long_error = error.contains('\n') || error.chars().count() > 80;
+            let error_box: AnyElement = if long_error {
                 div()
                     .id("site-form-error")
                     .max_h(px(180.0))
@@ -758,8 +1016,23 @@ pub(crate) fn form_modal(
                     .text_xs()
                     .text_color(palette.danger)
                     .whitespace_normal()
-                    .child(error.clone()),
-            )
+                    .child(error.clone())
+                    .into_any_element()
+            } else {
+                div()
+                    .id("site-form-error")
+                    .flex_shrink_0()
+                    .p_2()
+                    .rounded_md()
+                    .border_1()
+                    .border_color(palette.danger)
+                    .text_xs()
+                    .text_color(palette.danger)
+                    .whitespace_normal()
+                    .child(error.clone())
+                    .into_any_element()
+            };
+            this.child(error_box)
         })
         .child(
             div()

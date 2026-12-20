@@ -62,12 +62,11 @@ php8ts.dll / php8.dll 等
 
 ### 3.4 安装后配置
 
-首期建议：
-
 1. 若 `php.ini` 不存在，复制 `php.ini-development` 为 `php.ini`；
 2. 保持 `extension_dir = "ext"`；
-3. 默认不启用额外扩展，文档说明如何手动开启；
-4. 不修改用户全局 `PHPRC`；PHP CLI 默认查找可执行文件同目录的 `php.ini`。
+3. 默认不启用额外扩展；该版本目录下的 `php.ini` 继续作为 PHP CLI 和未启用站点独立配置时的共享默认配置；
+4. 不修改用户全局 `PHPRC`；PHP CLI 默认查找可执行文件同目录的 `php.ini`；
+5. 站点级配置（`devhub-core::php_site`）：站点 `php.config.managed=true` 时基于对应版本 `php.ini` 生成 `<install_root>\config\php\<site-id>\php.ini`，注释基础配置中被托管的扩展/常用项行并追加站点值，写入绝对 `extension_dir`、所选 `extension`/`zend_extension`；启动该站点 `php-cgi` 时将 `PHPRC` 指向站点配置目录；保存前执行字段校验和 `php.exe` 预检，失败回滚。
 
 ### 3.5 shim
 

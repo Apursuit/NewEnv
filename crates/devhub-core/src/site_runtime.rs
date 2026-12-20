@@ -534,14 +534,20 @@ impl SiteRuntime {
                 version, port
             ),
         );
-        let php_root_text = php_root.to_string_lossy().to_string();
+        let php_config_dir = crate::php_site::prepare_php_cgi_env(
+            install_root,
+            &php_root,
+            &site.id,
+            &site.php.config,
+        )?;
+        let php_config_text = php_config_dir.to_string_lossy().to_string();
         let args = vec!["-b".to_string(), format!("127.0.0.1:{port}")];
         let mut process = spawn_managed(
             &exe,
             &args,
             &php_root,
             &log_path,
-            &[("PHPRC", php_root_text)],
+            &[("PHPRC", php_config_text)],
         )?;
         if let Err(err) = wait_php_ready(&mut process, port, &log_path) {
             let _ = process.terminate();
@@ -1307,13 +1313,14 @@ fn derive_intent(
     (RuntimeIntent::Save, None)
 }
 
-fn php_identity(site: &Site) -> Option<(String, u16)> {
+fn php_identity(site: &Site) -> Option<(String, u16, crate::php_site::SitePhpConfig)> {
     if !site.php.enabled {
         return None;
     }
     Some((
         site.php.version.clone().unwrap_or_default(),
         site.php.fastcgi_port.unwrap_or(0),
+        site.php.config.clone(),
     ))
 }
 
@@ -1343,9 +1350,23 @@ fn runtime_changed(before: &SiteStore, after: &SiteStore) -> bool {
         return true;
     }
     after_sites.iter().any(|site| match before.site(&site.id) {
-        Some(old) if old.enabled => old != *site,
+        Some(old) if old.enabled => nginx_runtime_site_changed(old, site),
         _ => true,
     })
+}
+
+/// PHP configuration only changes the site's php-cgi pool; it does not alter
+/// the generated Nginx vhost, so saving it should not reload Nginx.
+fn nginx_runtime_site_changed(old: &Site, new: &Site) -> bool {
+    old.enabled != new.enabled
+        || old.domains != new.domains
+        || old.listen != new.listen
+        || old.root != new.root
+        || old.index != new.index
+        || old.php.enabled != new.php.enabled
+        || old.php.version != new.php.version
+        || old.php.fastcgi_address != new.php.fastcgi_address
+        || old.php.fastcgi_port != new.php.fastcgi_port
 }
 
 fn snapshot_plan_files(
@@ -1752,8 +1773,12 @@ fn apply_runtime_change(
     let should_start = !running_nginx_before
         && active_version.is_some()
         && target_intent;
-    let nginx_runs_after = should_reload || should_start;
     let has_enabled_sites_after = after.sites.iter().any(|site| site.enabled);
+    let nginx_runs_after = if running_nginx_before {
+        !(should_reload && !has_enabled_sites_after)
+    } else {
+        should_start
+    };
 
     // 1. Prepare php-cgi pools needed by the new configuration. Pools that
     // will not be used by a running Nginx instance are not started on save.
@@ -1939,6 +1964,7 @@ mod tests {
                 version: None,
                 fastcgi_address: "127.0.0.1".into(),
                 fastcgi_port: None,
+                config: Default::default(),
             },
         }
     }

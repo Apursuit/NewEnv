@@ -26,6 +26,7 @@
 | `config/downloads.json`、`config/download-history.json` | 前者是可续传文件快照，后者是界面任务历史。二者不能互相替代 |
 | `config/sites.json`、`config/nginx/` | Nginx 站点定义和生成配置。站点不保存全局 Nginx 版本 |
 | `config/caddy-sites.json`、`config/caddy/Caddyfile` | Caddy 独立站点定义和生成配置 |
+| `config/php/<site-id>/php.ini` | Nginx/Caddy PHP 站点启用独立配置后生成的站点级 `php.ini`；仅由该站点 `php-cgi` 通过 `PHPRC` 使用，删除站点时清理；旧站点首次保存前继续使用 PHP 版本目录的 `php.ini` |
 | `data/<引擎>/<版本>/`、`config/<引擎>/<版本>/` | MySQL、MariaDB 和 PostgreSQL 的用户数据与凭据。版本号含补丁段，卸载时保留 |
 
 ## 安装、启用和卸载

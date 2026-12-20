@@ -11,7 +11,7 @@ use gpui_kit::{
 };
 
 use crate::{
-    app::{AppView, InstallJob, JobStatus},
+    app::{AppData, AppView, InstallJob, JobStatus},
     views::{Palette, runtimes::RuntimeTab},
 };
 
@@ -114,6 +114,7 @@ fn status_text(status: JobStatus) -> &'static str {
 pub fn content(
     jobs: &[&InstallJob],
     resumable: &[devhub_core::DownloadRecord],
+    data: Option<&AppData>,
     confirm_clear: bool,
     palette: Palette,
     cx: &mut Context<AppView>,
@@ -248,7 +249,7 @@ pub fn content(
                                 ),
                         )
                     })
-                    .children(jobs.iter().map(|job| job_row(job, palette, cx)))
+                    .children(jobs.iter().map(|job| job_row(job, data, palette, cx)))
                     .into_any_element()
             },
         )
@@ -366,10 +367,39 @@ fn job_speed_text(job: &InstallJob) -> String {
     }
 }
 
-fn job_row(job: &InstallJob, palette: Palette, cx: &mut Context<AppView>) -> AnyElement {
+fn job_activation_state(
+    job: &InstallJob,
+    state: Option<&devhub_core::State>,
+) -> (bool, bool) {
+    let Some(state) = state else {
+        return (false, false);
+    };
+    if RuntimeTab::from_id(job.runtime).is_none() {
+        return (false, false);
+    }
+    let installed = state.installed.iter().any(|entry| {
+        entry.runtime == job.runtime
+            && entry.version == job.version
+            && entry.variant == job.variant
+    });
+    let active = installed
+        && state
+            .active
+            .get(job.runtime)
+            .is_some_and(|key| key.version == job.version && key.variant == job.variant);
+    (installed, active)
+}
+
+fn job_row(
+    job: &InstallJob,
+    data: Option<&AppData>,
+    palette: Palette,
+    cx: &mut Context<AppView>,
+) -> AnyElement {
     let label = RuntimeTab::from_id(job.runtime)
         .map(RuntimeTab::label)
         .unwrap_or("运行时");
+    let (installed, active) = job_activation_state(job, data.map(|data| &data.state));
     let tone = status_tone(job.status, palette);
     let speed = job_speed_text(job);
     let progress = match (job.downloaded, job.total) {
@@ -523,29 +553,54 @@ fn job_row(job: &InstallJob, palette: Palette, cx: &mut Context<AppView>) -> Any
                         .child(div().flex_1().min_w(px(0.0)).child(source_line))
                         .child({
                             let id = job.id;
-                            let action = match job.status {
-                                JobStatus::Running => Button::new(format!("pause-{id}"))
-                                    .ghost()
-                                    .label("暂停")
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.pause_job(id, cx)
-                                    }))
-                                    .into_any_element(),
-                                JobStatus::Paused => Button::new(format!("resume-{id}"))
-                                    .ghost()
-                                    .label("继续")
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.resume_job(id, cx)
-                                    }))
-                                    .into_any_element(),
-                                JobStatus::Failed => Button::new(format!("retry-{id}"))
-                                    .ghost()
-                                    .label("重试")
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.retry_job(id, cx)
-                                    }))
-                                    .into_any_element(),
-                                JobStatus::Finished => div().into_any_element(),
+                            let action: Option<AnyElement> = match job.status {
+                                JobStatus::Running => Some(
+                                    Button::new(format!("pause-{id}"))
+                                        .ghost()
+                                        .label("暂停")
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.pause_job(id, cx)
+                                        }))
+                                        .into_any_element(),
+                                ),
+                                JobStatus::Paused => Some(
+                                    Button::new(format!("resume-{id}"))
+                                        .ghost()
+                                        .label("继续")
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.resume_job(id, cx)
+                                        }))
+                                        .into_any_element(),
+                                ),
+                                JobStatus::Failed => Some(
+                                    Button::new(format!("retry-{id}"))
+                                        .ghost()
+                                        .label("重试")
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.retry_job(id, cx)
+                                        }))
+                                        .into_any_element(),
+                                ),
+                                JobStatus::Finished if installed => Some(if active {
+                                    Button::new(format!("activated-{id}"))
+                                        .compact()
+                                        .secondary()
+                                        .label("已启用")
+                                        .tooltip("当前已启用版本")
+                                        .disabled(true)
+                                        .into_any_element()
+                                } else {
+                                    Button::new(format!("activate-job-{id}"))
+                                        .compact()
+                                        .secondary()
+                                        .label("启用")
+                                        .tooltip("启用此版本")
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.activate_job(id, cx)
+                                        }))
+                                        .into_any_element()
+                                }),
+                                JobStatus::Finished => None,
                             };
                             div()
                                 .flex()
@@ -580,9 +635,7 @@ fn job_row(job: &InstallJob, palette: Palette, cx: &mut Context<AppView>) -> Any
                                         .text_color(tone)
                                         .child(status_text(job.status)),
                                 )
-                                .when(job.status != JobStatus::Finished, |this| {
-                                    this.child(action)
-                                })
+                                .when_some(action, |this, action| this.child(action))
                         }),
                 )
                 .child({
@@ -647,6 +700,67 @@ mod tests {
             duration_ms: 0,
             active_since: None,
         }
+    }
+
+    fn installed(runtime: &str, version: &str, variant: &str) -> devhub_core::InstalledRuntime {
+        devhub_core::InstalledRuntime {
+            runtime: runtime.into(),
+            version: version.into(),
+            variant: variant.into(),
+            path: std::path::PathBuf::from("versions"),
+            source_url: String::new(),
+            sha256: String::new(),
+            installed_at: String::new(),
+            status: "installed".into(),
+            commands: std::collections::BTreeMap::new(),
+        }
+    }
+
+    fn state(
+        installed: Vec<devhub_core::InstalledRuntime>,
+        active: &[(&str, &str, &str)],
+    ) -> devhub_core::State {
+        devhub_core::State {
+            schema_version: 2,
+            active: active
+                .iter()
+                .map(|(runtime, version, variant)| {
+                    (
+                        (*runtime).to_string(),
+                        devhub_core::RuntimeKey {
+                            version: (*version).into(),
+                            variant: (*variant).into(),
+                        },
+                    )
+                })
+                .collect(),
+            installed,
+            env_ownership: std::collections::BTreeMap::new(),
+        }
+    }
+
+    #[test]
+    fn finished_job_can_enable_only_when_installed_and_not_active() {
+        let job = job("php", "8.4.28", "nts-x64");
+        let installed_state = state(vec![installed("php", "8.4.28", "nts-x64")], &[]);
+        assert_eq!(job_activation_state(&job, Some(&installed_state)), (true, false));
+
+        let active_state = state(
+            vec![installed("php", "8.4.28", "nts-x64")],
+            &[("php", "8.4.28", "nts-x64")],
+        );
+        assert_eq!(job_activation_state(&job, Some(&active_state)), (true, true));
+    }
+
+    #[test]
+    fn finished_job_hides_enable_after_uninstall_or_variant_mismatch() {
+        let job = job("php", "8.4.28", "nts-x64");
+        let uninstalled = state(vec![], &[]);
+        assert_eq!(job_activation_state(&job, Some(&uninstalled)), (false, false));
+
+        let wrong_variant = state(vec![installed("php", "8.4.28", "ts-x64")], &[]);
+        assert_eq!(job_activation_state(&job, Some(&wrong_variant)), (false, false));
+        assert_eq!(job_activation_state(&job, None), (false, false));
     }
 
     #[test]

@@ -1455,7 +1455,11 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
                 None
             };
             let php = if no_php {
-                devhub_core::CaddySitePhp::default()
+                let mut disabled = existing_php.clone().unwrap_or_default();
+                disabled.enabled = false;
+                disabled.version = None;
+                disabled.fastcgi_port = None;
+                disabled
             } else {
                 match php_version {
                     Some(version) => {
@@ -1468,6 +1472,10 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
                             version: Some(version),
                             fastcgi_address: "127.0.0.1".to_string(),
                             fastcgi_port: port,
+                            config: existing_php
+                                .as_ref()
+                                .map(|php| php.config.clone())
+                                .unwrap_or_default(),
                         }
                     }
                     None => existing_php.unwrap_or_default(),

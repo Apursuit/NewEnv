@@ -1559,6 +1559,22 @@ pub(crate) fn mariadb_db_form_modal(
     modal_backdrop(palette, dialog).into_any_element()
 }
 
+fn database_version_label(
+    has_entries: bool,
+    has_version: bool,
+    status_version: Option<&str>,
+) -> String {
+    if !has_entries {
+        "未安装".to_string()
+    } else if !has_version {
+        "选择版本".to_string()
+    } else {
+        status_version
+            .map(str::to_string)
+            .unwrap_or_else(|| "选择版本".to_string())
+    }
+}
+
 fn mariadb_status_bar(
     engine: RuntimeTab,
     data: &AppData,
@@ -1601,16 +1617,11 @@ fn mariadb_status_bar(
     ) || status.has_process
         || busy_kind.is_some();
 
-    let mariadb_label = if engine == RuntimeTab::MySql && !has_version {
-        "选择版本".to_string()
-    } else if mariadb_entries.is_empty() {
-        "未安装".to_string()
-    } else {
-        status
-            .version
-            .clone()
-            .unwrap_or_else(|| "选择版本".to_string())
-    };
+    let mariadb_label = database_version_label(
+        !mariadb_entries.is_empty(),
+        has_version,
+        status.version.as_deref(),
+    );
     let mariadb_entity = cx.entity().downgrade();
     let mariadb_menu_entries = mariadb_entries.clone();
     let selected_mariadb = status.version.clone();
@@ -2185,6 +2196,21 @@ mod tests {
         assert_eq!(version_cmp("3.9.13", "3.5.4"), Ordering::Greater);
         assert_eq!(version_cmp("3.5.4", "2.7.18"), Ordering::Greater);
         assert_eq!(version_cmp("2.7.18", "2.7.17"), Ordering::Greater);
+    }
+
+    #[test]
+    fn database_version_label_matches_empty_and_active_states() {
+        assert_eq!(database_version_label(false, false, None), "未安装");
+        assert_eq!(database_version_label(false, false, Some("5.5.62")), "未安装");
+        assert_eq!(database_version_label(true, false, None), "选择版本");
+        assert_eq!(
+            database_version_label(true, false, Some("5.5.62")),
+            "选择版本"
+        );
+        assert_eq!(
+            database_version_label(true, true, Some("8.4.13.1")),
+            "8.4.13.1"
+        );
     }
 
     #[test]

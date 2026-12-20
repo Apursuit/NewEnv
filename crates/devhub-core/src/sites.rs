@@ -1,3 +1,4 @@
+use crate::php_site::{self, SitePhpConfig};
 use crate::state::{InstalledRuntime, State};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -10,8 +11,8 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-pub const SITES_SCHEMA_VERSION: u32 = 2;
-const SITES_SCHEMA_VERSION_LEGACY: u32 = 1;
+pub const SITES_SCHEMA_VERSION: u32 = 3;
+const SITES_SCHEMA_VERSION_MIN: u32 = 1;
 pub const FASTCGI_PORT_START: u16 = 9000;
 pub const FASTCGI_PORT_END: u16 = 9100;
 pub const NGINX_INCLUDE_BEGIN: &str = "# BEGIN DEVHUB SITES";
@@ -68,6 +69,8 @@ pub struct SitePhp {
     pub version: Option<String>,
     pub fastcgi_address: String,
     pub fastcgi_port: Option<u16>,
+    #[serde(default)]
+    pub config: SitePhpConfig,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,8 +102,10 @@ pub struct SiteChangePlan {
     pub nginx_diffs: Vec<FileDiff>,
     pub site_files_to_write: Vec<(PathBuf, String)>,
     pub site_files_to_remove: Vec<PathBuf>,
+    pub php_config_dirs_to_remove: Vec<PathBuf>,
     pub nginx_patches: Vec<(PathBuf, String)>,
     pub validate_nginx_versions: Vec<String>,
+    pub validate_php_sites: Vec<String>,
     pub disabled_validation_sites: Vec<Site>,
     pub log_dirs_to_create: Vec<PathBuf>,
     pub log_dirs_to_remove: Vec<PathBuf>,
@@ -164,16 +169,15 @@ pub fn load_sites(install_root: &Path) -> SiteResult<SiteStore> {
         .map_err(|e| format!("读取 {} 失败：{e}", path.display()))? else {
         return Ok(SiteStore::empty());
     };
-    if store.schema_version != SITES_SCHEMA_VERSION
-        && store.schema_version != SITES_SCHEMA_VERSION_LEGACY
-    {
+    if !(SITES_SCHEMA_VERSION_MIN..=SITES_SCHEMA_VERSION).contains(&store.schema_version) {
         return Err(format!(
             "不支持的 sites.json schemaVersion: {}",
             store.schema_version
         ));
     }
     // v1 stored a per-site `nginxVersion`; v2 uses the single globally active
-    // Nginx version. Unknown fields are ignored by serde during migration.
+    // Nginx version; v3 adds optional per-site PHP configuration. Unknown
+    // fields are ignored by serde during migration.
     store.schema_version = SITES_SCHEMA_VERSION;
     Ok(store)
 }
@@ -228,6 +232,7 @@ pub fn normalize_site(site: &mut Site) {
     }
     site.index = index;
     site.php.fastcgi_address = site.php.fastcgi_address.trim().to_ascii_lowercase();
+    site.php.config.normalize();
 }
 
 pub fn validate_site(store: &SiteStore, candidate: &Site, state: &State) -> Vec<String> {
@@ -296,13 +301,21 @@ pub fn validate_site(store: &SiteStore, candidate: &Site, state: &State) -> Vec<
         errors.push("FastCGI 地址目前仅支持 127.0.0.1".to_string());
     }
     if candidate.php.enabled {
+        let mut php_root = None;
         match candidate.php.version.as_deref() {
             Some(version) if !version.trim().is_empty() => {
                 if !runtime_version_installed(state, "php", version) {
                     errors.push(format!("PHP 版本 {version} 尚未安装"));
+                } else {
+                    php_root = installed_runtime_root(state, "php", version);
                 }
             }
             _ => errors.push("启用 PHP 时必须选择 PHP 版本".to_string()),
+        }
+        if candidate.php.config.managed {
+            if let Some(root) = php_root.as_deref() {
+                errors.extend(php_site::validate_php_config(Some(root), &candidate.php.config));
+            }
         }
         match candidate.php.fastcgi_port {
             Some(port)
@@ -804,8 +817,10 @@ fn prepare_site_change_inner(
         nginx_diffs: Vec::new(),
         site_files_to_write: Vec::new(),
         site_files_to_remove: Vec::new(),
+        php_config_dirs_to_remove: Vec::new(),
         nginx_patches: Vec::new(),
         validate_nginx_versions: Vec::new(),
+        validate_php_sites: Vec::new(),
         disabled_validation_sites: Vec::new(),
         log_dirs_to_create: Vec::new(),
         log_dirs_to_remove: Vec::new(),
@@ -851,6 +866,31 @@ fn prepare_site_change_inner(
                     .push((conf_path.clone(), new_conf));
             }
         }
+        let php_conf_path = php_site::php_site_config_path(install_root, &site.id);
+        if site.php.enabled && site.php.config.managed {
+            let version = site
+                .php
+                .version
+                .as_deref()
+                .ok_or_else(|| format!("站点「{}」启用了 PHP 但未指定 PHP 版本", site.name))?;
+            let php_root = installed_runtime_root(state, "php", version)
+                .ok_or_else(|| format!("PHP 版本 {version} 尚未安装"))?;
+            let new_php_ini = php_site::generate_php_ini(&php_root, &site.id, &site.php.config)?;
+            let old_php_ini = fs::read_to_string(&php_conf_path).unwrap_or_default();
+            if old_php_ini != new_php_ini {
+                plan.site_diffs.push(FileDiff {
+                    path: php_conf_path.clone(),
+                    old: old_php_ini.clone(),
+                    new: new_php_ini.clone(),
+                    lines: diff_lines(&old_php_ini, &new_php_ini),
+                });
+                plan.site_files_to_write
+                    .push((php_conf_path, new_php_ini));
+            }
+            plan.validate_php_sites.push(site.id.clone());
+        } else {
+            schedule_php_ini_removal(&mut plan, install_root, &site.id);
+        }
         if !site.enabled {
             plan.disabled_validation_sites.push(site.clone());
         }
@@ -869,6 +909,7 @@ fn prepare_site_change_inner(
                 });
                 plan.site_files_to_remove.push(conf_path);
             }
+            schedule_php_ini_removal(&mut plan, install_root, &before.id);
             plan.log_dirs_to_remove
                 .push(site_log_dir(install_root, &before.id));
         }
@@ -998,6 +1039,23 @@ pub fn apply_site_change_with_options(
             }
         }
 
+        for site_id in &plan.validate_php_sites {
+            let site = plan
+                .store_after
+                .site(site_id)
+                .ok_or_else(|| format!("站点 {site_id} 不存在"))?;
+            let version = site
+                .php
+                .version
+                .as_deref()
+                .ok_or_else(|| format!("站点「{}」启用了 PHP 但未指定 PHP 版本", site.name))?;
+            let php_root = installed_runtime_root(state, "php", version)
+                .ok_or_else(|| format!("PHP 版本 {version} 尚未安装"))?;
+            let config_dir = php_site::php_site_config_dir(install_root, site_id);
+            php_site::validate_php_ini_with_binary(&php_root, &config_dir, &site.php.config)
+                .map_err(|err| format!("站点「{}」PHP 配置校验失败：\n{err}", site.name))?;
+        }
+
         for version in &plan.validate_nginx_versions {
             let root = installed_runtime_root(state, "nginx", version)
                 .ok_or_else(|| format!("Nginx 版本 {version} 尚未安装"))?;
@@ -1020,6 +1078,9 @@ pub fn apply_site_change_with_options(
         if options.remove_log_dirs {
             warnings.extend(cleanup_site_log_dirs(&plan.log_dirs_to_remove));
         }
+        warnings.extend(php_site::cleanup_php_config_dirs(
+            &plan.php_config_dirs_to_remove,
+        ));
         Ok(SiteApplyOutcome { warnings })
     })();
 
@@ -1039,6 +1100,15 @@ pub fn apply_site_change_with_options(
         }
     }
     result
+}
+
+fn schedule_php_ini_removal(plan: &mut SiteChangePlan, install_root: &Path, site_id: &str) {
+    let path = php_site::php_site_config_path(install_root, site_id);
+    if path.exists() {
+        plan.site_files_to_remove.push(path);
+        plan.php_config_dirs_to_remove
+            .push(php_site::php_site_config_dir(install_root, site_id));
+    }
 }
 
 pub fn cleanup_site_log_dirs(dirs: &[PathBuf]) -> Vec<String> {
@@ -1274,6 +1344,7 @@ mod tests {
                 version: Some("8.4.28".into()),
                 fastcgi_address: "127.0.0.1".into(),
                 fastcgi_port: Some(9000),
+                config: SitePhpConfig::default(),
             },
         }
     }
@@ -1463,6 +1534,74 @@ mod tests {
         assert!(plan.site_diffs.is_empty());
         assert!(plan.nginx_patches.is_empty());
         assert_eq!(plan.validate_nginx_versions, vec!["1.31.11".to_string()]);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn prepares_generated_site_php_ini() {
+        let dir = std::env::temp_dir().join(format!(
+            "devhub-sites-php-ini-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        let site_root = dir.join("root");
+        let php_root = dir.join("php");
+        let nginx_root = dir.join("nginx");
+        fs::create_dir_all(&site_root).unwrap();
+        fs::create_dir_all(php_root.join("ext")).unwrap();
+        fs::create_dir_all(nginx_root.join("conf")).unwrap();
+        fs::write(php_root.join("ext").join("php_mysqli.dll"), b"").unwrap();
+        fs::write(
+            php_root.join("php.ini-development"),
+            "memory_limit = 128M\n",
+        )
+        .unwrap();
+        fs::write(
+            nginx_root.join("conf").join("nginx.conf"),
+            "events {}\nhttp {\n}\n",
+        )
+        .unwrap();
+
+        let mut state = State::empty();
+        state.installed.push(installed(
+            "nginx",
+            "1.31.11",
+            &nginx_root.to_string_lossy(),
+        ));
+        state.installed.push(installed(
+            "php",
+            "8.4.28",
+            &php_root.to_string_lossy(),
+        ));
+        state.active.insert(
+            "nginx".into(),
+            crate::state::RuntimeKey {
+                version: "1.31.11".into(),
+                variant: "windows-x64".into(),
+            },
+        );
+
+        let mut site = base_site("site-php-ini01", &site_root.to_string_lossy());
+        site.php.config = SitePhpConfig {
+            managed: true,
+            extensions: vec!["mysqli".into()],
+            memory_limit: Some("256M".into()),
+            ..Default::default()
+        };
+        normalize_site(&mut site);
+        let mut store_after = SiteStore::empty();
+        store_after.sites.push(site.clone());
+        let plan = prepare_site_change(&dir, &state, &SiteStore::empty(), store_after).unwrap();
+        let php_ini_path = php_site::php_site_config_path(&dir, &site.id);
+        let (_, content) = plan
+            .site_files_to_write
+            .iter()
+            .find(|(path, _)| path == &php_ini_path)
+            .expect("php.ini should be generated");
+        assert!(content.contains("extension = mysqli"));
+        assert!(content.contains("memory_limit = 256M"));
+        assert!(content.contains("extension_dir = \""));
+        assert_eq!(plan.validate_php_sites, vec![site.id.clone()]);
         fs::remove_dir_all(&dir).unwrap();
     }
 

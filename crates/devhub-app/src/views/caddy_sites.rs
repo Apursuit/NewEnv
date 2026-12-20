@@ -37,6 +37,7 @@ pub struct CaddyFormState {
     pub php_enabled: bool,
     pub php_select: Entity<SelectState<SearchableVec<SharedString>>>,
     pub fastcgi_port: Option<u16>,
+    pub php_config: devhub_core::SitePhpConfig,
     pub error: Option<String>,
 }
 
@@ -612,7 +613,8 @@ pub(crate) fn form_modal(
         .child(body);
 
     let dialog = if let Some(error) = form.error.as_ref() {
-        dialog.child(
+        let long_error = error.contains('\n') || error.chars().count() > 80;
+        let error_box: AnyElement = if long_error {
             div()
                 .id("caddy-site-form-error")
                 .max_h(px(180.0))
@@ -624,8 +626,23 @@ pub(crate) fn form_modal(
                 .text_xs()
                 .text_color(palette.danger)
                 .whitespace_normal()
-                .child(error.clone()),
-        )
+                .child(error.clone())
+                .into_any_element()
+        } else {
+            div()
+                .id("caddy-site-form-error")
+                .flex_shrink_0()
+                .p_2()
+                .rounded_md()
+                .border_1()
+                .border_color(palette.danger)
+                .text_xs()
+                .text_color(palette.danger)
+                .whitespace_normal()
+                .child(error.clone())
+                .into_any_element()
+        };
+        dialog.child(error_box)
     } else {
         dialog
     };

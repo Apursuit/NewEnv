@@ -11,6 +11,7 @@ pub mod error;
 pub mod install;
 pub mod logging;
 pub mod manifest;
+pub mod php_site;
 pub mod runtime_libs;
 pub mod settings;
 pub mod shim;
@@ -75,6 +76,7 @@ pub use logging::{Logs, clear_log, clear_logs, log_error, log_info, read_logs};
 pub use runtime_libs::{
     LibraryStatus, RUNTIME_LIBRARIES, RuntimeLibrary, is_library_installed, library_statuses,
 };
+pub use php_site::SitePhpConfig;
 pub use manifest::{
     ArtifactSpec, SourceSpec, go_artifact, go_version_channels, java_artifact,
     java_version_channels, llvm_mingw_artifact, llvm_mingw_version_channels, mariadb_artifact,

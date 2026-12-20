@@ -35,3 +35,4 @@
 | R-27 | Nginx 站点配置写入受控 include 或生成站点 `.conf` 失败，导致 `nginx -t` 校验不通过 | 中 | 高 | 站点无法加载；全局 `nginx.conf` 被破坏；启用状态与磁盘不一致 | 只修改受控 include 标记块；写前备份 `nginx.conf`；先写配置再执行 `nginx -t`，失败回滚站点文件、`enabled.conf` 与 `nginx.conf`；错误弹窗展示完整输出 | T-SITE-01、phase-a-vm-checklist | 缓解中 |
 | R-28 | 阶段 B 进程管理误杀无关进程、端口竞态或遗留孤儿进程 | 中 | 高 | 占用错误端口；DevHub 崩溃后残留 Nginx/php-cgi；误终止其它进程 | Windows Job Object（KILL_ON_JOB_CLOSE）+ 进程树终止；停止前校验 PID 与可执行路径；php-cgi 启动前检查端口并启动后确认监听，失败不改持久化端口；不回滚时明确提示；真实 Nginx/php-cgi 冒烟验证并完成 VM 验证 | T-SITE-04、phase-b-vm-checklist | 已验证通过 |
 | R-29 | 数据库凭据保存在本地明文配置 | 中 | 高 | 排障或备份时泄露密码 | 分享前移除凭据，发布前评估存储保护 | MySQL、MariaDB 配置和错误日志 | 待处理 |
+| R-30 | 站点级 PHP 配置生成错误或所选扩展与当前 PHP 版本不匹配，导致站点 php-cgi 启动失败或配置丢失 | 中 | 中 | 页面 500、扩展未加载、保存失败 | 生成前校验大小/时区/扩展可用性；用对应版本 `php.exe` 预检生成配置和模块加载；写入失败回滚旧 `php.ini` 并尝试恢复旧 php-cgi；旧站点未保存前继续继承版本 `php.ini`；不自动下载 PECL 扩展 | T-SITE-05 | 缓解中 |

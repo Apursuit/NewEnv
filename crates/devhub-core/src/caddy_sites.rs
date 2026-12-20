@@ -7,6 +7,7 @@
 
 use crate::{
     error::Result,
+    php_site::{self, SitePhpConfig},
     site_runtime::{ManagedProcess, spawn_managed},
     state::State,
     util,
@@ -36,7 +37,8 @@ fn caddy_output(exe: &Path, args: &[&str]) -> std::io::Result<std::process::Outp
     command.output()
 }
 
-pub const CADDY_SITES_SCHEMA_VERSION: u32 = 1;
+pub const CADDY_SITES_SCHEMA_VERSION: u32 = 2;
+const CADDY_SITES_SCHEMA_VERSION_MIN: u32 = 1;
 const CADDYFILE_NAME: &str = "Caddyfile";
 const CADDY_LOG_NAME: &str = "devhub.log";
 const ADMIN_PORT: u16 = 2019;
@@ -92,6 +94,8 @@ pub struct CaddySitePhp {
     pub fastcgi_address: String,
     #[serde(default)]
     pub fastcgi_port: Option<u16>,
+    #[serde(default)]
+    pub config: SitePhpConfig,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,6 +148,8 @@ enum PhpPidEntry {
         version: String,
         #[serde(default)]
         port: u16,
+        #[serde(default)]
+        config_fingerprint: String,
     },
     Legacy(u32),
 }
@@ -177,7 +183,14 @@ fn write_php_pids(install_root: &Path, pids: &std::collections::BTreeMap<String,
     }
 }
 
-fn record_php_pid(install_root: &Path, site_id: &str, pid: u32, version: &str, port: u16) {
+fn record_php_pid(
+    install_root: &Path,
+    site_id: &str,
+    pid: u32,
+    version: &str,
+    port: u16,
+    config_fingerprint: &str,
+) {
     let Ok(_guard) = util::lock(&caddy_php_pids_path(install_root)) else { return };
     let mut pids = read_php_pids(install_root);
     pids.insert(
@@ -186,6 +199,7 @@ fn record_php_pid(install_root: &Path, site_id: &str, pid: u32, version: &str, p
             pid,
             version: version.to_string(),
             port,
+            config_fingerprint: config_fingerprint.to_string(),
         },
     );
     write_php_pids(install_root, &pids);
@@ -235,17 +249,25 @@ pub fn cli_start_php(install_root: &Path, state: &State) -> Result<()> {
         }
         let wanted_version = site.php.version.as_deref().unwrap_or("");
         let wanted_port = site.php.fastcgi_port.unwrap_or(0);
+        let wanted_fingerprint = php_site::config_fingerprint(&site.php.config);
         if let Some(entry) = pids.get(&site.id) {
             let same_config = match entry {
-                PhpPidEntry::Record { version, port, .. } => {
-                    version == wanted_version && *port == wanted_port
+                PhpPidEntry::Record {
+                    version,
+                    port,
+                    config_fingerprint,
+                    ..
+                } => {
+                    version == wanted_version
+                        && *port == wanted_port
+                        && config_fingerprint == &wanted_fingerprint
                 }
                 PhpPidEntry::Legacy(_) => false,
             };
             if same_config && pid_alive(entry.pid()) {
                 continue;
             }
-            // Config changed (version/port): stop the old process and respawn.
+            // Config changed (version/port/php.ini): stop the old process and respawn.
             let old_pid = entry.pid();
             if pid_alive(old_pid) {
                 kill_pid_tree(old_pid);
@@ -260,6 +282,7 @@ pub fn cli_start_php(install_root: &Path, state: &State) -> Result<()> {
                         pid,
                         version: wanted_version.to_string(),
                         port: wanted_port,
+                        config_fingerprint: wanted_fingerprint.clone(),
                     },
                 );
             }
@@ -323,11 +346,17 @@ fn spawn_php_detached(
     let log_err = log
         .try_clone()
         .map_err(|err| format!("复制 php-cgi 日志句柄失败：{err}"))?;
+    let php_config_dir = php_site::prepare_php_cgi_env(
+        install_root,
+        &php_root,
+        &site.id,
+        &site.php.config,
+    )?;
     let mut command = Command::new(&exe);
     command
         .args(["-b", &format!("127.0.0.1:{port}")])
         .current_dir(&php_root)
-        .env("PHPRC", php_root.to_string_lossy().to_string())
+        .env("PHPRC", php_config_dir.to_string_lossy().to_string())
         .stdin(Stdio::null())
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(log_err));
@@ -528,12 +557,15 @@ pub fn load_sites(install_root: &Path) -> SiteResult<CaddySiteStore> {
         .map_err(|e| format!("读取 {} 失败：{e}", path.display()))? else {
         return Ok(CaddySiteStore::empty());
     };
-    if store.schema_version != CADDY_SITES_SCHEMA_VERSION {
+    if !(CADDY_SITES_SCHEMA_VERSION_MIN..=CADDY_SITES_SCHEMA_VERSION)
+        .contains(&store.schema_version)
+    {
         return Err(format!(
             "不支持的 Caddy 站点配置版本 {}（期望 {}）",
             store.schema_version, CADDY_SITES_SCHEMA_VERSION
         ));
     }
+    store.schema_version = CADDY_SITES_SCHEMA_VERSION;
     for site in &mut store.sites {
         normalize_site(site);
     }
@@ -556,6 +588,7 @@ fn normalize_site(site: &mut CaddySite) {
     if site.php.fastcgi_address.trim().is_empty() {
         site.php.fastcgi_address = "127.0.0.1".to_string();
     }
+    site.php.config.normalize();
 }
 
 /// Allocate a FastCGI port for a Caddy site, from the Caddy-only range
@@ -701,6 +734,7 @@ pub fn validate_site(store: &CaddySiteStore, candidate: &CaddySite, state: &Stat
         if candidate.php.fastcgi_address != "127.0.0.1" {
             errors.push("FastCGI 地址目前仅支持 127.0.0.1".to_string());
         }
+        let mut php_root = None;
         match candidate.php.version.as_deref() {
             Some(version) if !version.trim().is_empty() => {
                 let installed = state
@@ -709,9 +743,19 @@ pub fn validate_site(store: &CaddySiteStore, candidate: &CaddySite, state: &Stat
                     .any(|entry| entry.runtime == "php" && entry.version == version);
                 if !installed {
                     errors.push(format!("PHP 版本 {version} 尚未安装"));
+                } else {
+                    php_root = crate::sites::installed_runtime_root(state, "php", version);
                 }
             }
             _ => errors.push("启用 PHP 时必须选择 PHP 版本".to_string()),
+        }
+        if candidate.php.config.managed {
+            if let Some(root) = php_root.as_deref() {
+                errors.extend(php_site::validate_php_config(
+                    Some(root),
+                    &candidate.php.config,
+                ));
+            }
         }
         match candidate.php.fastcgi_port {
             Some(port) if (CADDY_FASTCGI_PORT_START..=CADDY_FASTCGI_PORT_END).contains(&port) => {
@@ -967,6 +1011,7 @@ struct CaddyManagedPhp {
     process: ManagedProcess,
     version: String,
     port: u16,
+    config_fingerprint: String,
 }
 
 struct RuntimeInner {
@@ -1129,13 +1174,17 @@ impl CaddyRuntime {
         if !exe.is_file() {
             return Err(format!("未找到 php-cgi.exe：{}", exe.display()));
         }
+        let fingerprint = php_site::config_fingerprint(&site.php.config);
         let mut inner = self.inner.lock().unwrap_or_else(|err| err.into_inner());
         if let Some(existing) = inner.php.get(&site.id) {
-            if existing.version == version && existing.port == port {
+            if existing.version == version
+                && existing.port == port
+                && existing.config_fingerprint == fingerprint
+            {
                 return Ok(());
             }
-            // The site's PHP version or FastCGI port changed: restart its
-            // php-cgi so the change takes effect without disabling/re-enabling.
+            // The site's PHP version, FastCGI port or php.ini changed:
+            // restart its php-cgi so the change takes effect.
             if let Some(mut managed) = inner.php.remove(&site.id) {
                 let _ = managed.process.terminate();
             }
@@ -1147,14 +1196,20 @@ impl CaddyRuntime {
         if let Some(parent) = log_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        let php_root_text = php_root.to_string_lossy().to_string();
+        let php_config_dir = php_site::prepare_php_cgi_env(
+            install_root,
+            &php_root,
+            &site.id,
+            &site.php.config,
+        )?;
+        let php_config_text = php_config_dir.to_string_lossy().to_string();
         let args = vec!["-b".to_string(), format!("127.0.0.1:{port}")];
         let mut process = spawn_managed(
             &exe,
             &args,
             &php_root,
             &log_path,
-            &[("PHPRC", php_root_text)],
+            &[("PHPRC", php_config_text)],
         )?;
         if let Err(err) = crate::site_runtime::wait_php_ready(&mut process, port, &log_path) {
             let _ = process.terminate();
@@ -1167,12 +1222,20 @@ impl CaddyRuntime {
                 process,
                 version: version.to_string(),
                 port,
+                config_fingerprint: fingerprint.clone(),
             },
         );
         inner.php_errors.remove(&site.id);
         drop(inner);
         // Record the pid so the CLI / a later invocation can stop it too.
-        record_php_pid(install_root, &site.id, pid, version, port);
+        record_php_pid(
+            install_root,
+            &site.id,
+            pid,
+            version,
+            port,
+            &fingerprint,
+        );
         Ok(())
     }
 
@@ -1332,8 +1395,115 @@ pub fn apply_site_change(
     let previous_config = util::optional(fs::read_to_string(caddyfile_path(install_root)).map_err(Into::into))?
         .unwrap_or_default();
 
+    let mut php_writes: Vec<(PathBuf, String)> = Vec::new();
+    let mut php_remove: Vec<PathBuf> = Vec::new();
+    let mut php_dirs_remove: Vec<PathBuf> = Vec::new();
+    let mut php_validate: Vec<String> = Vec::new();
+    for site in &store_after.sites {
+        let ini_path = php_site::php_site_config_path(install_root, &site.id);
+        let config_dir = php_site::php_site_config_dir(install_root, &site.id);
+        if site.php.enabled && site.php.config.managed {
+            let version = site.php.version.as_deref().ok_or_else(|| {
+                crate::error::DevHubError::Unsupported(format!(
+                    "站点「{}」启用了 PHP 但未指定 PHP 版本",
+                    site.name
+                ))
+            })?;
+            let php_root = crate::sites::installed_runtime_root(state, "php", version)
+                .ok_or_else(|| {
+                    crate::error::DevHubError::Unsupported(format!("PHP 版本 {version} 尚未安装"))
+                })?;
+            let content = php_site::generate_php_ini(&php_root, &site.id, &site.php.config)
+                .map_err(crate::error::DevHubError::Unsupported)?;
+            let existing = fs::read_to_string(&ini_path).ok();
+            if existing.as_deref() != Some(content.as_str()) {
+                php_writes.push((ini_path, content));
+            }
+            php_validate.push(site.id.clone());
+        } else if ini_path.exists() || config_dir.exists() {
+            if ini_path.exists() {
+                php_remove.push(ini_path);
+            }
+            if config_dir.exists() {
+                php_dirs_remove.push(config_dir);
+            }
+        }
+    }
+    for old in &previous.sites {
+        if store_after.site(&old.id).is_none() {
+            let ini_path = php_site::php_site_config_path(install_root, &old.id);
+            let config_dir = php_site::php_site_config_dir(install_root, &old.id);
+            if ini_path.exists() && !php_remove.contains(&ini_path) {
+                php_remove.push(ini_path);
+            }
+            if config_dir.exists() && !php_dirs_remove.contains(&config_dir) {
+                php_dirs_remove.push(config_dir);
+            }
+        }
+    }
+    let mut php_snapshots: Vec<(PathBuf, Option<Vec<u8>>)> = Vec::new();
+    for snapshot_path in php_writes
+        .iter()
+        .map(|(item, _)| item.clone())
+        .chain(php_remove.iter().cloned())
+    {
+        if php_snapshots
+            .iter()
+            .any(|(existing, _)| existing == &snapshot_path)
+        {
+            continue;
+        }
+        let bytes = match fs::read(&snapshot_path) {
+            Ok(bytes) => Some(bytes),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+            Err(err) => {
+                return Err(crate::error::DevHubError::Unsupported(format!(
+                    "备份 PHP 配置失败（{}）：{err}",
+                    snapshot_path.display()
+                )));
+            }
+        };
+        php_snapshots.push((snapshot_path, bytes));
+    }
+
     save_sites(install_root, store_after).map_err(crate::error::DevHubError::Unsupported)?;
     let result = (|| -> Result<()> {
+        for (php_path, content) in &php_writes {
+            util::replace(php_path, content.as_bytes())?;
+        }
+        for php_path in &php_remove {
+            if php_path.exists() {
+                fs::remove_file(php_path).map_err(|err| {
+                    crate::error::DevHubError::Unsupported(format!(
+                        "删除站点 PHP 配置失败（{}）：{err}",
+                        php_path.display()
+                    ))
+                })?;
+            }
+        }
+        for site_id in &php_validate {
+            let site = store_after
+                .site(site_id)
+                .ok_or_else(|| crate::error::DevHubError::Unsupported(format!("站点 {site_id} 不存在")))?;
+            let version = site.php.version.as_deref().ok_or_else(|| {
+                crate::error::DevHubError::Unsupported(format!(
+                    "站点「{}」启用了 PHP 但未指定 PHP 版本",
+                    site.name
+                ))
+            })?;
+            let php_root = crate::sites::installed_runtime_root(state, "php", version)
+                .ok_or_else(|| {
+                    crate::error::DevHubError::Unsupported(format!("PHP 版本 {version} 尚未安装"))
+                })?;
+            let config_dir = php_site::php_site_config_dir(install_root, site_id);
+            php_site::validate_php_ini_with_binary(&php_root, &config_dir, &site.php.config)
+                .map_err(|err| {
+                    crate::error::DevHubError::Unsupported(format!(
+                        "站点「{}」PHP 配置校验失败：\n{err}",
+                        site.name
+                    ))
+                })?;
+        }
         let content = generate_caddyfile(install_root, store_after);
         write_caddyfile(install_root, &content)
             .map_err(crate::error::DevHubError::Unsupported)?;
@@ -1372,11 +1542,24 @@ pub fn apply_site_change(
                 }
             }
         }
+        for warning in php_site::cleanup_php_config_dirs(&php_dirs_remove) {
+            eprintln!("{warning}");
+        }
         Ok(())
     })();
 
     if result.is_err() {
         let _ = write_caddyfile(install_root, &previous_config);
+        for (snapshot_path, previous_file) in &php_snapshots {
+            match previous_file {
+                Some(bytes) => {
+                    let _ = util::replace(snapshot_path, bytes);
+                }
+                None => {
+                    let _ = fs::remove_file(snapshot_path);
+                }
+            }
+        }
         if let Some(bytes) = previous_bytes {
             util::replace(&path, &bytes)?;
         } else {
@@ -1585,6 +1768,7 @@ mod tests {
             version: Some("8.4.28".into()),
             fastcgi_address: "127.0.0.1".into(),
             fastcgi_port: Some(9101),
+            config: Default::default(),
         };
         let store = CaddySiteStore {
             schema_version: 1,
@@ -1612,6 +1796,7 @@ mod tests {
             version: Some("8.4.28".into()),
             fastcgi_address: "127.0.0.1".into(),
             fastcgi_port: Some(9101),
+            config: Default::default(),
         };
         let store = CaddySiteStore {
             schema_version: 1,

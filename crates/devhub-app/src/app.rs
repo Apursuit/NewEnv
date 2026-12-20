@@ -8,8 +8,9 @@ use std::{
 };
 
 use devhub_core::{
-    DevHubError, config::Config, format_bytes,
+    DevHubError, SitePhpConfig, config::Config, format_bytes,
     mariadb_runtime::{MariaDbPaths, MariaDbRuntime, MariaDbState},
+    php_site,
     site_runtime::{self, ProcessState, SiteRuntime},
     sites::{self, Site, SiteListen, SitePhp},
     state::State,
@@ -36,7 +37,8 @@ use crate::{
     views::{
         self, Palette,
         nginx_sites::{
-            DeleteSiteState, NginxSitesView, SiteErrorState, SiteFormState, VersionSelect,
+            DeleteSiteState, NginxSitesView, SiteErrorState, SiteFormState, SiteFormTab,
+            VersionSelect,
         },
         runtimes::{MariaDbBusy, RuntimeCategory, RuntimeTab, version_cmp},
     },
@@ -412,7 +414,11 @@ impl AppView {
     }
 
     fn database_runtime(&self) -> &MariaDbRuntime {
-        match self.tab {
+        self.database_runtime_for(self.tab)
+    }
+
+    fn database_runtime_for(&self, tab: RuntimeTab) -> &MariaDbRuntime {
+        match tab {
             RuntimeTab::Postgres => &self.postgres_runtime,
             RuntimeTab::MySql => &self.mysql_runtime,
             _ => &self.mariadb_runtime,
@@ -779,18 +785,27 @@ impl AppView {
     }
 
     pub fn open_new_site_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (install_root, has_active_nginx, php_versions, php_default) = match &self.data {
-            Ok(data) => {
-                let php_versions = installed_versions(&data.state, "php");
-                (
-                    data.install_root.clone(),
-                    sites::active_nginx_version(&data.state).is_some(),
-                    php_versions.clone(),
-                    default_version(&data.state, "php", &php_versions),
-                )
-            }
-            Err(_) => return,
-        };
+        let (install_root, has_active_nginx, php_versions, php_default, php_config) =
+            match &self.data {
+                Ok(data) => {
+                    let php_versions = installed_versions(&data.state, "php");
+                    let php_default = default_version(&data.state, "php", &php_versions);
+                    let php_config = resolve_site_php_form_config(
+                        None,
+                        &data.state,
+                        php_default.as_deref(),
+                        None,
+                    );
+                    (
+                        data.install_root.clone(),
+                        sites::active_nginx_version(&data.state).is_some(),
+                        php_versions.clone(),
+                        php_default,
+                        php_config,
+                    )
+                }
+                Err(_) => return,
+            };
         if !has_active_nginx {
             self.set_message(
                 true,
@@ -812,9 +827,52 @@ impl AppView {
         let domains = new_input(window, cx, "", "demo.test（可选，逗号或空格分隔）");
         let root = new_input(window, cx, "", "");
         let php_select = new_version_select(window, cx, &php_versions, php_default.as_deref());
+        let php_memory_limit = new_input(
+            window,
+            cx,
+            php_config.memory_limit.as_deref().unwrap_or(""),
+            "",
+        );
+        let php_upload_max_filesize = new_input(
+            window,
+            cx,
+            php_config.upload_max_filesize.as_deref().unwrap_or(""),
+            "",
+        );
+        let php_post_max_size = new_input(
+            window,
+            cx,
+            php_config.post_max_size.as_deref().unwrap_or(""),
+            "",
+        );
+        let php_max_execution_time = new_input(
+            window,
+            cx,
+            &php_config
+                .max_execution_time
+                .map(|value| value.to_string())
+                .unwrap_or_default(),
+            "",
+        );
+        let php_max_input_vars = new_input(
+            window,
+            cx,
+            &php_config
+                .max_input_vars
+                .map(|value| value.to_string())
+                .unwrap_or_default(),
+            "",
+        );
+        let php_date_timezone = new_input(
+            window,
+            cx,
+            php_config.date_timezone.as_deref().unwrap_or(""),
+            "例如 Asia/Shanghai",
+        );
         self.site_form = Some(SiteFormState {
             is_new: true,
             site_id,
+            active_tab: SiteFormTab::Basic,
             name,
             enabled: false,
             listen_address: "127.0.0.1".into(),
@@ -827,6 +885,14 @@ impl AppView {
             php_select,
             php_versions,
             fastcgi_port: None,
+            php_memory_limit,
+            php_upload_max_filesize,
+            php_post_max_size,
+            php_max_execution_time,
+            php_max_input_vars,
+            php_display_errors: php_config.display_errors.unwrap_or(true),
+            php_date_timezone,
+            php_extensions: php_config.extensions,
             error: None,
         });
         self.site_error = None;
@@ -853,6 +919,13 @@ impl AppView {
             return;
         };
         let php_versions = installed_versions(&state, "php");
+        let php_default = default_version(&state, "php", &php_versions);
+        let php_config = resolve_site_php_form_config(
+            Some(&site.php.config),
+            &state,
+            site.php.version.as_deref(),
+            php_default.as_deref(),
+        );
         let name = new_input(window, cx, &site.name, "");
         let port = new_input(window, cx, &site.listen.port.to_string(), "");
         let domains_text = site.domains.join(", ");
@@ -869,9 +942,52 @@ impl AppView {
             &php_versions,
             site.php.version.as_deref(),
         );
+        let php_memory_limit = new_input(
+            window,
+            cx,
+            php_config.memory_limit.as_deref().unwrap_or(""),
+            "",
+        );
+        let php_upload_max_filesize = new_input(
+            window,
+            cx,
+            php_config.upload_max_filesize.as_deref().unwrap_or(""),
+            "",
+        );
+        let php_post_max_size = new_input(
+            window,
+            cx,
+            php_config.post_max_size.as_deref().unwrap_or(""),
+            "",
+        );
+        let php_max_execution_time = new_input(
+            window,
+            cx,
+            &php_config
+                .max_execution_time
+                .map(|value| value.to_string())
+                .unwrap_or_default(),
+            "",
+        );
+        let php_max_input_vars = new_input(
+            window,
+            cx,
+            &php_config
+                .max_input_vars
+                .map(|value| value.to_string())
+                .unwrap_or_default(),
+            "",
+        );
+        let php_date_timezone = new_input(
+            window,
+            cx,
+            php_config.date_timezone.as_deref().unwrap_or(""),
+            "例如 Asia/Shanghai",
+        );
         self.site_form = Some(SiteFormState {
             is_new: false,
             site_id: site.id.clone(),
+            active_tab: SiteFormTab::Basic,
             name,
             enabled: site.enabled,
             listen_address: site.listen.address.clone(),
@@ -884,6 +1000,14 @@ impl AppView {
             php_select,
             php_versions,
             fastcgi_port: site.php.fastcgi_port,
+            php_memory_limit,
+            php_upload_max_filesize,
+            php_post_max_size,
+            php_max_execution_time,
+            php_max_input_vars,
+            php_display_errors: php_config.display_errors.unwrap_or(true),
+            php_date_timezone,
+            php_extensions: php_config.extensions,
             error: None,
         });
         self.site_error = None;
@@ -900,6 +1024,128 @@ impl AppView {
     pub fn set_site_form_address(&mut self, address: &str, cx: &mut Context<Self>) {
         if let Some(form) = self.site_form.as_mut() {
             form.listen_address = address.to_string();
+        }
+        cx.notify();
+    }
+
+    pub fn set_site_form_tab(&mut self, tab: SiteFormTab, cx: &mut Context<Self>) {
+        if let Some(form) = self.site_form.as_mut() {
+            form.active_tab = tab;
+        }
+        cx.notify();
+    }
+
+    pub fn toggle_site_form_php_extension(
+        &mut self,
+        extension: &str,
+        checked: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(form) = self.site_form.as_mut() {
+            if !form.php_enabled {
+                return;
+            }
+            if checked {
+                if !form.php_extensions.iter().any(|item| item == extension) {
+                    form.php_extensions.push(extension.to_string());
+                }
+            } else {
+                form.php_extensions.retain(|item| item != extension);
+            }
+            form.php_extensions = php_site::normalize_extensions(&form.php_extensions);
+        }
+        cx.notify();
+    }
+
+    pub fn set_site_form_display_errors(&mut self, checked: bool, cx: &mut Context<Self>) {
+        if let Some(form) = self.site_form.as_mut() {
+            if form.php_enabled {
+                form.php_display_errors = checked;
+            }
+        }
+        cx.notify();
+    }
+
+    pub fn reset_site_php_config_defaults(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(form) = self.site_form.as_ref() else {
+            return;
+        };
+        if !form.php_enabled {
+            return;
+        }
+        let version = form
+            .php_select
+            .read(cx)
+            .selected_value()
+            .map(|value| value.to_string());
+        let root = match &self.data {
+            Ok(data) => version
+                .as_deref()
+                .and_then(|version| sites::installed_runtime_root(&data.state, "php", version)),
+            Err(_) => None,
+        };
+        let defaults = php_site::default_php_config(root.as_deref());
+        let memory_limit = form.php_memory_limit.clone();
+        let upload_max_filesize = form.php_upload_max_filesize.clone();
+        let post_max_size = form.php_post_max_size.clone();
+        let max_execution_time = form.php_max_execution_time.clone();
+        let max_input_vars = form.php_max_input_vars.clone();
+        let date_timezone = form.php_date_timezone.clone();
+        memory_limit.update(cx, |state, cx| {
+            state.set_value(
+                defaults.memory_limit.clone().unwrap_or_default(),
+                window,
+                cx,
+            );
+        });
+        upload_max_filesize.update(cx, |state, cx| {
+            state.set_value(
+                defaults.upload_max_filesize.clone().unwrap_or_default(),
+                window,
+                cx,
+            );
+        });
+        post_max_size.update(cx, |state, cx| {
+            state.set_value(
+                defaults.post_max_size.clone().unwrap_or_default(),
+                window,
+                cx,
+            );
+        });
+        max_execution_time.update(cx, |state, cx| {
+            state.set_value(
+                defaults
+                    .max_execution_time
+                    .map(|value| value.to_string())
+                    .unwrap_or_default(),
+                window,
+                cx,
+            );
+        });
+        max_input_vars.update(cx, |state, cx| {
+            state.set_value(
+                defaults
+                    .max_input_vars
+                    .map(|value| value.to_string())
+                    .unwrap_or_default(),
+                window,
+                cx,
+            );
+        });
+        date_timezone.update(cx, |state, cx| {
+            state.set_value(
+                defaults.date_timezone.clone().unwrap_or_default(),
+                window,
+                cx,
+            );
+        });
+        if let Some(form) = self.site_form.as_mut() {
+            form.php_display_errors = defaults.display_errors.unwrap_or(true);
+            form.php_extensions = defaults.extensions;
         }
         cx.notify();
     }
@@ -1094,8 +1340,8 @@ impl AppView {
     pub fn submit_site_form(&mut self, cx: &mut Context<Self>) {
         let (is_new, candidate) = match self.collect_site_form(cx) {
             Ok(value) => value,
-            Err(err) => {
-                self.set_site_form_error(err, cx);
+            Err((tab, err)) => {
+                self.set_site_form_error_on_tab(tab, err, cx);
                 return;
             }
         };
@@ -1152,22 +1398,31 @@ impl AppView {
             Err(err) => {
                 self.log_error(&format!("{title} 失败：{err}"));
                 self.data = load_data();
-                self.set_site_form_error(format!("保存失败：{err}"), cx);
+                let tab = if err.contains("PHP 配置") || err.contains("PHP 扩展") {
+                    SiteFormTab::PhpConfig
+                } else {
+                    SiteFormTab::Basic
+                };
+                self.set_site_form_error_on_tab(tab, format!("保存失败：{err}"), cx);
             }
         }
     }
 
-    fn collect_site_form(&self, cx: &mut Context<Self>) -> Result<(bool, Site), String> {
+    fn collect_site_form(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> Result<(bool, Site), (SiteFormTab, String)> {
+        let basic = |message: &str| (SiteFormTab::Basic, message.to_string());
         let form = self
             .site_form
             .as_ref()
-            .ok_or_else(|| "站点表单未打开".to_string())?;
+            .ok_or_else(|| basic("站点表单未打开"))?;
         let name = form.name.read(cx).value().to_string();
         let port_text = form.port.read(cx).value().to_string();
         let port: u16 = port_text
             .trim()
             .parse()
-            .map_err(|_| "端口必须是 1–65535 的整数".to_string())?;
+            .map_err(|_| basic("端口必须是 1–65535 的整数"))?;
         let domains_text = form.domains.read(cx).value().to_string();
         let domains = domains_text
             .split(|c: char| c == ',' || c.is_whitespace())
@@ -1184,10 +1439,83 @@ impl AppView {
             None
         };
         if form.php_enabled && php_version.is_none() {
-            return Err("请选择 PHP 版本".to_string());
+            return Err(basic("请选择 PHP 版本"));
         }
         if form.php_enabled && form.fastcgi_port.is_none() {
-            return Err("启用 PHP 时尚未分配 FastCGI 端口".to_string());
+            return Err(basic("启用 PHP 时尚未分配 FastCGI 端口"));
+        }
+        let optional_text = |value: &str| {
+            let value = value.trim();
+            if value.is_empty() {
+                None
+            } else {
+                Some(value.to_string())
+            }
+        };
+        let required_text = |value: &str, label: &str| -> Result<String, (SiteFormTab, String)> {
+            let value = value.trim();
+            if value.is_empty() {
+                Err((SiteFormTab::PhpConfig, format!("{label}不能为空")))
+            } else {
+                Ok(value.to_string())
+            }
+        };
+        let parse_u32 = |value: &str, label: &str| -> Result<u32, (SiteFormTab, String)> {
+            value.trim().parse::<u32>().map_err(|_| {
+                (
+                    SiteFormTab::PhpConfig,
+                    format!("{label}必须是非负整数"),
+                )
+            })
+        };
+        let memory_text = form.php_memory_limit.read(cx).value().to_string();
+        let upload_text = form.php_upload_max_filesize.read(cx).value().to_string();
+        let post_text = form.php_post_max_size.read(cx).value().to_string();
+        let max_execution_text = form.php_max_execution_time.read(cx).value().to_string();
+        let max_input_vars_text = form.php_max_input_vars.read(cx).value().to_string();
+        let timezone_text = form.php_date_timezone.read(cx).value().to_string();
+        let (memory_limit, upload_max_filesize, post_max_size, max_execution_time, max_input_vars) =
+            if form.php_enabled {
+                (
+                    Some(required_text(&memory_text, "内存限制")?),
+                    Some(required_text(&upload_text, "上传文件大小")?),
+                    Some(required_text(&post_text, "POST 大小上限")?),
+                    Some(parse_u32(&max_execution_text, "最大执行时间")?),
+                    Some(parse_u32(&max_input_vars_text, "输入变量上限")?),
+                )
+            } else {
+                (
+                    optional_text(&memory_text),
+                    optional_text(&upload_text),
+                    optional_text(&post_text),
+                    max_execution_text.trim().parse::<u32>().ok(),
+                    max_input_vars_text.trim().parse::<u32>().ok(),
+                )
+            };
+        let php_config = SitePhpConfig {
+            managed: true,
+            extensions: form.php_extensions.clone(),
+            memory_limit,
+            upload_max_filesize,
+            post_max_size,
+            max_execution_time,
+            max_input_vars,
+            display_errors: Some(form.php_display_errors),
+            date_timezone: optional_text(&timezone_text),
+        };
+        let mut php_config = php_config;
+        php_config.normalize();
+        if form.php_enabled {
+            if let Some(version) = php_version.as_deref() {
+                if let Some(php_root) = self.data.as_ref().ok().and_then(|data| {
+                    sites::installed_runtime_root(&data.state, "php", version)
+                }) {
+                    let errors = php_site::validate_php_config(Some(&php_root), &php_config);
+                    if !errors.is_empty() {
+                        return Err((SiteFormTab::PhpConfig, errors.join("\n")));
+                    }
+                }
+            }
         }
         let mut index = Vec::new();
         if form.php_enabled && form.index_php {
@@ -1212,17 +1540,28 @@ impl AppView {
                 version: php_version,
                 fastcgi_address: "127.0.0.1".into(),
                 fastcgi_port: form.fastcgi_port,
+                config: php_config,
             },
         };
         sites::normalize_site(&mut site);
         Ok((form.is_new, site))
     }
 
-    fn set_site_form_error(&mut self, error: String, cx: &mut Context<Self>) {
+    fn set_site_form_error_on_tab(
+        &mut self,
+        tab: SiteFormTab,
+        error: String,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(form) = self.site_form.as_mut() {
+            form.active_tab = tab;
             form.error = Some(error);
         }
         cx.notify();
+    }
+
+    fn set_site_form_error(&mut self, error: String, cx: &mut Context<Self>) {
+        self.set_site_form_error_on_tab(SiteFormTab::Basic, error, cx);
     }
 
     pub fn close_site_error(&mut self, cx: &mut Context<Self>) {
@@ -1383,6 +1722,7 @@ impl AppView {
             php_enabled: false,
             php_select,
             fastcgi_port: None,
+            php_config: SitePhpConfig::default(),
             error: None,
         });
         self.caddy_delete = None;
@@ -1431,6 +1771,7 @@ impl AppView {
             php_enabled: site.php.enabled,
             php_select,
             fastcgi_port: site.php.fastcgi_port,
+            php_config: site.php.config.clone(),
             error: None,
         });
         self.caddy_delete = None;
@@ -1556,9 +1897,16 @@ impl AppView {
                 version,
                 fastcgi_address: "127.0.0.1".to_string(),
                 fastcgi_port,
+                config: form.php_config.clone(),
             }
         } else {
-            devhub_core::CaddySitePhp::default()
+            devhub_core::CaddySitePhp {
+                enabled: false,
+                version: None,
+                fastcgi_address: "127.0.0.1".to_string(),
+                fastcgi_port: None,
+                config: form.php_config.clone(),
+            }
         };
         Ok((
             form.is_new,
@@ -2961,13 +3309,13 @@ impl AppView {
         }
     }
 
-    fn mariadb_switch_blocked(&mut self, cx: &mut Context<Self>) -> bool {
-        if self.tab == RuntimeTab::Postgres {
+    fn mariadb_switch_blocked(&mut self, tab: RuntimeTab, cx: &mut Context<Self>) -> bool {
+        if tab == RuntimeTab::Postgres {
             if let Ok(data) = &self.data {
-                self.postgres_runtime.status(&data.database_paths(self.tab), &data.state);
+                self.postgres_runtime.status(&data.database_paths(tab), &data.state);
             }
         }
-        if self.mariadb_ui.busy.is_some() || self.database_runtime().has_active_process() {
+        if self.mariadb_ui.busy.is_some() || self.database_runtime_for(tab).has_active_process() {
             self.set_message(true, "请先停止数据库并等待操作完成".into(), cx);
             return true;
         }
@@ -2988,14 +3336,66 @@ impl AppView {
     }
 
     pub fn activate(&mut self, version: &str, variant: &str, cx: &mut Context<Self>) {
+        let tab = self.tab;
+        self.activate_runtime(tab, version, variant, cx);
+    }
+
+    /// Enable a downloaded runtime directly from a finished download task.
+    pub fn activate_job(&mut self, id: u64, cx: &mut Context<Self>) {
+        let (runtime, version, variant) = match self.jobs.get(&id) {
+            Some(job) if job.status == JobStatus::Finished => (
+                job.runtime,
+                job.version.clone(),
+                job.variant.clone(),
+            ),
+            _ => return,
+        };
+        let Some(tab) = RuntimeTab::from_id(runtime) else {
+            self.set_message(true, "不支持启用该运行时".into(), cx);
+            return;
+        };
+        let (installed, active) = match &self.data {
+            Ok(data) => {
+                let installed = data.state.installed.iter().any(|entry| {
+                    entry.runtime == runtime
+                        && entry.version == version
+                        && entry.variant == variant
+                });
+                let active = installed
+                    && data
+                        .state
+                        .active
+                        .get(runtime)
+                        .is_some_and(|key| key.version == version && key.variant == variant);
+                (installed, active)
+            }
+            Err(_) => (false, false),
+        };
+        if !installed {
+            self.set_message(true, "该版本已不在已安装列表中".into(), cx);
+            return;
+        }
+        if active {
+            return;
+        }
+        self.activate_runtime(tab, &version, &variant, cx);
+    }
+
+    pub fn activate_runtime(
+        &mut self,
+        tab: RuntimeTab,
+        version: &str,
+        variant: &str,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(text) = self.blocking_reason() {
             self.set_message(true, text, cx);
             return;
         }
-        if self.tab.is_managed_db() && self.mariadb_switch_blocked(cx) {
+        if tab.is_managed_db() && self.mariadb_switch_blocked(tab, cx) {
             return;
         }
-        if self.tab == RuntimeTab::Tomcat && self.tomcat_runtime.has_active_process() {
+        if tab == RuntimeTab::Tomcat && self.tomcat_runtime.has_active_process() {
             let same_active = self
                 .data
                 .as_ref()
@@ -3007,7 +3407,7 @@ impl AppView {
                 return;
             }
         }
-        if self.tab == RuntimeTab::Java && self.tomcat_runtime.has_active_process() {
+        if tab == RuntimeTab::Java && self.tomcat_runtime.has_active_process() {
             let same_active = self
                 .data
                 .as_ref()
@@ -3021,7 +3421,7 @@ impl AppView {
         }
 
         let mut nginx_switch = None;
-        if self.tab == RuntimeTab::Nginx {
+        if tab == RuntimeTab::Nginx {
             let (install_root, state, store) = match &self.data {
                 Ok(data) => match sites::load_sites(&data.install_root) {
                     Ok(store) => (data.install_root.clone(), data.state.clone(), store),
@@ -3060,7 +3460,7 @@ impl AppView {
             }
         }
 
-        let result = match self.tab {
+        let result = match tab {
             RuntimeTab::Php => devhub_core::use_php(version, variant),
             RuntimeTab::Python => devhub_core::use_python(version, variant),
             RuntimeTab::Go => devhub_core::use_go(version, variant),
@@ -3079,13 +3479,13 @@ impl AppView {
         match result {
             Ok(_) => {
                 let warnings = match &self.data {
-                    Ok(data) => install_task::ensure_shims(self.tab.id(), &data.install_root),
+                    Ok(data) => install_task::ensure_shims(tab.id(), &data.install_root),
                     Err(_) => Vec::new(),
                 };
-                self.log_info(&format!("启用 {} {}", self.tab.label(), version));
+                self.log_info(&format!("启用 {} {}", tab.label(), version));
                 self.data = load_data();
-                let mut text = format!("已启用 {} {}", self.tab.label(), version);
-                if self.tab.is_managed_db() {
+                let mut text = format!("已启用 {} {}", tab.label(), version);
+                if tab.is_managed_db() {
                     self.reset_mariadb_view();
                     text = MARIADB_SWITCH_NOTICE.into();
                 }
@@ -3097,7 +3497,7 @@ impl AppView {
                 if !warnings.is_empty() {
                     self.log_error(&format!(
                         "{} shim 提示：{}",
-                        self.tab.label(),
+                        tab.label(),
                         warnings.join("；")
                     ));
                 }
@@ -3117,7 +3517,7 @@ impl AppView {
                 }
                 self.log_error(&format!(
                     "启用 {} {} 失败：{err}",
-                    self.tab.label(),
+                    tab.label(),
                     version
                 ));
                 self.set_message(true, format!("启用失败：{err}"), cx);
@@ -3242,7 +3642,7 @@ impl AppView {
         variant: &str,
         cx: &mut Context<Self>,
     ) {
-        if self.mariadb_switch_blocked(cx) {
+        if self.mariadb_switch_blocked(self.tab, cx) {
             return;
         }
         let same_active = self
@@ -3333,7 +3733,7 @@ impl AppView {
                 }
             }
         }
-        if self.tab.is_managed_db() && self.mariadb_switch_blocked(cx) {
+        if self.tab.is_managed_db() && self.mariadb_switch_blocked(self.tab, cx) {
             return;
         }
         if self.tab == RuntimeTab::Tomcat && self.tomcat_runtime.has_active_process() {
@@ -3572,7 +3972,7 @@ impl AppView {
         active: bool,
         cx: &mut Context<Self>,
     ) {
-        if self.tab.is_managed_db() && self.mariadb_switch_blocked(cx) {
+        if self.tab.is_managed_db() && self.mariadb_switch_blocked(self.tab, cx) {
             return;
         }
         if self.tab == RuntimeTab::Tomcat && self.tomcat_runtime.has_active_process() {
@@ -4414,6 +4814,7 @@ impl AppView {
                     .as_ref()
                     .map(|data| data.downloads.records.as_slice())
                     .unwrap_or(&[]),
+                self.data.as_ref().ok(),
                 self.pending_clear_jobs,
                 palette,
                 cx,
@@ -5219,6 +5620,25 @@ fn default_version(state: &State, runtime: &str, versions: &[String]) -> Option<
         .map(|key| key.version.clone())
         .filter(|version| versions.contains(version))
         .or_else(|| versions.first().cloned())
+}
+
+fn resolve_site_php_form_config(
+    config: Option<&SitePhpConfig>,
+    state: &State,
+    version: Option<&str>,
+    fallback_version: Option<&str>,
+) -> SitePhpConfig {
+    let version = version.or(fallback_version);
+    let php_root = version.and_then(|version| sites::installed_runtime_root(state, "php", version));
+    if let Some(config) = config.filter(|config| config.managed) {
+        if let Some(root) = php_root.as_deref() {
+            return config.effective(root);
+        }
+        let mut normalized = config.clone();
+        normalized.normalize();
+        return normalized;
+    }
+    php_site::default_php_config(php_root.as_deref())
 }
 
 fn new_input(
