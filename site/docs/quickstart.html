@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>快速开始 — NewEnv 文档</title>
+  <meta name="description" content="NewEnv 快速开始：系统要求、下载安装、首次启动、安装目录结构和桌面界面导览。">
+  <meta name="theme-color" content="#f5f8f5">
+  <link rel="canonical" href="https://newenv.the0n3.top/docs/quickstart.html">
+  <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="../assets/newenv.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NewEnv">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="快速开始 — NewEnv 文档">
+  <meta property="og:description" content="完成 NewEnv 的下载、安装和首次启动，快速认识桌面界面的各个页面。">
+  <meta property="og:url" content="https://newenv.the0n3.top/docs/quickstart.html">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://newenv.the0n3.top/#publisher",
+        "name": "Apursuit",
+        "url": "https://newenv.the0n3.top/",
+        "sameAs": [
+          "https://github.com/Apursuit"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://newenv.the0n3.top/#website",
+        "url": "https://newenv.the0n3.top/",
+        "name": "NewEnv",
+        "description": "NewEnv — Windows 本地开发环境管理器",
+        "inLanguage": "zh-CN",
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://newenv.the0n3.top/#software",
+        "name": "NewEnv",
+        "url": "https://newenv.the0n3.top/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows 10 22H2、Windows 11"
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://newenv.the0n3.top/docs/quickstart.html#article",
+        "headline": "快速开始",
+        "name": "快速开始 — NewEnv 文档",
+        "description": "NewEnv 快速开始：系统要求、下载安装、首次启动、安装目录结构和桌面界面导览。",
+        "url": "https://newenv.the0n3.top/docs/quickstart.html",
+        "mainEntityOfPage": "https://newenv.the0n3.top/docs/quickstart.html",
+        "inLanguage": "zh-CN",
+        "datePublished": "2026-12-20",
+        "dateModified": "2026-12-20",
+        "author": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "isPartOf": {
+          "@id": "https://newenv.the0n3.top/#website"
+        },
+        "about": {
+          "@id": "https://newenv.the0n3.top/#software"
+        },
+        "articleSection": "使用文档"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://newenv.the0n3.top/docs/quickstart.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "首页",
+            "item": "https://newenv.the0n3.top/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "文档",
+            "item": "https://newenv.the0n3.top/docs/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "快速开始",
+            "item": "https://newenv.the0n3.top/docs/quickstart.html"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("newenv-theme");
+        var theme = saved === "dark" || saved === "light"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="NewEnv 首页">
+        <img src="../assets/newenv.png" alt="" width="34" height="34">
+        <span>NewEnv</span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="../index.html">首页</a>
+        <a class="is-current" href="./index.html" aria-current="true">文档</a>
+        <a href="../index.html#features">功能</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-nav">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="移动端导航">
+      <a href="../index.html">首页</a>
+      <a href="./index.html">文档首页</a>
+      <a class="is-current" href="./quickstart.html" aria-current="page">快速开始</a>
+      <a href="./environment.html">环境与下载管理</a>
+      <a href="./sites.html">网站管理</a>
+      <a href="./databases.html">数据库管理</a>
+      <a href="./faq.html">常见问题与卸载</a>
+      <a href="../index.html#download">下载 NewEnv</a>
+    </nav>
+  </header>
+
+  <main class="docs-main" id="main">
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="文档导航">
+        <nav class="docs-nav-group" aria-label="使用文档">
+          <span class="docs-nav-title">使用文档</span>
+          <a href="./index.html">文档概览</a>
+          <a class="is-active" href="./quickstart.html" aria-current="page">快速开始</a>
+          <a href="./environment.html">环境与下载管理</a>
+          <a href="./sites.html">网站管理</a>
+          <a href="./databases.html">数据库管理</a>
+          <a href="./faq.html">常见问题与卸载</a>
+        </nav>
+        <div class="docs-nav-card">
+          <span class="docs-nav-card-label">当前版本</span>
+          <strong>v0.1.0</strong>
+          <p>Windows x64 · MIT License</p>
+          <a class="btn btn-primary btn-small" href="../index.html#download">下载安装包</a>
+        </div>
+      </aside>
+
+      <article class="docs-article">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="../index.html">首页</a>
+          <span aria-hidden="true">/</span>
+          <a href="./index.html">文档</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">快速开始</span>
+        </nav>
+
+        <header class="docs-hero">
+          <span class="section-kicker">QUICK START</span>
+          <h1>快速开始</h1>
+          <p class="docs-lead">完成下载、安装和首次启动，并快速了解 NewEnv 桌面界面的各个页面分别用来做什么。</p>
+        </header>
+
+        <div class="docs-prose">
+          <h2>系统要求</h2>
+
+          <div class="table-wrap" role="region" aria-label="系统要求" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">项目</th>
+                  <th scope="col">要求</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>操作系统</td>
+                  <td>Windows 10 22H2 及以上，或 Windows 11</td>
+                </tr>
+                <tr>
+                  <td>系统架构</td>
+                  <td>x64</td>
+                </tr>
+                <tr>
+                  <td>权限</td>
+                  <td>普通用户权限即可，日常安装和使用不需要管理员权限</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2>下载与安装</h2>
+          <ol>
+            <li>打开<strong>官网下载区</strong>（<a href="../index.html#download">首页下载</a>），下载当前版本 <code>NewEnv_x64_setup.exe</code>。</li>
+            <li>运行安装包，选择安装目录。默认目录为 <code>%LOCALAPPDATA%\NewEnv</code>，也可以按需修改；随后按照提示选择桌面快捷方式等安装选项并完成安装。</li>
+            <li>安装包只包含桌面应用、图标和许可文件，不捆绑运行时，也不会在安装阶段初始化网站或数据库。</li>
+          </ol>
+
+          <div class="callout">
+            <span class="callout-title">关于 SmartScreen 提示</span>
+            <p>当前安装包尚未进行代码签名，首次运行时 Windows 可能提示“未知发布者”或触发 SmartScreen。请确认安装包来自官网下载区，并可与下载区提供的 SHA-256 校验值核对后再继续。</p>
+          </div>
+
+          <h2>首次启动</h2>
+          <p>打开 NewEnv 后，应用会自动初始化安装目录，准备好运行时、缓存、配置、数据和日志等目录，不需要额外配置。</p>
+
+          <div class="table-wrap" role="region" aria-label="安装目录结构" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">目录</th>
+                  <th scope="col">用途</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>versions\</code></td>
+                  <td>已安装的运行时、Web 服务和数据库程序</td>
+                </tr>
+                <tr>
+                  <td><code>cache\</code></td>
+                  <td>下载缓存和临时文件</td>
+                </tr>
+                <tr>
+                  <td><code>config\</code></td>
+                  <td>应用状态、站点配置和数据库配置</td>
+                </tr>
+                <tr>
+                  <td><code>data\</code></td>
+                  <td>数据库数据文件</td>
+                </tr>
+                <tr>
+                  <td><code>logs\</code></td>
+                  <td>应用日志、错误日志和服务日志</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2>界面导览</h2>
+          <p>NewEnv 的主要操作都集中在左侧导航的桌面页面中：</p>
+
+          <div class="table-wrap" role="region" aria-label="NewEnv 界面页面" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">页面</th>
+                  <th scope="col">用途</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>概览</td>
+                  <td>查看应用内存、整机 CPU 与内存状态，以及运行时、站点、数据库和下载任务摘要。</td>
+                </tr>
+                <tr>
+                  <td>环境</td>
+                  <td>安装、启用、停用和卸载运行时，包括 Python、Node.js、Java、Go、PHP、LLVM MinGW、SQLite，以及 Nginx、Caddy、Tomcat 和数据库程序。</td>
+                </tr>
+                <tr>
+                  <td>网站</td>
+                  <td>创建和管理 Nginx、Caddy、Tomcat 站点，处理静态站点、PHP 配置和服务启停。</td>
+                </tr>
+                <tr>
+                  <td>数据库</td>
+                  <td>初始化并管理 MySQL、MariaDB、PostgreSQL 本地实例，管理数据库、用户、端口和监听地址。</td>
+                </tr>
+                <tr>
+                  <td>下载管理</td>
+                  <td>查看下载任务进度、速度、来源和状态；已完成的任务可以直接在任务行启用。</td>
+                </tr>
+                <tr>
+                  <td>日志</td>
+                  <td>分开查看应用日志和错误日志，支持关键字搜索、复制、清空和刷新。</td>
+                </tr>
+                <tr>
+                  <td>设置</td>
+                  <td>管理下载缓存，并查看运行库检测等应用选项。</td>
+                </tr>
+                <tr>
+                  <td>关于</td>
+                  <td>查看应用版本、项目信息、第三方声明和安装目录路径。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+
+        <nav class="docs-pager" aria-label="文档翻页">
+          <a class="pager-prev" href="./index.html">
+            <span class="pager-label">上一篇</span>
+            <span class="pager-title">← 文档概览</span>
+          </a>
+          <a class="pager-next" href="./environment.html">
+            <span class="pager-label">下一篇</span>
+            <span class="pager-title">环境与下载管理 →</span>
+          </a>
+        </nav>
+
+        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-20</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer docs-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Apursuit · MIT License</span>
+      <span class="docs-footer-links">
+        <a href="../index.html">官网首页</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="../main.js" defer></script>
+</body>
+</html>

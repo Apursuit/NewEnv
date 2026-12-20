@@ -1,0 +1,35 @@
+# NewEnv
+
+> NewEnv 是一个使用 Rust 与 GPUI 构建的轻量级 Windows 本地开发环境管理器。它用于安装和切换多个运行时版本，管理 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 数据库，所有程序、运行时、配置、数据和日志集中保存在一个可自定义的安装目录中。
+
+## 产品信息
+
+- 产品名称：NewEnv
+- 当前版本：0.1.0
+- 支持平台：Windows 10 22H2 及以上、Windows 11（x64）
+- 许可证：MIT License
+- 官网：https://newenv.the0n3.top/
+- 下载地址：https://github.com/Apursuit/NewEnv/releases/download/v0.1.0/NewEnv_x64_setup.exe
+- 源码仓库：https://github.com/Apursuit/NewEnv
+- 官方文档：https://newenv.the0n3.top/docs/
+
+## 主要能力
+
+- 使用 Rust + GPUI 原生构建，不依赖 Electron 或 WebView，不注册 Windows 服务。
+- 支持 Python、Node.js、Java（Temurin）、Go、PHP、LLVM MinGW 多版本共存、启用、停用和切换。
+- 支持 Nginx、Caddy、Tomcat 本地站点管理，以及静态站点和 PHP 站点。
+- Nginx 站点支持独立的 php.ini 常用参数与扩展配置，保存前校验配置，失败时回滚。
+- 支持 MySQL、MariaDB、PostgreSQL 本地数据库实例的初始化、启停、数据库、用户、端口和监听地址管理。
+- SQLite 在「环境」页安装和管理，不在「数据库」页提供实例服务管理。
+- 下载管理支持多任务并行、暂停、断点续传、失败重试、本地缓存、体积与 SHA-256 校验，完成后可直接启用。
+- 默认安装到 `%LOCALAPPDATA%\NewEnv`，可自定义安装目录，日常使用不需要管理员权限。
+- 卸载 NewEnv 程序会永久删除整个安装目录中的运行时、数据库数据、配置和日志，卸载前需要备份需要保留的数据。
+
+## 文档
+
+- [文档概览](https://newenv.the0n3.top/docs/)：NewEnv 官方使用文档入口。
+- [快速开始](https://newenv.the0n3.top/docs/quickstart.html)：系统要求、下载安装、首次启动、安装目录和界面导览。
+- [环境与下载管理](https://newenv.the0n3.top/docs/environment.html)：运行时安装与切换、下载管理、SQLite 说明。
+- [网站管理](https://newenv.the0n3.top/docs/sites.html)：Nginx、Caddy、Tomcat 站点、PHP 配置、hosts 和端口排查。
+- [数据库管理](https://newenv.the0n3.top/docs/databases.html)：MySQL、MariaDB、PostgreSQL 实例管理、版本隔离与凭据安全。
+- [常见问题与卸载](https://newenv.the0n3.top/docs/faq.html)：SmartScreen 提示、日志、备份升级、卸载、VC++ 运行库和许可证说明。

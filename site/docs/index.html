@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文档概览 — NewEnv 文档</title>
+  <meta name="description" content="NewEnv 官方使用文档：快速开始、环境与下载管理、网站管理、数据库管理，以及常见问题与卸载说明。">
+  <meta name="theme-color" content="#f5f8f5">
+  <link rel="canonical" href="https://newenv.the0n3.top/docs/">
+  <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="../assets/newenv.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NewEnv">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="文档概览 — NewEnv 文档">
+  <meta property="og:description" content="从安装到日常使用的 NewEnv 官方中文文档，全部内容均可直接在本站阅读。">
+  <meta property="og:url" content="https://newenv.the0n3.top/docs/">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://newenv.the0n3.top/#publisher",
+        "name": "Apursuit",
+        "url": "https://newenv.the0n3.top/",
+        "sameAs": [
+          "https://github.com/Apursuit"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://newenv.the0n3.top/#website",
+        "url": "https://newenv.the0n3.top/",
+        "name": "NewEnv",
+        "description": "NewEnv — Windows 本地开发环境管理器",
+        "inLanguage": "zh-CN",
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://newenv.the0n3.top/#software",
+        "name": "NewEnv",
+        "url": "https://newenv.the0n3.top/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows 10 22H2、Windows 11"
+      },
+      {
+        "@type": "CollectionPage",
+        "@id": "https://newenv.the0n3.top/docs/#webpage",
+        "url": "https://newenv.the0n3.top/docs/",
+        "name": "NewEnv 使用文档",
+        "description": "NewEnv 官方使用文档：快速开始、环境与下载管理、网站管理、数据库管理，以及常见问题与卸载说明。",
+        "inLanguage": "zh-CN",
+        "isPartOf": {
+          "@id": "https://newenv.the0n3.top/#website"
+        },
+        "about": {
+          "@id": "https://newenv.the0n3.top/#software"
+        },
+        "dateModified": "2026-12-20",
+        "hasPart": [
+          {
+            "@type": "TechArticle",
+            "name": "快速开始",
+            "url": "https://newenv.the0n3.top/docs/quickstart.html",
+            "description": "NewEnv 快速开始：系统要求、下载安装、首次启动、安装目录结构和桌面界面导览。"
+          },
+          {
+            "@type": "TechArticle",
+            "name": "环境与下载管理",
+            "url": "https://newenv.the0n3.top/docs/environment.html",
+            "description": "NewEnv 环境与下载管理：安装运行时、启用和切换版本、管理下载任务、校验安装包，以及 SQLite 的安装说明。"
+          },
+          {
+            "@type": "TechArticle",
+            "name": "网站管理",
+            "url": "https://newenv.the0n3.top/docs/sites.html",
+            "description": "NewEnv 网站管理：使用 Nginx、Caddy 和 Tomcat 管理本地站点，配置 PHP 站点与站点级 php.ini，了解配置校验、回滚和 hosts 说明。"
+          },
+          {
+            "@type": "TechArticle",
+            "name": "数据库管理",
+            "url": "https://newenv.the0n3.top/docs/databases.html",
+            "description": "NewEnv 数据库管理：初始化并启停 MySQL、MariaDB、PostgreSQL 本地实例，管理数据库、用户、端口和监听地址，了解版本隔离与数据安全。"
+          },
+          {
+            "@type": "TechArticle",
+            "name": "常见问题与卸载",
+            "url": "https://newenv.the0n3.top/docs/faq.html",
+            "description": "NewEnv 常见问题与卸载说明：SmartScreen 提示、端口冲突、数据库连接、日志位置、备份升级、卸载影响和许可证信息。"
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://newenv.the0n3.top/docs/#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "首页",
+            "item": "https://newenv.the0n3.top/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "文档",
+            "item": "https://newenv.the0n3.top/docs/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("newenv-theme");
+        var theme = saved === "dark" || saved === "light"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="NewEnv 首页">
+        <img src="../assets/newenv.png" alt="" width="34" height="34">
+        <span>NewEnv</span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="../index.html">首页</a>
+        <a class="is-current" href="./index.html" aria-current="page">文档</a>
+        <a href="../index.html#features">功能</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-nav">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="移动端导航">
+      <a href="../index.html">首页</a>
+      <a class="is-current" href="./index.html" aria-current="page">文档首页</a>
+      <a href="./quickstart.html">快速开始</a>
+      <a href="./environment.html">环境与下载管理</a>
+      <a href="./sites.html">网站管理</a>
+      <a href="./databases.html">数据库管理</a>
+      <a href="./faq.html">常见问题与卸载</a>
+      <a href="../index.html#download">下载 NewEnv</a>
+    </nav>
+  </header>
+
+  <main class="docs-main" id="main">
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="文档导航">
+        <nav class="docs-nav-group" aria-label="使用文档">
+          <span class="docs-nav-title">使用文档</span>
+          <a class="is-active" href="./index.html" aria-current="page">文档概览</a>
+          <a href="./quickstart.html">快速开始</a>
+          <a href="./environment.html">环境与下载管理</a>
+          <a href="./sites.html">网站管理</a>
+          <a href="./databases.html">数据库管理</a>
+          <a href="./faq.html">常见问题与卸载</a>
+        </nav>
+        <div class="docs-nav-card">
+          <span class="docs-nav-card-label">当前版本</span>
+          <strong>v0.1.0</strong>
+          <p>Windows x64 · MIT License</p>
+          <a class="btn btn-primary btn-small" href="../index.html#download">下载安装包</a>
+        </div>
+      </aside>
+
+      <article class="docs-article">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="../index.html">首页</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">文档</span>
+        </nav>
+
+        <header class="docs-hero">
+          <span class="section-kicker">DOCUMENTATION</span>
+          <h1>NewEnv 使用文档</h1>
+          <p class="docs-lead">从安装到日常使用的完整说明，按主题浏览即可。</p>
+        </header>
+
+        <div class="docs-prose">
+          <h2>从这里开始</h2>
+
+          <div class="doc-card-grid">
+            <a class="doc-card doc-card-featured" href="./quickstart.html">
+              <span class="doc-card-num">01</span>
+              <div>
+                <h3>快速开始</h3>
+                <p>了解系统要求，完成下载安装和首次启动，并快速认识 NewEnv 的各个界面。</p>
+              </div>
+              <span class="doc-card-link">开始阅读 →</span>
+            </a>
+
+            <a class="doc-card" href="./environment.html">
+              <span class="doc-card-num">02</span>
+              <h3>环境与下载管理</h3>
+              <p>安装所需运行时，启用或切换版本；查看下载进度、来源和校验状态，并在完成后直接启用。</p>
+              <span class="doc-card-link">查看文档 →</span>
+            </a>
+
+            <a class="doc-card" href="./sites.html">
+              <span class="doc-card-num">03</span>
+              <h3>网站管理</h3>
+              <p>创建和管理 Nginx、Caddy、Tomcat 站点，配置 PHP 站点与站点级 php.ini，了解校验和回滚规则。</p>
+              <span class="doc-card-link">查看文档 →</span>
+            </a>
+
+            <a class="doc-card" href="./databases.html">
+              <span class="doc-card-num">04</span>
+              <h3>数据库管理</h3>
+              <p>初始化并启停 MySQL、MariaDB、PostgreSQL 本地实例，管理数据库、用户、端口和监听地址。</p>
+              <span class="doc-card-link">查看文档 →</span>
+            </a>
+
+            <a class="doc-card" href="./faq.html">
+              <span class="doc-card-num">05</span>
+              <h3>常见问题与卸载</h3>
+              <p>了解 SmartScreen 提示、端口冲突、日志位置、数据备份、卸载影响和第三方许可证说明。</p>
+              <span class="doc-card-link">查看文档 →</span>
+            </a>
+          </div>
+
+          <div class="callout callout-warn">
+            <span class="callout-title">卸载前请注意</span>
+            <p>卸载 NewEnv 程序会永久删除整个安装目录中的运行时、数据库数据、配置和日志，且无法恢复。卸载前请自行备份需要保留的数据。</p>
+          </div>
+        </div>
+
+        <nav class="docs-pager docs-pager-single" aria-label="文档翻页">
+          <a class="pager-next" href="./quickstart.html">
+            <span class="pager-label">下一篇</span>
+            <span class="pager-title">快速开始 →</span>
+          </a>
+        </nav>
+
+        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-20</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer docs-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Apursuit · MIT License</span>
+      <span class="docs-footer-links">
+        <a href="../index.html">官网首页</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="../main.js" defer></script>
+</body>
+</html>

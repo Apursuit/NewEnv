@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NewEnv — Windows 本地开发环境管理器</title>
+  <meta name="description" content="NewEnv 是一个使用 Rust + GPUI 构建的轻量级 Windows 本地开发环境管理器。统一管理多版本运行时、Nginx / Caddy / Tomcat 站点和 MySQL / MariaDB / PostgreSQL 数据库。">
+  <meta name="keywords" content="NewEnv, Windows, 开发环境, Rust, GPUI, Python, Node.js, Java, Go, PHP, Nginx, Caddy, Tomcat, MySQL, MariaDB, PostgreSQL">
+  <meta name="theme-color" content="#16a34a">
+  <link rel="canonical" href="https://newenv.the0n3.top/">
+  <link rel="icon" href="assets/newenv.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="assets/newenv.png">
+  <link rel="manifest" href="site.webmanifest">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NewEnv">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="NewEnv — Windows 本地开发环境管理器">
+  <meta property="og:description" content="把本地开发环境，收进一个目录。轻量、原生、可控的 Windows 开发环境管理工具。">
+  <meta property="og:url" content="https://newenv.the0n3.top/">
+  <meta property="og:image" content="https://newenv.the0n3.top/assets/img/light.png">
+  <meta property="og:image:width" content="1098">
+  <meta property="og:image:height" content="758">
+  <meta property="og:image:alt" content="NewEnv 桌面应用概览界面">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NewEnv — Windows 本地开发环境管理器">
+  <meta name="twitter:description" content="把本地开发环境，收进一个目录。">
+  <meta name="twitter:image" content="https://newenv.the0n3.top/assets/img/light.png">
+  <meta name="twitter:image:alt" content="NewEnv 桌面应用概览界面">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://newenv.the0n3.top/#publisher",
+        "name": "Apursuit",
+        "url": "https://newenv.the0n3.top/",
+        "sameAs": [
+          "https://github.com/Apursuit"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://newenv.the0n3.top/#website",
+        "url": "https://newenv.the0n3.top/",
+        "name": "NewEnv",
+        "description": "NewEnv — Windows 本地开发环境管理器",
+        "inLanguage": "zh-CN",
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        }
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://newenv.the0n3.top/#webpage",
+        "url": "https://newenv.the0n3.top/",
+        "name": "NewEnv — Windows 本地开发环境管理器",
+        "description": "NewEnv 是一个使用 Rust + GPUI 构建的轻量级 Windows 本地开发环境管理器。统一管理多版本运行时、Nginx / Caddy / Tomcat 站点和 MySQL / MariaDB / PostgreSQL 数据库。",
+        "inLanguage": "zh-CN",
+        "isPartOf": {
+          "@id": "https://newenv.the0n3.top/#website"
+        },
+        "about": {
+          "@id": "https://newenv.the0n3.top/#software"
+        },
+        "mainEntity": {
+          "@id": "https://newenv.the0n3.top/#software"
+        },
+        "primaryImageOfPage": "https://newenv.the0n3.top/assets/img/light.png",
+        "dateModified": "2026-12-20"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://newenv.the0n3.top/#software",
+        "name": "NewEnv",
+        "description": "NewEnv 是一个使用 Rust + GPUI 构建的轻量级 Windows 本地开发环境管理器，用于安装和切换多个运行时版本，管理 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 数据库。",
+        "url": "https://newenv.the0n3.top/",
+        "downloadUrl": "https://github.com/Apursuit/NewEnv/releases/download/v0.1.0/NewEnv_x64_setup.exe",
+        "softwareVersion": "0.1.0",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "本地开发环境管理器",
+        "operatingSystem": "Windows 10 22H2、Windows 11",
+        "processorRequirements": "x64",
+        "isAccessibleForFree": true,
+        "license": "https://opensource.org/license/mit",
+        "inLanguage": "zh-CN",
+        "image": "https://newenv.the0n3.top/assets/newenv.png",
+        "screenshot": [
+          "https://newenv.the0n3.top/assets/img/light.png",
+          "https://newenv.the0n3.top/assets/img/dark.png",
+          "https://newenv.the0n3.top/assets/img/env.png",
+          "https://newenv.the0n3.top/assets/img/site.png",
+          "https://newenv.the0n3.top/assets/img/database.png",
+          "https://newenv.the0n3.top/assets/img/download.png"
+        ],
+        "featureList": [
+          "Rust + GPUI 原生 Windows 桌面应用，不依赖 Electron 或 WebView",
+          "Python、Node.js、Java、Go、PHP、LLVM MinGW 多版本共存与切换",
+          "Nginx、Caddy、Tomcat 本地站点管理",
+          "Nginx 站点级 php.ini 与扩展配置",
+          "MySQL、MariaDB、PostgreSQL 本地数据库实例管理与 SQLite 工具管理",
+          "多任务下载、暂停续传、SHA-256 校验与下载完成后直接启用",
+          "默认安装到单一目录，普通用户权限即可使用"
+        ],
+        "author": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "sameAs": [
+          "https://github.com/Apursuit/NewEnv"
+        ],
+        "mainEntityOfPage": {
+          "@id": "https://newenv.the0n3.top/#webpage"
+        }
+      }
+    ]
+  }
+  </script>
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("newenv-theme");
+        var theme = saved === "dark" || saved === "light"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+      document.documentElement.classList.add("js");
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="NewEnv 首页">
+        <img src="assets/newenv.png" alt="" width="34" height="34">
+        <span>NewEnv</span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#features">功能</a>
+        <a href="#preview">界面预览</a>
+        <a href="#download">下载</a>
+        <a href="docs/index.html">文档</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <a class="btn btn-ghost btn-small header-github" href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">
+          <svg class="icon github-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+          </svg>
+          GitHub
+        </a>
+        <button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-nav">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="移动端导航">
+      <a href="#features">功能</a>
+      <a href="#preview">界面预览</a>
+      <a href="#download">下载</a>
+      <a href="docs/index.html">文档</a>
+      <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+      <div class="container hero-layout">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            Windows x64 · Rust + GPUI
+          </div>
+          <h1>把本地开发环境，<br><span class="text-accent">收进一个目录。</span></h1>
+          <p class="lead">
+            NewEnv 是一个轻量级 Windows 本地开发环境管理器。安装和切换多个运行时版本，管理 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 数据库，所有配置与数据集中保存在一个可自定义的目录中。
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-large" href="https://github.com/Apursuit/NewEnv/releases/download/v0.1.0/NewEnv_x64_setup.exe" target="_blank" rel="noopener noreferrer">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
+              </svg>
+              下载 NewEnv
+            </a>
+            <a class="btn btn-secondary btn-large" href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">
+              <svg class="icon github-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+              </svg>
+              查看 GitHub
+            </a>
+          </div>
+          <ul class="hero-highlights" aria-label="产品特点">
+            <li><span class="check-dot"></span>多版本运行时共存与切换</li>
+            <li><span class="check-dot"></span>网站与数据库一站式管理</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" aria-label="NewEnv 界面预览">
+          <div class="visual-glow" aria-hidden="true"></div>
+          <figure class="hero-shot hero-shot-back">
+            <img src="assets/img/dark.png" alt="NewEnv 深色主题概览" width="1095" height="756">
+          </figure>
+          <figure class="hero-shot hero-shot-front">
+            <img src="assets/img/light.png" alt="NewEnv 浅色主题概览" width="1098" height="758">
+          </figure>
+          <div class="floating-pill pill-top">
+            <span class="pulse-dot"></span>
+            无 Electron / WebView
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-kicker">WHY NEWENV</span>
+          <h2>本地开发需要的一切，集中在一个地方</h2>
+          <p>告别散落的安装包、繁琐的配置步骤，用一致、可控的方式管理你的 Windows 开发环境。</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card feature-wide">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+              </svg>
+            </div>
+            <h3>多版本运行时共存</h3>
+            <p>同时安装多个版本，按需启用和切换。安装完成后不会自动启用，也不会擅自改变当前环境。</p>
+            <div class="runtime-grid" aria-label="支持的运行时">
+              <span class="runtime-chip"><img src="assets/logos/python.png" alt="" width="22" height="22">Python</span>
+              <span class="runtime-chip"><img src="assets/logos/nodejs.png" alt="" width="22" height="22">Node.js</span>
+              <span class="runtime-chip"><img src="assets/logos/java.png" alt="" width="22" height="22">Java</span>
+              <span class="runtime-chip"><img src="assets/logos/go.png" alt="" width="22" height="22">Go</span>
+              <span class="runtime-chip"><img src="assets/logos/php.png" alt="" width="22" height="22">PHP</span>
+              <span class="runtime-chip"><img src="assets/logos/llvm-mingw.png" alt="" width="22" height="22">LLVM MinGW</span>
+            </div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+            </div>
+            <h3>网站与 PHP 配置</h3>
+            <p>管理 Nginx、Caddy、Tomcat 站点，支持静态站点和 PHP 站点。Nginx 保存前自动校验配置，失败时回滚；站点可拥有独立的 <code>php.ini</code> 与扩展配置。</p>
+            <div class="inline-tags">
+              <span>Nginx</span><span>Caddy</span><span>Tomcat</span><span>站点级 php.ini</span>
+            </div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"></path>
+              </svg>
+            </div>
+            <h3>数据库本地实例</h3>
+            <p>MySQL、MariaDB、PostgreSQL 支持初始化、启停、数据库与用户管理、端口和监听地址配置。每个引擎按完整版本隔离数据，退出应用时统一停止服务；SQLite 可在「环境」页安装和管理。</p>
+            <div class="inline-tags">
+              <span>MySQL</span><span>MariaDB</span><span>PostgreSQL</span><span>SQLite</span>
+            </div>
+          </article>
+
+          <article class="feature-card feature-wide">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12M7 10l5 5 5-5M4 21h16"></path>
+              </svg>
+            </div>
+            <h3>下载管理，进度与启用在同一个页面</h3>
+            <p>多任务并行下载，支持暂停、续传、失败重试和本地缓存。下载完成后可在任务行直接启用版本，当前已启用版本清晰标记，无需来回切换页面。</p>
+            <div class="download-demo" aria-hidden="true">
+              <div class="demo-top"><span class="demo-name">Python 3.15.3</span><span class="demo-id">#12</span></div>
+              <div class="demo-progress"><span></span></div>
+              <div class="demo-bottom">
+                <span>官网：Python（python.org）</span>
+                <span class="demo-status">已完成</span>
+                <span class="demo-action">启用</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              </svg>
+            </div>
+            <h3>单一目录，普通权限</h3>
+            <p>默认安装到 <code>%LOCALAPPDATA%\NewEnv</code>，程序、运行时、数据库和日志同目录保存。不注册 Windows 服务，不改动系统环境配置，日常使用无需管理员权限。</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+            </div>
+            <h3>可控、可恢复</h3>
+            <p>Nginx 配置保存前自动校验，失败时回滚；应用日志与错误日志分开记录，方便定位问题；卸载前会要求明确确认，并提示先备份需要保留的本地数据。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="preview">
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-kicker">PREVIEW</span>
+          <h2>克制、清晰的原生桌面界面</h2>
+          <p>浅色和深色主题跟随你的偏好，核心操作都在熟悉的桌面窗口里完成。</p>
+        </div>
+
+        <div class="preview-shell">
+          <div class="preview-tabs" role="tablist" aria-label="界面预览切换">
+            <button class="preview-tab is-active" type="button" role="tab" aria-selected="true" data-preview="overview" id="preview-tab-overview">概览</button>
+            <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview="environment">环境</button>
+            <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview="site">网站</button>
+            <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview="database">数据库</button>
+            <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview="download">下载管理</button>
+            <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview="logs">日志</button>
+            <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview="about">关于</button>
+          </div>
+          <div class="preview-frame">
+            <div class="frame-bar" aria-hidden="true">
+              <span class="frame-dot"></span>
+              <span class="frame-dot"></span>
+              <span class="frame-dot"></span>
+              <span class="frame-title" id="preview-title">NewEnv · 概览</span>
+            </div>
+            <div class="preview-image-wrap">
+              <img id="preview-image" src="assets/img/light.png" alt="NewEnv 概览界面" width="1098" height="758">
+            </div>
+          </div>
+          <p class="preview-description" id="preview-description">资源占用、运行时、站点和数据库概况一眼可见。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="container download-layout">
+        <div class="download-copy">
+          <span class="section-kicker">GET STARTED</span>
+          <h2>准备好整理你的开发环境了吗？</h2>
+          <p class="download-lead">当前版本 <strong>v0.1.0</strong>。安装包不捆绑运行时，按需选择版本即可。</p>
+
+          <div class="download-actions">
+            <a class="btn btn-primary btn-large" href="https://github.com/Apursuit/NewEnv/releases/download/v0.1.0/NewEnv_x64_setup.exe" target="_blank" rel="noopener noreferrer">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
+              </svg>
+              下载 NewEnv v0.1.0
+            </a>
+            <a class="btn btn-secondary btn-large" href="docs/index.html">阅读文档</a>
+          </div>
+
+          <ul class="requirements">
+            <li><span class="check-dot"></span>Windows 10 22H2+ 或 Windows 11 x64</li>
+            <li><span class="check-dot"></span>普通用户权限即可，不需要管理员权限</li>
+            <li><span class="check-dot"></span><span>默认安装到 <code>%LOCALAPPDATA%\NewEnv</code>，可自定义安装目录</span></li>
+          </ul>
+
+          <div class="release-note">
+            <strong>说明</strong>
+            <p>安装包未签名，首次运行可能触发 SmartScreen 提示。卸载 NewEnv 会删除安装目录中的运行时、数据库、配置和日志，请在卸载前自行备份需要保留的数据。</p>
+          </div>
+        </div>
+
+        <aside class="quickstart-card" aria-label="快速开始">
+          <div class="card-label">QUICK START</div>
+          <h3>四步开始使用</h3>
+          <ol class="steps">
+            <li>
+              <span class="step-num">01</span>
+              <div><strong>安装并首次打开</strong><p>安装完成后打开 NewEnv，首次启动会自动初始化安装目录。</p></div>
+            </li>
+            <li>
+              <span class="step-num">02</span>
+              <div><strong>在「环境」安装运行时</strong><p>选择需要的版本，安装完成后点击「启用」。</p></div>
+            </li>
+            <li>
+              <span class="step-num">03</span>
+              <div><strong>配置网站或数据库</strong><p>创建 Nginx / Caddy 站点，或初始化本地数据库实例。</p></div>
+            </li>
+            <li>
+              <span class="step-num">04</span>
+              <div><strong>开始本地开发</strong><p>启用后的运行时、站点和数据库都能在桌面界面中统一管理。</p></div>
+            </li>
+          </ol>
+
+          <div class="checksum-box">
+            <div class="checksum-head">
+              <span>v0.1.0 · NewEnv_x64_setup.exe</span>
+              <button class="copy-button" type="button" id="copy-checksum" data-checksum="453698D4B2C0D14C44E056345E41C5BD085C4E2927A0C9EC80474BFF5872ECB7" aria-label="复制 SHA-256">复制 SHA-256</button>
+            </div>
+            <code class="checksum-value">453698D4B2C0D14C44E056345E41C5BD085C4E2927A0C9EC80474BFF5872ECB7</code>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand">
+        <img src="assets/newenv.png" alt="" width="38" height="38">
+        <div>
+          <strong>NewEnv</strong>
+          <p>Windows 本地开发环境管理器。原生、轻量、可控。</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <div>
+          <span class="footer-title">产品</span>
+          <a href="#features">功能</a>
+          <a href="#preview">界面预览</a>
+          <a href="#download">下载</a>
+        </div>
+        <div>
+          <span class="footer-title">资源</span>
+          <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+          <a href="docs/index.html">使用文档</a>
+          <a href="https://github.com/Apursuit/NewEnv/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
+        </div>
+        <div>
+          <span class="footer-title">声明</span>
+          <a href="https://github.com/Apursuit/NewEnv/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+          <a href="https://github.com/Apursuit/NewEnv/blob/main/THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener noreferrer">第三方声明</a>
+          <a href="https://github.com/Apursuit/NewEnv/blob/main/licenses/INDEX.txt" target="_blank" rel="noopener noreferrer">许可证索引</a>
+        </div>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© 2026 Apursuit · MIT License</span>
+      <span>Built with Rust + GPUI</span>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

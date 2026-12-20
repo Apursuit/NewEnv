@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>网站管理 — NewEnv 文档</title>
+  <meta name="description" content="NewEnv 网站管理：使用 Nginx、Caddy 和 Tomcat 管理本地站点，配置 PHP 站点与站点级 php.ini，了解配置校验、回滚和 hosts 说明。">
+  <meta name="theme-color" content="#f5f8f5">
+  <link rel="canonical" href="https://newenv.the0n3.top/docs/sites.html">
+  <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="../assets/newenv.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NewEnv">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="网站管理 — NewEnv 文档">
+  <meta property="og:description" content="创建和管理 Nginx、Caddy、Tomcat 站点，配置 PHP 与站点独立 php.ini。">
+  <meta property="og:url" content="https://newenv.the0n3.top/docs/sites.html">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://newenv.the0n3.top/#publisher",
+        "name": "Apursuit",
+        "url": "https://newenv.the0n3.top/",
+        "sameAs": [
+          "https://github.com/Apursuit"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://newenv.the0n3.top/#website",
+        "url": "https://newenv.the0n3.top/",
+        "name": "NewEnv",
+        "description": "NewEnv — Windows 本地开发环境管理器",
+        "inLanguage": "zh-CN",
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://newenv.the0n3.top/#software",
+        "name": "NewEnv",
+        "url": "https://newenv.the0n3.top/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows 10 22H2、Windows 11"
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://newenv.the0n3.top/docs/sites.html#article",
+        "headline": "网站管理",
+        "name": "网站管理 — NewEnv 文档",
+        "description": "NewEnv 网站管理：使用 Nginx、Caddy 和 Tomcat 管理本地站点，配置 PHP 站点与站点级 php.ini，了解配置校验、回滚和 hosts 说明。",
+        "url": "https://newenv.the0n3.top/docs/sites.html",
+        "mainEntityOfPage": "https://newenv.the0n3.top/docs/sites.html",
+        "inLanguage": "zh-CN",
+        "datePublished": "2026-12-20",
+        "dateModified": "2026-12-20",
+        "author": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "isPartOf": {
+          "@id": "https://newenv.the0n3.top/#website"
+        },
+        "about": {
+          "@id": "https://newenv.the0n3.top/#software"
+        },
+        "articleSection": "使用文档"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://newenv.the0n3.top/docs/sites.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "首页",
+            "item": "https://newenv.the0n3.top/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "文档",
+            "item": "https://newenv.the0n3.top/docs/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "网站管理",
+            "item": "https://newenv.the0n3.top/docs/sites.html"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("newenv-theme");
+        var theme = saved === "dark" || saved === "light"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="NewEnv 首页">
+        <img src="../assets/newenv.png" alt="" width="34" height="34">
+        <span>NewEnv</span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="../index.html">首页</a>
+        <a class="is-current" href="./index.html" aria-current="true">文档</a>
+        <a href="../index.html#features">功能</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-nav">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="移动端导航">
+      <a href="../index.html">首页</a>
+      <a href="./index.html">文档首页</a>
+      <a href="./quickstart.html">快速开始</a>
+      <a href="./environment.html">环境与下载管理</a>
+      <a class="is-current" href="./sites.html" aria-current="page">网站管理</a>
+      <a href="./databases.html">数据库管理</a>
+      <a href="./faq.html">常见问题与卸载</a>
+      <a href="../index.html#download">下载 NewEnv</a>
+    </nav>
+  </header>
+
+  <main class="docs-main" id="main">
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="文档导航">
+        <nav class="docs-nav-group" aria-label="使用文档">
+          <span class="docs-nav-title">使用文档</span>
+          <a href="./index.html">文档概览</a>
+          <a href="./quickstart.html">快速开始</a>
+          <a href="./environment.html">环境与下载管理</a>
+          <a class="is-active" href="./sites.html" aria-current="page">网站管理</a>
+          <a href="./databases.html">数据库管理</a>
+          <a href="./faq.html">常见问题与卸载</a>
+        </nav>
+        <div class="docs-nav-card">
+          <span class="docs-nav-card-label">当前版本</span>
+          <strong>v0.1.0</strong>
+          <p>Windows x64 · MIT License</p>
+          <a class="btn btn-primary btn-small" href="../index.html#download">下载安装包</a>
+        </div>
+      </aside>
+
+      <article class="docs-article">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="../index.html">首页</a>
+          <span aria-hidden="true">/</span>
+          <a href="./index.html">文档</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">网站管理</span>
+        </nav>
+
+        <header class="docs-hero">
+          <span class="section-kicker">WEBSITES</span>
+          <h1>网站管理</h1>
+          <p class="docs-lead">使用「网站」页面管理 Nginx、Caddy 和 Tomcat，创建静态站点或 PHP 站点，并在保存配置前自动校验。</p>
+        </header>
+
+        <div class="docs-prose">
+          <h2>支持的 Web 服务</h2>
+
+          <div class="table-wrap" role="region" aria-label="支持的 Web 服务" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">服务</th>
+                  <th scope="col">说明</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Nginx</td>
+                  <td>创建、编辑、启用/禁用和删除站点；支持静态站点和 PHP 站点；保存前校验配置，失败时回滚</td>
+                </tr>
+                <tr>
+                  <td>Caddy</td>
+                  <td>创建、编辑、启用/禁用和删除站点；支持静态站点和 PHP 站点</td>
+                </tr>
+                <tr>
+                  <td>Tomcat</td>
+                  <td>使用全局启用的 Java 版本，支持启动、重启和停止；切换 Tomcat 或全局 Java 版本前需先停止 Tomcat</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2>创建站点前准备</h2>
+          <ul>
+            <li>在「环境」页的<strong>网站</strong>分类中安装需要使用的 Nginx、Caddy 或 Tomcat 版本。</li>
+            <li>如果要运行 PHP 站点，还需要在「环境」页安装并启用一个 PHP 版本。</li>
+            <li>提前准备好站点根目录，并确认要使用的本地端口没有被其他程序或站点占用。</li>
+          </ul>
+
+          <h2>新建和启用站点</h2>
+          <ol>
+            <li>打开左侧的「网站」页面，在页面顶部选择 Nginx、Caddy 或 Tomcat。</li>
+            <li>点击右上角的「新建站点」，填写站点名称、监听地址和端口，并选择站点根目录。</li>
+            <li>选择站点类型：静态站点直接指向目录；PHP 站点需要同时选择已安装的 PHP 版本。</li>
+            <li>保存后，站点会出现在列表中。可以继续编辑、启用或禁用、删除站点。</li>
+            <li>在页面顶部可以启动、重启或停止对应的 Web 服务；站点状态会显示在站点列表中。</li>
+          </ol>
+
+          <div class="callout">
+            <span class="callout-title">监听地址怎么选</span>
+            <p><code>127.0.0.1</code> 仅允许本机访问，适合日常本地开发；<code>0.0.0.0</code> 会监听所有网卡，局域网内的其他设备也可能访问该站点，请确认网络环境可信后再使用。</p>
+          </div>
+
+          <h2>PHP 站点与站点级 php.ini</h2>
+          <ul>
+            <li>NewEnv 支持静态站点和 PHP 站点，PHP 通过独立 FastCGI 端口运行。</li>
+            <li>Nginx 站点的编辑弹窗提供「基础信息」和「PHP配置」两个标签页。先在「基础信息」中选择并启用 PHP，再切换到「PHP配置」。</li>
+            <li>在「PHP配置」中可以为当前站点配置独立的 <code>php.ini</code> 常用参数和扩展。扩展列表会自动发现当前 PHP 版本 <code>ext\php_*.dll</code> 中的可用扩展。</li>
+          </ul>
+
+          <h2>配置校验与失败回滚</h2>
+          <p>Nginx 站点保存前会自动校验配置。如果配置校验失败，NewEnv 会回滚本次修改，并保留之前的有效配置，避免破坏正在运行的站点。</p>
+          <ul>
+            <li>如果 PHP 版本未安装、扩展配置无效或端口无法分配，保存会失败并提示原因。</li>
+            <li>保存前建议确认站点根目录存在且包含有效的入口文件（例如 <code>index.php</code> 或 <code>index.html</code>）。</li>
+          </ul>
+
+          <h2>本地域名与 hosts</h2>
+          <p>NewEnv <strong>不会自动修改 hosts 文件</strong>。不使用自定义域名时，可以直接通过 <code>127.0.0.1:端口</code> 访问站点；如需自定义本地域名（Nginx 或 Caddy），请自行在本机 hosts 中添加解析。</p>
+          <ul>
+            <li>Nginx 站点配置中提供「修改 hosts」按钮，点击后会主动打开 hosts 编辑器，可在其中手动添加域名到 <code>127.0.0.1</code> 的解析。</li>
+            <li>修改 hosts 属于系统级操作，编辑器可能需要管理员权限。</li>
+          </ul>
+
+          <h2 id="troubleshooting">端口冲突与访问排查</h2>
+          <ul>
+            <li>保存站点时如果端口已被其他站点占用，界面会提示端口冲突。请更换端口，或先禁用/停止占用该端口的站点。</li>
+            <li>如果浏览器无法访问站点，先确认站点已启用且对应 Web 服务已经启动。</li>
+            <li>检查站点根目录是否正确、入口文件是否存在，以及所选 PHP 版本是否已安装并启用。</li>
+            <li>仍无法解决时，可以到「日志」页查看应用日志、错误日志和对应服务日志。</li>
+          </ul>
+        </div>
+
+        <nav class="docs-pager" aria-label="文档翻页">
+          <a class="pager-prev" href="./environment.html">
+            <span class="pager-label">上一篇</span>
+            <span class="pager-title">← 环境与下载管理</span>
+          </a>
+          <a class="pager-next" href="./databases.html">
+            <span class="pager-label">下一篇</span>
+            <span class="pager-title">数据库管理 →</span>
+          </a>
+        </nav>
+
+        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-20</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer docs-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Apursuit · MIT License</span>
+      <span class="docs-footer-links">
+        <a href="../index.html">官网首页</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="../main.js" defer></script>
+</body>
+</html>

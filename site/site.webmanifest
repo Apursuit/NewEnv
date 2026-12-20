@@ -1,0 +1,19 @@
+{
+  "name": "NewEnv — Windows 本地开发环境管理器",
+  "short_name": "NewEnv",
+  "description": "轻量、原生、可控的 Windows 本地开发环境管理器。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f8f5",
+  "theme_color": "#16a34a",
+  "icons": [
+    {
+      "src": "assets/newenv.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

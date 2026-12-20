@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数据库管理 — NewEnv 文档</title>
+  <meta name="description" content="NewEnv 数据库管理：初始化并启停 MySQL、MariaDB、PostgreSQL 本地实例，管理数据库、用户、端口和监听地址，了解版本隔离与数据安全。">
+  <meta name="theme-color" content="#f5f8f5">
+  <link rel="canonical" href="https://newenv.the0n3.top/docs/databases.html">
+  <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="../assets/newenv.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NewEnv">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="数据库管理 — NewEnv 文档">
+  <meta property="og:description" content="管理 MySQL、MariaDB、PostgreSQL 本地数据库实例，了解版本隔离、端口配置和数据备份注意事项。">
+  <meta property="og:url" content="https://newenv.the0n3.top/docs/databases.html">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://newenv.the0n3.top/#publisher",
+        "name": "Apursuit",
+        "url": "https://newenv.the0n3.top/",
+        "sameAs": [
+          "https://github.com/Apursuit"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://newenv.the0n3.top/#website",
+        "url": "https://newenv.the0n3.top/",
+        "name": "NewEnv",
+        "description": "NewEnv — Windows 本地开发环境管理器",
+        "inLanguage": "zh-CN",
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://newenv.the0n3.top/#software",
+        "name": "NewEnv",
+        "url": "https://newenv.the0n3.top/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows 10 22H2、Windows 11"
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://newenv.the0n3.top/docs/databases.html#article",
+        "headline": "数据库管理",
+        "name": "数据库管理 — NewEnv 文档",
+        "description": "NewEnv 数据库管理：初始化并启停 MySQL、MariaDB、PostgreSQL 本地实例，管理数据库、用户、端口和监听地址，了解版本隔离与数据安全。",
+        "url": "https://newenv.the0n3.top/docs/databases.html",
+        "mainEntityOfPage": "https://newenv.the0n3.top/docs/databases.html",
+        "inLanguage": "zh-CN",
+        "datePublished": "2026-12-20",
+        "dateModified": "2026-12-20",
+        "author": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "isPartOf": {
+          "@id": "https://newenv.the0n3.top/#website"
+        },
+        "about": {
+          "@id": "https://newenv.the0n3.top/#software"
+        },
+        "articleSection": "使用文档"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://newenv.the0n3.top/docs/databases.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "首页",
+            "item": "https://newenv.the0n3.top/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "文档",
+            "item": "https://newenv.the0n3.top/docs/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "数据库管理",
+            "item": "https://newenv.the0n3.top/docs/databases.html"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("newenv-theme");
+        var theme = saved === "dark" || saved === "light"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="NewEnv 首页">
+        <img src="../assets/newenv.png" alt="" width="34" height="34">
+        <span>NewEnv</span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="../index.html">首页</a>
+        <a class="is-current" href="./index.html" aria-current="true">文档</a>
+        <a href="../index.html#features">功能</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-nav">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="移动端导航">
+      <a href="../index.html">首页</a>
+      <a href="./index.html">文档首页</a>
+      <a href="./quickstart.html">快速开始</a>
+      <a href="./environment.html">环境与下载管理</a>
+      <a href="./sites.html">网站管理</a>
+      <a class="is-current" href="./databases.html" aria-current="page">数据库管理</a>
+      <a href="./faq.html">常见问题与卸载</a>
+      <a href="../index.html#download">下载 NewEnv</a>
+    </nav>
+  </header>
+
+  <main class="docs-main" id="main">
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="文档导航">
+        <nav class="docs-nav-group" aria-label="使用文档">
+          <span class="docs-nav-title">使用文档</span>
+          <a href="./index.html">文档概览</a>
+          <a href="./quickstart.html">快速开始</a>
+          <a href="./environment.html">环境与下载管理</a>
+          <a href="./sites.html">网站管理</a>
+          <a class="is-active" href="./databases.html" aria-current="page">数据库管理</a>
+          <a href="./faq.html">常见问题与卸载</a>
+        </nav>
+        <div class="docs-nav-card">
+          <span class="docs-nav-card-label">当前版本</span>
+          <strong>v0.1.0</strong>
+          <p>Windows x64 · MIT License</p>
+          <a class="btn btn-primary btn-small" href="../index.html#download">下载安装包</a>
+        </div>
+      </aside>
+
+      <article class="docs-article">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="../index.html">首页</a>
+          <span aria-hidden="true">/</span>
+          <a href="./index.html">文档</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">数据库管理</span>
+        </nav>
+
+        <header class="docs-hero">
+          <span class="section-kicker">DATABASES</span>
+          <h1>数据库管理</h1>
+          <p class="docs-lead">在「数据库」页面初始化并管理 MySQL、MariaDB 和 PostgreSQL 本地实例，统一处理启停、数据库、用户和连接配置。</p>
+        </header>
+
+        <div class="docs-prose">
+          <h2>支持的数据库</h2>
+
+          <div class="table-wrap" role="region" aria-label="支持的数据库" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">引擎</th>
+                  <th scope="col">说明</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>MySQL</td>
+                  <td>初始化、启动/重启/停止、数据库与用户管理、端口和监听地址配置</td>
+                </tr>
+                <tr>
+                  <td>MariaDB</td>
+                  <td>初始化、启动/重启/停止、数据库与用户管理、端口和监听地址配置</td>
+                </tr>
+                <tr>
+                  <td>PostgreSQL</td>
+                  <td>初始化、启动/重启/停止、数据库与用户管理、端口和监听地址配置</td>
+                </tr>
+                <tr>
+                  <td>SQLite</td>
+                  <td>在「环境」页安装和管理，不在「数据库」页提供实例服务管理</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2>首次使用流程</h2>
+          <ol>
+            <li>在「环境」页的<strong>数据库</strong>分类中安装需要使用的 MySQL、MariaDB 或 PostgreSQL 版本。</li>
+            <li>打开左侧的「数据库」页面，在顶部选择对应引擎，并从版本下拉框中选择已安装的版本。</li>
+            <li>点击「启动」。首次启动某个版本时，NewEnv 会自动完成该版本的数据目录和系统表初始化，期间版本状态会显示为「初始化中」，等待完成即可。</li>
+            <li>初始化并启动后，可以在「数据库」「用户」「配置」三个标签页中进行管理。</li>
+          </ol>
+
+          <div class="callout">
+            <span class="callout-title">服务按需运行</span>
+            <p>数据库服务只会在你点击「启动」后运行，退出 NewEnv 时会统一停止。</p>
+          </div>
+
+          <h2>页面功能说明</h2>
+
+          <div class="table-wrap" role="region" aria-label="数据库页面标签页说明" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">标签页</th>
+                  <th scope="col">可以做什么</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>数据库</td>
+                  <td>查看当前版本的数据库列表，点击「+ 新建数据库」创建新数据库，按界面提示填写数据库名称、所有者或绑定用户等信息；也可以删除不再需要的数据库。</td>
+                </tr>
+                <tr>
+                  <td>用户</td>
+                  <td>点击「+ 新建用户」创建数据库用户，按提示设置用户名和密码；已有用户可以修改密码或删除。</td>
+                </tr>
+                <tr>
+                  <td>配置</td>
+                  <td>修改数据库端口和监听地址，点击「应用」保存配置；如果数据库正在运行，按提示重启或等待服务重启后使配置生效。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>在引擎标题栏右侧可以启动、重启或停止当前数据库服务，版本下拉框用于切换已安装的数据库版本。</p>
+
+          <h2>版本隔离与数据位置</h2>
+          <ul>
+            <li>每个数据库引擎会按<strong>完整版本</strong>隔离数据、配置、凭据和日志，不同版本的数据目录互不影响。</li>
+            <li>切换数据库版本<strong>不会自动迁移数据</strong>。切换后看到的是目标版本自己的数据库，请先停止当前实例再切换。</li>
+            <li>在应用内卸载某个数据库版本会保留该版本对应的数据文件，但不会把数据自动迁移到其他版本。</li>
+          </ul>
+
+          <h2>监听地址与凭据安全</h2>
+          <ul>
+            <li><code>127.0.0.1</code> 仅允许本机连接；<code>0.0.0.0</code> 会监听所有网卡，局域网内其他设备也可能访问，请设置足够强的密码并确认网络环境可信。</li>
+            <li>使用应用连接数据库时，主机填写 <code>127.0.0.1</code>，端口填写「配置」标签页中显示的端口，并使用在「用户」标签页创建或修改的账号密码。</li>
+          </ul>
+
+          <div class="callout callout-warn">
+            <span class="callout-title">本地配置包含明文凭据</span>
+            <p>NewEnv 的本地数据库配置包含明文保存的凭据。分享日志、截图、配置或整目录备份前，请先移除密码和令牌，并妥善保管数据库数据与备份文件。</p>
+          </div>
+        </div>
+
+        <nav class="docs-pager" aria-label="文档翻页">
+          <a class="pager-prev" href="./sites.html">
+            <span class="pager-label">上一篇</span>
+            <span class="pager-title">← 网站管理</span>
+          </a>
+          <a class="pager-next" href="./faq.html">
+            <span class="pager-label">下一篇</span>
+            <span class="pager-title">常见问题与卸载 →</span>
+          </a>
+        </nav>
+
+        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-20</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer docs-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Apursuit · MIT License</span>
+      <span class="docs-footer-links">
+        <a href="../index.html">官网首页</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="../main.js" defer></script>
+</body>
+</html>

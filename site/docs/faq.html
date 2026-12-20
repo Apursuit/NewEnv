@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>常见问题与卸载 — NewEnv 文档</title>
+  <meta name="description" content="NewEnv 常见问题与卸载说明：SmartScreen 提示、端口冲突、数据库连接、日志位置、备份升级、卸载影响和许可证信息。">
+  <meta name="theme-color" content="#f5f8f5">
+  <link rel="canonical" href="https://newenv.the0n3.top/docs/faq.html">
+  <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="../assets/newenv.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NewEnv">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="常见问题与卸载 — NewEnv 文档">
+  <meta property="og:description" content="了解安装提示、日志排查、数据备份、升级、卸载影响以及第三方许可证说明。">
+  <meta property="og:url" content="https://newenv.the0n3.top/docs/faq.html">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://newenv.the0n3.top/#publisher",
+        "name": "Apursuit",
+        "url": "https://newenv.the0n3.top/",
+        "sameAs": [
+          "https://github.com/Apursuit"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://newenv.the0n3.top/#website",
+        "url": "https://newenv.the0n3.top/",
+        "name": "NewEnv",
+        "description": "NewEnv — Windows 本地开发环境管理器",
+        "inLanguage": "zh-CN",
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://newenv.the0n3.top/#software",
+        "name": "NewEnv",
+        "url": "https://newenv.the0n3.top/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows 10 22H2、Windows 11"
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://newenv.the0n3.top/docs/faq.html#article",
+        "headline": "常见问题与卸载",
+        "name": "常见问题与卸载 — NewEnv 文档",
+        "description": "NewEnv 常见问题与卸载说明：SmartScreen 提示、端口冲突、数据库连接、日志位置、备份升级、卸载影响和许可证信息。",
+        "url": "https://newenv.the0n3.top/docs/faq.html",
+        "mainEntityOfPage": "https://newenv.the0n3.top/docs/faq.html",
+        "inLanguage": "zh-CN",
+        "datePublished": "2026-12-20",
+        "dateModified": "2026-12-20",
+        "author": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "isPartOf": {
+          "@id": "https://newenv.the0n3.top/#website"
+        },
+        "about": {
+          "@id": "https://newenv.the0n3.top/#software"
+        },
+        "articleSection": "使用文档"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://newenv.the0n3.top/docs/faq.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "首页",
+            "item": "https://newenv.the0n3.top/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "文档",
+            "item": "https://newenv.the0n3.top/docs/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "常见问题与卸载",
+            "item": "https://newenv.the0n3.top/docs/faq.html"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://newenv.the0n3.top/docs/faq.html#faq",
+        "url": "https://newenv.the0n3.top/docs/faq.html",
+        "name": "NewEnv 常见问题与卸载",
+        "description": "NewEnv 常见问题与卸载说明：SmartScreen 提示、端口冲突、数据库连接、日志位置、备份升级、卸载影响和许可证信息。",
+        "inLanguage": "zh-CN",
+        "isPartOf": {
+          "@id": "https://newenv.the0n3.top/#website"
+        },
+        "about": {
+          "@id": "https://newenv.the0n3.top/#software"
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "安装时提示“Windows 已保护你的电脑”怎么办？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "NewEnv 当前安装包尚未进行代码签名，首次运行时 Windows SmartScreen 可能提示“未知发布者”。请确认安装包来自官网下载区，并可与下载区提供的 SHA-256 校验值核对，确认无误后再选择继续运行。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "网站打不开，或提示端口被占用怎么办？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "先确认站点已启用且对应的 Web 服务已经启动，并检查站点根目录、入口文件和端口是否被占用；PHP 站点还需要确认所选 PHP 版本已安装并启用。完整排查步骤见 https://newenv.the0n3.top/docs/sites.html#troubleshooting，具体错误可在「日志」页查看。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "数据库启动失败或无法连接怎么办？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "确认已经安装并选择对应数据库版本，首次启动需要等待初始化完成；连接地址使用 127.0.0.1 和「配置」标签页中的端口，并确认用户已经创建且具备目标数据库权限。修改端口或监听地址后，需要应用配置并重启数据库服务；如果仍然无法启动，请在「日志」页查看错误信息。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "日志在哪里查看？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在应用内的「日志」页查看，应用日志和错误日志分开显示，支持关键字搜索、复制、清空和刷新，并显示最近 300 行内容。日志文件也保存在安装目录的 logs 目录下，包括应用日志、错误日志以及各个服务的独立日志。分享日志前请先检查并移除其中的密码、令牌等敏感信息。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "如何备份和升级？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "覆盖安装新版本安装包即可升级，升级会更新程序文件，并保留安装目录中的运行时、数据库数据、配置和日志。备份时可以关闭正在运行的服务后备份整个安装目录，或者至少备份 data、config 以及需要保留的其他数据。升级前仍建议先做一次备份。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "卸载 NewEnv 会删除哪些内容？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "卸载 NewEnv 程序会永久删除整个安装目录中的运行时、数据库数据、配置和日志，且无法恢复。为避免误删数据，卸载器会拒绝静默卸载，并要求在界面中明确确认；卸载前请先备份需要保留的数据。在应用内卸载某个数据库版本会保留该版本对应的数据文件，但卸载 NewEnv 程序本身会删除整个安装目录。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "提示缺少 VC++ 运行库怎么办？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "NewEnv 在「设置」中提供 VC++ 2012、2013、2015–2026 x64 运行库的检测。如果检测到缺失或版本过旧，可以按照界面提供的官方下载或更新入口完成安装，然后重新打开 NewEnv。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("newenv-theme");
+        var theme = saved === "dark" || saved === "light"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="NewEnv 首页">
+        <img src="../assets/newenv.png" alt="" width="34" height="34">
+        <span>NewEnv</span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="../index.html">首页</a>
+        <a class="is-current" href="./index.html" aria-current="true">文档</a>
+        <a href="../index.html#features">功能</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-nav">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="移动端导航">
+      <a href="../index.html">首页</a>
+      <a href="./index.html">文档首页</a>
+      <a href="./quickstart.html">快速开始</a>
+      <a href="./environment.html">环境与下载管理</a>
+      <a href="./sites.html">网站管理</a>
+      <a href="./databases.html">数据库管理</a>
+      <a class="is-current" href="./faq.html" aria-current="page">常见问题与卸载</a>
+      <a href="../index.html#download">下载 NewEnv</a>
+    </nav>
+  </header>
+
+  <main class="docs-main" id="main">
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="文档导航">
+        <nav class="docs-nav-group" aria-label="使用文档">
+          <span class="docs-nav-title">使用文档</span>
+          <a href="./index.html">文档概览</a>
+          <a href="./quickstart.html">快速开始</a>
+          <a href="./environment.html">环境与下载管理</a>
+          <a href="./sites.html">网站管理</a>
+          <a href="./databases.html">数据库管理</a>
+          <a class="is-active" href="./faq.html" aria-current="page">常见问题与卸载</a>
+        </nav>
+        <div class="docs-nav-card">
+          <span class="docs-nav-card-label">当前版本</span>
+          <strong>v0.1.0</strong>
+          <p>Windows x64 · MIT License</p>
+          <a class="btn btn-primary btn-small" href="../index.html#download">下载安装包</a>
+        </div>
+      </aside>
+
+      <article class="docs-article">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="../index.html">首页</a>
+          <span aria-hidden="true">/</span>
+          <a href="./index.html">文档</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">常见问题与卸载</span>
+        </nav>
+
+        <header class="docs-hero">
+          <span class="section-kicker">FAQ &amp; UNINSTALL</span>
+          <h1>常见问题与卸载</h1>
+          <p class="docs-lead">汇总使用 NewEnv 时经常遇到的问题，以及升级、备份、卸载和许可证相关说明。</p>
+        </header>
+
+        <div class="docs-prose">
+          <h2>常见问题</h2>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>安装时提示“Windows 已保护你的电脑”怎么办？</summary>
+              <div class="faq-body">
+                <p>NewEnv 当前安装包尚未进行代码签名，首次运行时 Windows SmartScreen 可能提示“未知发布者”，这是未签名程序的常见提示。</p>
+                <p>请先确认安装包来自官网下载区，并可与下载区提供的 SHA-256 校验值核对。确认文件来源和校验值无误后，再选择继续运行。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>网站打不开，或提示端口被占用怎么办？</summary>
+              <div class="faq-body">
+                <p>先确认站点已启用且对应的 Web 服务已经启动，并检查站点根目录、入口文件和端口是否被占用；PHP 站点还需要确认所选 PHP 版本已安装并启用。</p>
+                <p>完整排查步骤见 <a href="./sites.html#troubleshooting">网站管理 · 端口冲突与访问排查</a>，具体错误可在「日志」页查看。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>数据库启动失败或无法连接怎么办？</summary>
+              <div class="faq-body">
+                <ul>
+                  <li>确认已经安装并选择对应数据库版本；首次启动需要等待初始化完成。</li>
+                  <li>连接地址使用 <code>127.0.0.1</code> 和「配置」标签页中的端口，并确认用户已经创建且具备目标数据库权限。</li>
+                  <li>修改端口或监听地址后，需要应用配置并重启数据库服务。</li>
+                </ul>
+                <p>如果仍然无法启动，请在「日志」页查看错误信息。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>日志在哪里查看？</summary>
+              <div class="faq-body">
+                <p>应用内的「日志」页会分开显示应用日志和错误日志，支持关键字搜索、复制、清空和刷新，并显示最近 300 行内容。</p>
+                <p>日志文件也保存在安装目录的 <code>logs\</code> 下，包括应用日志、错误日志以及各个服务的独立日志。</p>
+                <p>分享日志前请先检查并移除其中的密码、令牌等敏感信息。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>如何备份和升级？</summary>
+              <div class="faq-body">
+                <p>覆盖安装新版本安装包即可升级。升级会更新程序文件，并保留安装目录中的运行时、数据库数据、配置和日志。</p>
+                <p>备份时，可以关闭正在运行的服务后备份整个安装目录，或者至少备份 <code>data\</code>、<code>config\</code> 以及需要保留的其他数据。数据库配置中包含明文凭据，请妥善保管备份文件。</p>
+                <p>升级前仍建议先做一次备份，避免意外情况导致数据丢失。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>卸载 NewEnv 会删除哪些内容？</summary>
+              <div class="faq-body">
+                <p><strong>卸载 NewEnv 程序会永久删除整个安装目录中的运行时、数据库数据、配置和日志，且无法恢复。</strong></p>
+                <p>为避免误删数据，卸载器会拒绝静默卸载，并要求你在界面中明确确认。卸载前请先备份需要保留的数据。</p>
+                <p>注意区分两种操作：在应用内卸载某个数据库版本会保留该版本对应的数据文件；但卸载 NewEnv 程序本身会删除整个安装目录。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>提示缺少 VC++ 运行库怎么办？</summary>
+              <div class="faq-body">
+                <p>NewEnv 在「设置」中提供 VC++ 2012、2013、2015–2026 x64 运行库的检测。如果检测到缺失或版本过旧，可以按照界面提供的官方下载或更新入口完成安装，然后重新打开 NewEnv。</p>
+              </div>
+            </details>
+          </div>
+
+          <h2 id="license">许可证与第三方声明</h2>
+          <ul>
+            <li>NewEnv 本身使用 <strong>MIT License</strong> 发布。</li>
+            <li>运行时、Web 服务和数据库程序不会随 NewEnv 捆绑分发，而是按需下载，并继续适用各自的许可证。</li>
+            <li>安装目录中包含 <code>LICENSE</code>、<code>THIRD-PARTY-NOTICES.txt</code> 以及 <code>licenses\</code> 目录，可以在本地查看第三方许可证和来源清单。</li>
+          </ul>
+
+          <h2>还没有解决你的问题？</h2>
+          <p>可以在 GitHub 仓库的 Issues 中反馈问题，并附上 NewEnv 版本、操作步骤、错误提示和相关日志。提交前请务必移除日志、截图或配置中的密码和令牌等敏感信息。</p>
+          <p><a href="https://github.com/Apursuit/NewEnv/issues" target="_blank" rel="noopener noreferrer">前往 GitHub Issues 反馈</a></p>
+        </div>
+
+        <nav class="docs-pager" aria-label="文档翻页">
+          <a class="pager-prev" href="./databases.html">
+            <span class="pager-label">上一篇</span>
+            <span class="pager-title">← 数据库管理</span>
+          </a>
+          <a class="pager-next" href="./index.html">
+            <span class="pager-label">回到开头</span>
+            <span class="pager-title">文档概览 →</span>
+          </a>
+        </nav>
+
+        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-20</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer docs-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Apursuit · MIT License</span>
+      <span class="docs-footer-links">
+        <a href="../index.html">官网首页</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="../main.js" defer></script>
+</body>
+</html>
