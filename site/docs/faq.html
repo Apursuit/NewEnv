@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>常见问题与卸载 — NewEnv 文档</title>
-  <meta name="description" content="NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、离线使用、安装排查、备份升级与卸载说明。">
+  <title>常见问题 — NewEnv 文档</title>
+  <meta name="description" content="NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、安装包大小与内存占用、离线使用、安装排查、备份升级与卸载说明。">
   <meta name="theme-color" content="#f5f8f5">
   <link rel="canonical" href="https://newenv.the0n3.top/docs/faq.html">
   <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
@@ -14,8 +14,8 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="NewEnv">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="常见问题与卸载 — NewEnv 文档">
-  <meta property="og:description" content="了解 NewEnv 是否免费、与 phpStudy 的区别、权限要求、支持的开发语言、环境变量、Electron、离线使用和卸载说明。">
+  <meta property="og:title" content="常见问题 — NewEnv 文档">
+  <meta property="og:description" content="了解 NewEnv 是否免费、与 phpStudy 的区别、权限要求、支持的开发语言、环境变量、Electron、安装包大小与内存占用、离线使用和卸载说明。">
   <meta property="og:url" content="https://newenv.the0n3.top/docs/faq.html">
 
   <script type="application/ld+json">
@@ -53,9 +53,9 @@
       {
         "@type": "TechArticle",
         "@id": "https://newenv.the0n3.top/docs/faq.html#article",
-        "headline": "常见问题与卸载",
-        "name": "常见问题与卸载 — NewEnv 文档",
-        "description": "NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、离线使用、安装排查、备份升级与卸载说明。",
+        "headline": "常见问题",
+        "name": "常见问题 — NewEnv 文档",
+        "description": "NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、安装包大小与内存占用、离线使用、安装排查、备份升级与卸载说明。",
         "url": "https://newenv.the0n3.top/docs/faq.html",
         "mainEntityOfPage": "https://newenv.the0n3.top/docs/faq.html",
         "inLanguage": "zh-CN",
@@ -94,7 +94,7 @@
           {
             "@type": "ListItem",
             "position": 3,
-            "name": "常见问题与卸载",
+            "name": "常见问题",
             "item": "https://newenv.the0n3.top/docs/faq.html"
           }
         ]
@@ -103,8 +103,8 @@
         "@type": "FAQPage",
         "@id": "https://newenv.the0n3.top/docs/faq.html#faq",
         "url": "https://newenv.the0n3.top/docs/faq.html",
-        "name": "NewEnv 常见问题与卸载",
-        "description": "NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、离线使用、安装排查、备份升级与卸载说明。",
+        "name": "NewEnv 常见问题",
+        "description": "NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、安装包大小与内存占用、离线使用、安装排查、备份升级与卸载说明。",
         "inLanguage": "zh-CN",
         "isPartOf": {
           "@id": "https://newenv.the0n3.top/#website"
@@ -119,6 +119,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "是的。NewEnv 本身以 MIT License 免费开源发布，下载、安装和使用都不需要付费或订阅。运行时、Web 服务和数据库程序不会随安装包捆绑，而是在需要时按需下载，并继续适用各自的许可证。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 安装包多大，占用多少内存？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "当前 v0.1.0 安装包约 17.1 MB。NewEnv 使用 Rust + GPUI 原生构建，不依赖 Electron 或 WebView，启动后空载时应用内存约为 22 MB。实际资源占用取决于系统环境，以及正在运行的运行时、Web 站点和数据库服务。"
             }
           },
           {
@@ -287,7 +295,7 @@
       <a href="./environment.html">环境与下载管理</a>
       <a href="./sites.html">网站管理</a>
       <a href="./databases.html">数据库管理</a>
-      <a class="is-current" href="./faq.html" aria-current="page">常见问题与卸载</a>
+      <a class="is-current" href="./faq.html" aria-current="page">常见问题</a>
       <a href="../index.html#download">下载 NewEnv</a>
     </nav>
   </header>
@@ -302,7 +310,7 @@
           <a href="./environment.html">环境与下载管理</a>
           <a href="./sites.html">网站管理</a>
           <a href="./databases.html">数据库管理</a>
-          <a class="is-active" href="./faq.html" aria-current="page">常见问题与卸载</a>
+          <a class="is-active" href="./faq.html" aria-current="page">常见问题</a>
         </nav>
         <div class="docs-nav-card">
           <span class="docs-nav-card-label">当前版本</span>
@@ -318,13 +326,13 @@
           <span aria-hidden="true">/</span>
           <a href="./index.html">文档</a>
           <span aria-hidden="true">/</span>
-          <span aria-current="page">常见问题与卸载</span>
+          <span aria-current="page">常见问题</span>
         </nav>
 
         <header class="docs-hero">
-          <span class="section-kicker">FAQ &amp; UNINSTALL</span>
-          <h1>常见问题与卸载</h1>
-          <p class="docs-lead">汇总 NewEnv 的常见问题：产品定位、权限与支持范围，以及安装、排查、备份、升级和卸载说明。</p>
+          <span class="section-kicker">FAQ</span>
+          <h1>常见问题</h1>
+          <p class="docs-lead">汇总 NewEnv 的常见问题：产品定位、权限、资源占用与支持范围，以及安装、排查、备份、升级和卸载说明。</p>
         </header>
 
         <div class="docs-prose">
@@ -336,6 +344,13 @@
               <div class="faq-body">
                 <p>是的。NewEnv 本身以 <a href="#license">MIT License</a> 免费开源发布，下载、安装和使用都不需要付费或订阅。</p>
                 <p>运行时、Web 服务和数据库程序不会随安装包捆绑，而是在需要时按需下载，并继续适用各自的许可证。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 安装包多大，占用多少内存？</summary>
+              <div class="faq-body">
+                <p>当前 v0.1.0 安装包约 17.1 MB。NewEnv 使用 Rust + GPUI 原生构建，不依赖 Electron 或 WebView，启动后空载时应用内存约为 22 MB。实际资源占用取决于系统环境，以及正在运行的运行时、Web 站点和数据库服务。</p>
               </div>
             </details>
 
