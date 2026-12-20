@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>常见问题与卸载 — NewEnv 文档</title>
-  <meta name="description" content="NewEnv 常见问题与卸载说明：SmartScreen 提示、端口冲突、数据库连接、日志位置、备份升级、卸载影响和许可证信息。">
+  <meta name="description" content="NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、离线使用、安装排查、备份升级与卸载说明。">
   <meta name="theme-color" content="#f5f8f5">
   <link rel="canonical" href="https://newenv.the0n3.top/docs/faq.html">
   <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
@@ -15,7 +15,7 @@
   <meta property="og:site_name" content="NewEnv">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="常见问题与卸载 — NewEnv 文档">
-  <meta property="og:description" content="了解安装提示、日志排查、数据备份、升级、卸载影响以及第三方许可证说明。">
+  <meta property="og:description" content="了解 NewEnv 是否免费、与 phpStudy 的区别、权限要求、支持的开发语言、环境变量、Electron、离线使用和卸载说明。">
   <meta property="og:url" content="https://newenv.the0n3.top/docs/faq.html">
 
   <script type="application/ld+json">
@@ -55,7 +55,7 @@
         "@id": "https://newenv.the0n3.top/docs/faq.html#article",
         "headline": "常见问题与卸载",
         "name": "常见问题与卸载 — NewEnv 文档",
-        "description": "NewEnv 常见问题与卸载说明：SmartScreen 提示、端口冲突、数据库连接、日志位置、备份升级、卸载影响和许可证信息。",
+        "description": "NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、离线使用、安装排查、备份升级与卸载说明。",
         "url": "https://newenv.the0n3.top/docs/faq.html",
         "mainEntityOfPage": "https://newenv.the0n3.top/docs/faq.html",
         "inLanguage": "zh-CN",
@@ -104,7 +104,7 @@
         "@id": "https://newenv.the0n3.top/docs/faq.html#faq",
         "url": "https://newenv.the0n3.top/docs/faq.html",
         "name": "NewEnv 常见问题与卸载",
-        "description": "NewEnv 常见问题与卸载说明：SmartScreen 提示、端口冲突、数据库连接、日志位置、备份升级、卸载影响和许可证信息。",
+        "description": "NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、离线使用、安装排查、备份升级与卸载说明。",
         "inLanguage": "zh-CN",
         "isPartOf": {
           "@id": "https://newenv.the0n3.top/#website"
@@ -113,6 +113,62 @@
           "@id": "https://newenv.the0n3.top/#software"
         },
         "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "NewEnv 是免费的吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "是的。NewEnv 本身以 MIT License 免费开源发布，下载、安装和使用都不需要付费或订阅。运行时、Web 服务和数据库程序不会随安装包捆绑，而是在需要时按需下载，并继续适用各自的许可证。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 和 phpStudy 有什么区别？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "两者的定位不同：phpStudy 主要面向 PHP 本地建站，集成 PHP、Web 服务和数据库环境；NewEnv 是面向多语言开发者的 Windows 本地开发环境管理器，除 PHP 外还支持 Python、Node.js、Java、Go、LLVM MinGW 等多个运行时版本管理，以及 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。NewEnv 使用 Rust + GPUI 原生构建，强调多版本共存、按完整版本隔离数据库数据、站点级 php.ini 配置、普通权限和单一安装目录。两者功能有交集，具体功能以各自官方说明为准。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 是否需要管理员权限？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。只有当你主动执行需要系统权限的操作时，例如在站点配置中打开 hosts 编辑器修改系统 hosts 文件，Windows 才可能提示需要管理员权限。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 支持哪些开发语言？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "NewEnv 目前支持 Python、Node.js（含 npm 和 npx）、Java（Temurin）、Go、PHP 和 LLVM MinGW。同一个运行时可以同时安装多个版本，并按需启用和切换；具体可安装版本以应用内的内置版本清单为准。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 会修改系统环境变量吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不会修改系统级环境变量。NewEnv 只在当前用户的用户级 PATH 中添加或移除属于自己的入口，不会改动系统 PATH。启用 Java 时，NewEnv 会在用户级接管 JAVA_HOME 并保留原始值；停用 Java 或卸载 NewEnv 时，会按接管记录恢复。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 是否使用 Electron？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不使用。NewEnv 使用 Rust + GPUI 原生构建，不依赖 Electron 或 WebView，也不引入浏览器内核作为桌面界面运行环境。安装包本身也不捆绑运行时，所需版本按需下载。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 支持离线使用吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "已安装的运行时、已配置的站点和本地数据库可以离线使用，日常的启动、切换和管理不依赖网络。下载或安装新的运行时、Web 服务和数据库版本需要联网。离线时仍然可以在「环境」页查看已安装版本和内置版本清单中的可用版本。"
+            }
+          },
           {
             "@type": "Question",
             "name": "安装时提示“Windows 已保护你的电脑”怎么办？",
@@ -268,7 +324,7 @@
         <header class="docs-hero">
           <span class="section-kicker">FAQ &amp; UNINSTALL</span>
           <h1>常见问题与卸载</h1>
-          <p class="docs-lead">汇总使用 NewEnv 时经常遇到的问题，以及升级、备份、卸载和许可证相关说明。</p>
+          <p class="docs-lead">汇总 NewEnv 的常见问题：产品定位、权限与支持范围，以及安装、排查、备份、升级和卸载说明。</p>
         </header>
 
         <div class="docs-prose">
@@ -276,6 +332,70 @@
 
           <div class="faq-list">
             <details class="faq-item" open>
+              <summary>NewEnv 是免费的吗？</summary>
+              <div class="faq-body">
+                <p>是的。NewEnv 本身以 <a href="#license">MIT License</a> 免费开源发布，下载、安装和使用都不需要付费或订阅。</p>
+                <p>运行时、Web 服务和数据库程序不会随安装包捆绑，而是在需要时按需下载，并继续适用各自的许可证。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 和 phpStudy 有什么区别？</summary>
+              <div class="faq-body">
+                <p>两者的定位不同：phpStudy 主要面向 PHP 本地建站，集成 PHP、Web 服务和数据库环境；NewEnv 是面向多语言开发者的 Windows 本地开发环境管理器，除 PHP 外还支持 Python、Node.js、Java、Go、LLVM MinGW 等多个运行时版本管理，以及 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。</p>
+                <p>NewEnv 使用 Rust + GPUI 原生构建，强调多版本共存、按完整版本隔离数据库数据、站点级 <code>php.ini</code> 配置、普通权限和单一安装目录。两者功能有交集，如果你的需求主要是 PHP 本地建站，可以按实际体验选择；如果还需要管理多种语言运行时和多个版本，NewEnv 会更合适。具体功能以各自官方说明为准。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 是否需要管理员权限？</summary>
+              <div class="faq-body">
+                <p>日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。</p>
+                <p>只有当你主动执行需要系统权限的操作时，例如在站点配置中打开 hosts 编辑器修改系统 hosts 文件，Windows 才可能提示需要管理员权限。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 支持哪些开发语言？</summary>
+              <div class="faq-body">
+                <p>NewEnv 目前支持以下编程语言与工具链运行时：</p>
+                <ul>
+                  <li><strong>Python</strong></li>
+                  <li><strong>Node.js</strong>（含 npm 和 npx）</li>
+                  <li><strong>Java</strong>（Temurin）</li>
+                  <li><strong>Go</strong></li>
+                  <li><strong>PHP</strong></li>
+                  <li><strong>LLVM MinGW</strong></li>
+                </ul>
+                <p>同一个运行时可以同时安装多个版本，并按需启用和切换。具体可安装版本以应用内的内置版本清单为准。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 会修改系统环境变量吗？</summary>
+              <div class="faq-body">
+                <p>不会修改系统级环境变量。NewEnv 只在当前用户的用户级 PATH 中添加或移除属于自己的入口，不会改动系统 PATH。</p>
+                <p>启用 Java 时，NewEnv 会在用户级接管 <code>JAVA_HOME</code> 并保留原始值；停用 Java 或卸载 NewEnv 时，会按接管记录恢复。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 是否使用 Electron？</summary>
+              <div class="faq-body">
+                <p>不使用。NewEnv 使用 <strong>Rust + GPUI</strong> 原生构建，不依赖 Electron 或 WebView，也不引入浏览器内核作为桌面界面运行环境。</p>
+                <p>安装包本身也不捆绑运行时，所需版本按需下载。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 支持离线使用吗？</summary>
+              <div class="faq-body">
+                <p>已安装的运行时、已配置的站点和本地数据库可以离线使用，日常的启动、切换和管理不依赖网络。</p>
+                <p>下载或安装新的运行时、Web 服务和数据库版本需要联网。离线时仍然可以在「环境」页查看已安装版本和内置版本清单中的可用版本。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
               <summary>安装时提示“Windows 已保护你的电脑”怎么办？</summary>
               <div class="faq-body">
                 <p>NewEnv 当前安装包尚未进行代码签名，首次运行时 Windows SmartScreen 可能提示“未知发布者”，这是未签名程序的常见提示。</p>
