@@ -2,9 +2,9 @@
 
 > 当前回归请使用 `logs/nginx/<站点 ID>/` 和 `logs/phpcgi/<端口>/php-cgi.log`。下文旧路径仅对应当时的验收环境。
 
-> 对应构建：`target\release\devhub-app.exe`（阶段 A 完成时构建；阶段 B 已将站点级 Nginx 版本收敛为全局单版本，回归请以 [phase-b-vm-checklist.md](phase-b-vm-checklist.md) 为准）
+> 对应构建：`target\release\newenv-app.exe`（阶段 A 完成时构建；阶段 B 已将站点级 Nginx 版本收敛为全局单版本，回归请以 [phase-b-vm-checklist.md](phase-b-vm-checklist.md) 为准）
 > 对应用例：[test-matrix.md](test-matrix.md) 的 T-SITE-01 / T-SITE-02 / T-SITE-03
-> 范围：只验证站点配置生成、校验、回滚与 UI；**不验证** Nginx/php-cgi 进程启停，DevHub 也不自动重载 Nginx。
+> 范围：只验证站点配置生成、校验、回滚与 UI；**不验证** Nginx/php-cgi 进程启停，NewEnv 也不自动重载 Nginx。
 
 ## 0. 前置准备
 
@@ -87,7 +87,7 @@
 
 - [ ] 错误弹窗展示 `nginx -t` 的完整输出。
 - [ ] 站点相关文件回滚到操作前；`sites.json` 未部分更新。
-- [ ] 手动编辑的全局非法指令仍保留（不属于 DevHub 回滚范围），测试后从备份恢复 `nginx.conf`。
+- [ ] 手动编辑的全局非法指令仍保留（不属于 NewEnv 回滚范围），测试后从备份恢复 `nginx.conf`。
 - [ ] `config\nginx\backups\` 中可见本次 `nginx.conf` 备份。
 
 ## 8. 方案 B 文件布局
@@ -129,8 +129,8 @@
 - 删除确认截图；
 - 失败前后 `sites.json`、`enabled.conf`、站点 `.conf`、`nginx.conf` 的比对结果；
 - `logs\app.log` 与 `logs\error.log` 相关片段；
-- `devhub-app.exe` 的 SHA-256：
+- `newenv-app.exe` 的 SHA-256：
 
 ```powershell
-Get-FileHash .\target\release\devhub-app.exe -Algorithm SHA256
+Get-FileHash .\target\release\newenv-app.exe -Algorithm SHA256
 ```

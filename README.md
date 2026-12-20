@@ -41,11 +41,27 @@ NewEnv 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node
 </p>
 
 <p align="center">
-  <img src="assets/img/environment.png" width="49%" alt="NewEnv 环境管理" />
+  <img src="assets/img/env.png" width="49%" alt="NewEnv 环境管理" />
   <img src="assets/img/download.png" width="49%" alt="NewEnv 下载管理" />
 </p>
 <p align="center">
   <sub>环境管理与下载管理</sub>
+</p>
+
+<p align="center">
+  <img src="assets/img/site.png" width="49%" alt="NewEnv 网站管理" />
+  <img src="assets/img/database.png" width="49%" alt="NewEnv 数据库管理" />
+</p>
+<p align="center">
+  <sub>网站管理与数据库管理</sub>
+</p>
+
+<p align="center">
+  <img src="assets/img/log.png" width="49%" alt="NewEnv 日志" />
+  <img src="assets/img/about.png" width="49%" alt="NewEnv 关于页面" />
+</p>
+<p align="center">
+  <sub>日志与关于页面</sub>
 </p>
 
 ## 支持的运行时

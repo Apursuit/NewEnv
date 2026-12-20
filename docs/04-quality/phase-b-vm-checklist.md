@@ -2,7 +2,7 @@
 
 > 当前回归请使用 `logs/nginx/<站点 ID>/` 和 `logs/phpcgi/<端口>/php-cgi.log`。下文旧路径仅对应当时的验收环境。
 
-> 对应构建：`target\release\devhub-app.exe`（2026-12-16 22:11，SHA-256 `F4DCC0174D2BF965AAEC8297A0765384D98B74E4FDDCB0896FDDC46C05A96A8F`）
+> 对应构建：`target\release\newenv-app.exe`（2026-12-16 22:11，SHA-256 `F4DCC0174D2BF965AAEC8297A0765384D98B74E4FDDCB0896FDDC46C05A96A8F`）
 > 状态：VM 已验证通过（2026-12-16，项目所有者实测）
 > 对应用例：[test-matrix.md](test-matrix.md) 的 T-SITE-01 / T-SITE-02 / T-SITE-04
 > 范围：验证阶段 B 首版的 Nginx 进程管理、每站点 php-cgi、运行状态与失败回滚；不验证伪静态模板、HTTPS、站点级 php.ini。
@@ -65,15 +65,15 @@
 
 ## 5. 进程生命周期安全
 
-- [x] 运行中强制结束 DevHub 进程（任务管理器结束进程）：`tasklist | findstr /i "nginx php-cgi"` 不残留对应进程（Job Object close 清理）。
-- [x] 正常关闭 DevHub：同样不残留由 DevHub 启动的 Nginx/php-cgi。
-- [x] 手动启动同版本 Nginx（外部进程）后点击站点启动：不误杀来源不明的外部进程；DevHub 只管理自己启动的进程。
+- [x] 运行中强制结束 NewEnv 进程（任务管理器结束进程）：`tasklist | findstr /i "nginx php-cgi"` 不残留对应进程（Job Object close 清理）。
+- [x] 正常关闭 NewEnv：同样不残留由 NewEnv 启动的 Nginx/php-cgi。
+- [x] 手动启动同版本 Nginx（外部进程）后点击站点启动：不误杀来源不明的外部进程；NewEnv 只管理自己启动的进程。
 - [x] 用其它进程占用站点监听端口后启动 Nginx：报错并保留外部进程，不强制终止。
 - [x] 检查停止/删除后对应 nginx/php-cgi 进程确实结束（任务管理器进程数与 `tasklist` 对照），页面顶部状态条不显示 PID。
 
 ## 6. 日志与错误展示
 
-- [x] `logs/sites/<id>/php-cgi.log` 有 php-cgi stdout/stderr（含 DevHub 启动标记行）。
+- [x] `logs/sites/<id>/php-cgi.log` 有 php-cgi stdout/stderr（含 NewEnv 启动标记行）。
 - [x] Nginx 配置错误/启动失败时错误弹窗展示 `nginx -t` 或 error.log/runtime log 的完整尾部；顶部状态条显示「异常」或恢复「已停止」。
 - [x] 关闭错误弹窗后顶部状态条状态正确，可重试启动/重启。
 - [x] `logs/app.log` / `logs/error.log` 记录站点启动、重启、停用、停止与失败日志。
@@ -91,5 +91,5 @@
 - 网站 → Nginx 页面截图（顶部 Nginx 状态条、站点行仅编辑/启用禁用/删除，确认无 PID、无版本平铺列表）；
 - PHP 站点访问成功与 `tasklist` 中 nginx/php-cgi PID/端口的对照；
 - 端口占用失败弹窗与回滚前后 `sites.json`/`enabled.conf` 比对；
-- 强制结束 DevHub 后的 `tasklist` 结果；
+- 强制结束 NewEnv 后的 `tasklist` 结果；
 - `logs/sites/<id>/php-cgi.log` 片段。

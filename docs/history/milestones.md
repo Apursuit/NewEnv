@@ -42,8 +42,8 @@
 - [x] MySQL 8.4.13.1 与 5.5–8.0 共 10 个版本；SHA-256 校验；国内源自动测速（阿里云/华为云/搜狐）与官方回退
 - [x] LLVM MinGW 6 个 UCRT x64 版本；九个 shim（clang/gcc 等 + mingw32-make）；工具链自包含无需环境变量；激活时把运行时 DLL 投放进 `bin`，编译产物免配置即可运行；下载走 gh-proxy 代理加速（182 MB 约 85 秒），校验以官方 digest 为准；VM 编译验证通过
 - [x] 可续传下载记录：启动扫描 `cache/downloads/*.part` 生成快照，下载管理页展示未完成的可续传条目（仅 `.part` 派生快照；任务历史另存 `config/download-history.json`）
-- [x] 启用与停用分离：`devhub unuse <runtime>` 或 UI 点击对勾停用；shim 保留并提示未激活；llvm-mingw 停用时清除运行时 DLL
-- [x] Caddy 运行层阶段 A（静态站点）：`devhub caddy-site list/add/edit/remove/enable/disable/start/reload/stop/status`；Caddyfile 生成与 `caddy validate` 前置校验、失败回滚、任意端口占用检测、reload 热应用；GUI「网站 → Caddy」只读站点列表与状态按钮；不含 PHP/HTTPS/反代
+- [x] 启用与停用分离：`newenv unuse <runtime>` 或 UI 点击对勾停用；shim 保留并提示未激活；llvm-mingw 停用时清除运行时 DLL
+- [x] Caddy 运行层阶段 A（静态站点）：`newenv caddy-site list/add/edit/remove/enable/disable/start/reload/stop/status`；Caddyfile 生成与 `caddy validate` 前置校验、失败回滚、任意端口占用检测、reload 热应用；GUI「网站 → Caddy」只读站点列表与状态按钮；不含 PHP/HTTPS/反代
 - [x] 下载管理：多任务并发、暂停/继续/重试、右上角 `×` 删除、清空确认、统一来源显示、中文阶段、下载峰值与完成/失败用时、任务历史持久化；删除任务时同步清理 `.part` 并通过 `config/pending-partial-cleanup.txt` 兜底，重启不再作为可续传条目残留
 - [x] 下载管理历史持久化：`config/download-history.json` 保留完成/失败/暂停记录、峰值、来源、完成时间与用时，重启不丢失；运行中任务恢复为暂停可继续
 - [x] UI 统一：概览摘要顺序与配色、CPU/内存占用条对齐；站点列表两行布局；设置页路径复制/状态徽标/缓存确认；日志页级别着色、搜索与排序；除日志页外移除页面刷新按钮并由侧栏导航自动刷新；统一弹窗外壳与快捷键/拖动行为
@@ -67,17 +67,17 @@
 
 | 编号 | 决策 | 结论 | 影响 |
 |---|---|---|---|
-| D-01 | 安装根目录 | 首启或 `devhub init` 由用户选择，默认 `%LOCALAPPDATA%\DevHub`；固定指针 `bootstrap.json` 位于该默认目录 | 目录布局、PATH、卸载、测试 |
-| D-02 | PATH 接管方式 | 由用户选择是否加入；加入时前置到用户 PATH，移除时只删除 DevHub 条目；可跳过、可撤销 | 首启/init 流程、shim 可用性 |
+| D-01 | 安装根目录 | 首启或 `newenv init` 由用户选择，默认 `%LOCALAPPDATA%\NewEnv`；固定指针 `bootstrap.json` 位于该默认目录 | 目录布局、PATH、卸载、测试 |
+| D-02 | PATH 接管方式 | 由用户选择是否加入；加入时前置到用户 PATH，移除时只删除 NewEnv 条目；可跳过、可撤销 | 首启/init 流程、shim 可用性 |
 | D-07 | 状态模型 | `未安装 → 已安装未激活 → 已激活 → 损坏`；安装不自动激活 | CLI/UI 流程、shim、测试 |
 | D-08 | 未激活 shim | 运行时已有安装版本时保留 shim；无 active 返回 `NotActive`；最后一个版本卸载后移除 shim | shim 生命周期、卸载 |
 | D-09 | 活动版本卸载 | 选择替代版本，或“卸载并停用”；停用清空 active，不自动选择其他版本 | 卸载流程、状态一致性 |
-| D-10 | PATH 语义 | 前置加入；移除只删除 DevHub 条目；广播环境变更；系统级冲突由 `doctor` 提示 | PATH 实现、测试 |
+| D-10 | PATH 语义 | 前置加入；移除只删除 NewEnv 条目；广播环境变更；系统级冲突由 `doctor` 提示 | PATH 实现、测试 |
 | D-11 | 重新加载 | “重新加载”只读取本地 manifest 和状态，不联网；版本列表随应用更新 | UI 文案、manifest 维护 |
 | D-12 | app/core 边界 | app 不做业务 IO；允许系统目录选择器、打开目录/日志、剪贴板等平台 UI 能力 | 分层实现 |
 | D-13 | state.json 契约 | 记录 schemaVersion（2）、active、installed、commands、envOwnership（按变量名的用户环境变量所有权记录）；根目录只在 bootstrap；旧版 `javaHome` 读取时迁移到 `envOwnership.JAVA_HOME` | 状态读写、shim、系统生效 |
-| D-14 | VC++ 运行库 | 做只读检测：设置页检查注册键并核对 System32 哨兵 DLL 是否实际存在，两者均满足才判定已安装；缺失项给出微软官方下载链接，由用户自行安装，DevHub 不自动安装、不提权；运行时仍可能因缺 DLL 启动失败，按 smoke check 失败处理并给出诊断 | 设置页检测、smoke check 失败处理、错误提示 |
-| D-15 | M1 初始化 | 增加 `devhub init` 与 `devhub config`；`devhub.exe` 位于 `<install_root>\bin` | M1 验收、CLI |
+| D-14 | VC++ 运行库 | 做只读检测：设置页检查注册键并核对 System32 哨兵 DLL 是否实际存在，两者均满足才判定已安装；缺失项给出微软官方下载链接，由用户自行安装，NewEnv 不自动安装、不提权；运行时仍可能因缺 DLL 启动失败，按 smoke check 失败处理并给出诊断 | 设置页检测、smoke check 失败处理、错误提示 |
+| D-15 | M1 初始化 | 增加 `newenv init` 与 `newenv config`；`newenv.exe` 位于 `<install_root>\bin` | M1 验收、CLI |
 | D-16 | 包管理器边界 | 只提供运行时本体；不管理 pip/venv、Composer、npm、GOPROXY/GOTOOLCHAIN、Maven/Gradle | 范围、shim、测试 |
 | D-17 | Java 范围与 JAVA_HOME | 首期 Temurin JDK 27.0.1.1+4 / 26.0.2.1+1（非 LTS）、11.0.33.1+1 / 17.0.21.1+2 / 21.0.13.1+2 / 25.0.5.1+2 LTS，以及 8u514-b01 / 8u512-b09 / 8u504-b01 / 8u502-b07 / 8u492-b09 / 8u482-b08，x64；激活时接管用户级 `JAVA_HOME`，先备份原值，停用/卸载时按条件恢复；不把 JDK `bin` 加入 PATH | Java 安装、激活、卸载、shim |
 | D-18 | Nginx 范围 | 首期收录 Windows 官方 zip：mainline 1.31.11、stable 1.30.9、legacy 1.28.3–1.0.15，共 17 个版本，x64；官方源 + 华为云镜像；运行时只做下载、解压、删除与全局切换，不启动/停止/重载服务；站点配置（阶段 A）仅修改 `conf/nginx.conf` 的受控 include 标记块，启用清单为 `config/nginx/enabled.conf` | Nginx 安装、切换、卸载、shim、UI、站点配置 |
@@ -90,7 +90,7 @@
 | D-21 | Node.js 范围 | 首期收录官方 Windows zip：26.15.0 / 24.24.0 / 22.24.0 三个 LTS，以及 legacy LTS 最终版 20.20.2 / 18.20.8 / 16.20.2 / 14.21.3，x64；官方 + TUNA / 腾讯云 / 南京大学 / npmmirror（26 与 legacy 另有华为云，24/22 无文件）；shim `node`/`npm`/`npx`，`npm`/`npx` 由 `node.exe` 执行 JS 入口，不生成 `.cmd`，不 shim `corepack`；`npm i -g` 的全局包随版本删除 | Node.js 安装、切换、卸载、shim、UI |
 | D-26 | Nginx 站点配置（阶段 A） | `config/sites.json` schema 2（站点不保存 Nginx 版本；v1 自动迁移）；所有站点生成 `config/nginx/sites/<id>.conf`，启用清单 `config/nginx/enabled.conf`；写前备份、`nginx -t` 校验与回滚；新建/编辑/启动/重启/停用直接执行，删除保留确认；不做伪静态模板、HTTPS、站点级 php.ini | 站点配置、UI、测试 |
 | D-27 | Nginx 站点运行层（阶段 B 首版） | 统一使用全局启用的单个 Nginx 版本（网站 → Nginx 顶部下拉选择已安装 Nginx 版本，切换版本时校验现有站点配置并事务切换，失败回滚）；Windows Job Object（KILL_ON_JOB_CLOSE）+ 进程树、PID/可执行路径校验；每站点独立 `php-cgi.exe`，持久化端口，日志写 `logs/sites/<id>/php-cgi.log`；网站 → Nginx 顶部统一显示 Nginx 运行状态并提供启动/重启/停止，站点行只保留编辑/启用禁用/删除；启动先 php-cgi 后 Nginx，停止先 Nginx 后 php-cgi，最后站点禁用后自动停止 Nginx；失败回滚配置与运行状态；不显示 PID、不注册系统服务、不自动改防火墙、不提权 | 运行层、UI、测试 |
-| D-28 | Tomcat 运行层（阶段 A 首版） | 全局单 Tomcat 版本，跟随全局启用 Java 并做启动前兼容性检查；网站 → Tomcat 顶部下拉选择已安装 Tomcat 与已安装 Java 版本（Java 修改全局启用 Java），不再显示版本文列表，运行/启动中禁用下拉；`catalina.bat run` + Job Object 异步启动；只读解析 `conf/server.xml` HTTP/shutdown/connector 端口并检测占用，不修改 `server.xml`、不做应用部署/端口编辑；停止优先 `shutdown.bat` 超时终止；控制台日志写版本目录 `logs/devhub-console.log`；顶部状态与启动/重启/停止 + 打开 webapps/conf/logs，环境 → Tomcat 保持版本列表页；运行中禁止切换/停用/卸载；2026-12-16 VM 验证通过 | 运行层、UI、测试 |
+| D-28 | Tomcat 运行层（阶段 A 首版） | 全局单 Tomcat 版本，跟随全局启用 Java 并做启动前兼容性检查；网站 → Tomcat 顶部下拉选择已安装 Tomcat 与已安装 Java 版本（Java 修改全局启用 Java），不再显示版本文列表，运行/启动中禁用下拉；`catalina.bat run` + Job Object 异步启动；只读解析 `conf/server.xml` HTTP/shutdown/connector 端口并检测占用，不修改 `server.xml`、不做应用部署/端口编辑；停止优先 `shutdown.bat` 超时终止；控制台日志写版本目录 `logs/newenv-console.log`；顶部状态与启动/重启/停止 + 打开 webapps/conf/logs，环境 → Tomcat 保持版本列表页；运行中禁止切换/停用/卸载；2026-12-16 VM 验证通过 | 运行层、UI、测试 |
 
 ### 当时的待确认项
 

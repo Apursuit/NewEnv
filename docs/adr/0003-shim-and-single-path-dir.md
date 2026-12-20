@@ -25,12 +25,12 @@ Windows 上：
 
 采用 **单一 shim 目录 + active 配置**：
 
-- PATH 只注入 `<install_root>\bin`；安装根目录由用户选择（见 ADR-0005），默认 `%LOCALAPPDATA%\DevHub`；
-- 加入时前置到用户 PATH；移除时只删除 DevHub 添加的条目，不覆盖用户之后新增的其他条目；修改后广播环境变量变更；
-- `bin` 中放 `devhub-shim.exe` 的副本，按文件名识别命令（`php.exe`、`python.exe`、`go.exe` 等）；
+- PATH 只注入 `<install_root>\bin`；安装根目录由用户选择（见 ADR-0005），默认 `%LOCALAPPDATA%\NewEnv`；
+- 加入时前置到用户 PATH；移除时只删除 NewEnv 添加的条目，不覆盖用户之后新增的其他条目；修改后广播环境变量变更；
+- `bin` 中放 shim 程序的副本，按文件名识别命令（`php.exe`、`python.exe`、`go.exe` 等）；
 - 该运行时至少有一个已安装版本时才创建对应 shim；最后一个版本卸载后移除；
 - shim 从自身 exe 路径推导安装根目录，读取 `<install_root>\config\state.json` 中的 active 版本；
-- 没有 active 版本时返回 `NotActive`，提示运行 `devhub use` 或在 DevHub 中选择版本；
+- 没有 active 版本时返回 `NotActive`，提示运行 `newenv use` 或在 NewEnv 中选择版本；
 - shim 注入运行时所需环境变量（如 Go 的 `GOROOT`），透传参数、stdio 和退出码；
 - 切换版本只改配置，不移动文件、不改 PATH；
 - PATH 修改仅在用户明确选择加入时进行；用户可跳过；只改用户 PATH。
@@ -40,7 +40,7 @@ Windows 上：
 **正面**
 
 - 无需管理员权限，无需软链接；
-- PATH 最多只有一个 DevHub 条目，切换零污染；
+- PATH 最多只有一个 NewEnv 条目，切换零污染；
 - 卸载版本不会留下失效 PATH；
 - 可以为不同运行时注入不同环境变量；
 - 行为对用户透明，可用 `where.exe php` 验证。
@@ -65,7 +65,7 @@ Windows 上：
 - 新终端 `where.exe php` 指向 `<install_root>\bin`；
 - 切换版本后，新终端命令输出变化；
 - 未激活时 shim 返回明确错误；卸载最后一个版本后 shim 移除；
-- 移除 PATH 时只删除 DevHub 条目，保留用户后续新增条目；
+- 移除 PATH 时只删除 NewEnv 条目，保留用户后续新增条目；
 - 卸载版本后，PATH 和 shim 列表保持一致；
 - active 损坏/缺失时 shim 给出明确错误，不静默回退；
 - 全流程不触发 UAC。
