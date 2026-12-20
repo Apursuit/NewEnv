@@ -72,7 +72,7 @@ impl Config {
 pub const INSTALLER_INIT_MARKER: &str = "installer-init.ini";
 
 /// The installed layout keeps the application binaries, bootstrap.json and
-/// the development environment in one directory. `bin\devhub.exe` is the CLI
+/// the development environment in one directory. `bin\newenv.exe` is the CLI
 /// copy placed on PATH, so its root is the parent of `bin`.
 pub fn executable_root() -> Result<PathBuf> {
     let exe = env::current_exe()?;
@@ -89,10 +89,10 @@ pub fn executable_root() -> Result<PathBuf> {
         .and_then(|name| name.to_str())
         .unwrap_or_default()
         .to_ascii_lowercase();
-    if exe_name == "devhub.exe" && dir_name == "bin" {
+    if exe_name == "newenv.exe" && dir_name == "bin" {
         if let Some(parent) = dir.parent() {
-            if parent.join("devhub-app.exe").is_file()
-                || parent.join("devhub.exe").is_file()
+            if parent.join("newenv-app.exe").is_file()
+                || parent.join("newenv.exe").is_file()
                 || parent.join("bootstrap.json").is_file()
             {
                 return Ok(parent.to_path_buf());
@@ -132,7 +132,7 @@ pub fn clear_installer_marker(install_root: &Path) {
     let _ = fs::remove_file(install_root.join(INSTALLER_INIT_MARKER));
 }
 
-/// Remove the environment changes owned by DevHub before its installation
+/// Remove the environment changes owned by NewEnv before its installation
 /// directory is deleted. User-modified variables are left untouched.
 pub fn cleanup_environment_for_uninstall(install_root: &Path) -> Result<()> {
     let state = crate::util::optional(State::load(install_root))?;
@@ -213,7 +213,7 @@ impl Config {
             Ok(value) => value,
             Err(DevHubError::Io(err)) if err.kind() == std::io::ErrorKind::NotFound => {
                 return Err(DevHubError::NotInitialized(format!(
-                    "{} not found; run `devhub init` first",
+                    "{} not found; run `newenv init` first",
                     bootstrap_path.display()
                 )));
             }
@@ -298,8 +298,8 @@ fn validate_root(install_root: &Path) -> Result<()> {
         });
         let has_entries = entries.next().transpose()?.is_some();
         let has_state = state_path(install_root).try_exists()? || state_path(install_root).with_added_extension("bak").try_exists()?;
-        let has_program = install_root.join("devhub-app.exe").is_file()
-            || install_root.join("devhub.exe").is_file();
+        let has_program = install_root.join("newenv-app.exe").is_file()
+            || install_root.join("newenv.exe").is_file();
         let has_managed_layout = ["bin", "versions", "cache", "config", "logs"]
             .iter()
             .any(|name| install_root.join(name).exists());
@@ -308,7 +308,7 @@ fn validate_root(install_root: &Path) -> Result<()> {
         let installer_layout = has_program && !has_managed_layout;
         if has_entries && !has_state && !installer_layout {
             return Err(DevHubError::NonEmptyDirectory(format!(
-                "{} 非空且没有 DevHub 状态；请选择空目录",
+                "{} 非空且没有 NewEnv 状态；请选择空目录",
                 install_root.display()
             )));
         }

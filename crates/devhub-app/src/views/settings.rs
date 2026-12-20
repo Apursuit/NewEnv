@@ -90,7 +90,7 @@ pub fn content(data: &AppData, palette: Palette, cx: &mut Context<AppView>) -> i
                     .into_any_element(),
                 path_row(
                     "path-bin",
-                    "DevHub 目录",
+                    "NewEnv 目录",
                     data.bin_dir.display().to_string(),
                     palette,
                     cx,
@@ -278,7 +278,7 @@ fn path_row(
 }
 
 /// Registry-backed VC++ runtime status. Missing libraries get a button that
-/// opens the official download page; DevHub never installs them itself.
+/// opens the official download page; NewEnv never installs them itself.
 fn runtime_libraries(
     data: &AppData,
     palette: Palette,

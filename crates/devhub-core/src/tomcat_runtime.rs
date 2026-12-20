@@ -74,7 +74,7 @@ pub struct TomcatPorts {
 }
 
 pub fn console_log_path(tomcat_root: &Path) -> PathBuf {
-    tomcat_root.join("logs").join("devhub-console.log")
+    tomcat_root.join("logs").join("newenv-console.log")
 }
 
 pub fn active_tomcat_root(state: &State) -> Option<PathBuf> {
@@ -609,10 +609,10 @@ fn requirement_for(tomcat_version: &str) -> TomcatResult<(u32, Option<u32>, Stri
         (10, m) if m >= 1 => (11, None, "Java 11+"),
         (10, _) => (8, None, "Java 8+"),
         (9, _) => (8, None, "Java 8+"),
-        (8, _) => (7, None, "Java 7+（DevHub 受管 Java 8 起）"),
-        (7, _) => (6, Some(8), "Java 6–8（DevHub 使用 Java 8）"),
-        (6, _) => (5, Some(8), "Java 5–8（DevHub 使用 Java 8）"),
-        (5, _) => (4, Some(8), "Java 1.4–8（DevHub 使用 Java 8）"),
+        (8, _) => (7, None, "Java 7+（NewEnv 受管 Java 8 起）"),
+        (7, _) => (6, Some(8), "Java 6–8（NewEnv 使用 Java 8）"),
+        (6, _) => (5, Some(8), "Java 5–8（NewEnv 使用 Java 8）"),
+        (5, _) => (4, Some(8), "Java 1.4–8（NewEnv 使用 Java 8）"),
         _ => {
             return Err(format!(
                 "暂不支持 Tomcat {tomcat_version} 的 Java 兼容性检查"

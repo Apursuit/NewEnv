@@ -225,7 +225,7 @@ impl AppView {
                 .update(cx, |this, cx| this.handle_close_requested(cx))
                 .unwrap_or(true)
         });
-        // First launch may create the install layout, copy devhub.exe and add
+        // First launch may create the install layout, copy newenv.exe and add
         // PATH entries. Keep that work off the UI thread so the window paints
         // immediately and stays responsive while initialization finishes.
         let (tx, rx) = async_channel::unbounded();
@@ -3110,7 +3110,7 @@ impl AppView {
 
     pub fn clear_log(&mut self, errors: bool, cx: &mut Context<Self>) {
         let Some(data) = self.data.as_ref().ok() else {
-            self.set_message(true, "DevHub 尚未初始化".into(), cx);
+            self.set_message(true, "NewEnv 尚未初始化".into(), cx);
             return;
         };
         let install_root = data.install_root.clone();
@@ -3143,17 +3143,17 @@ impl AppView {
             return;
         }
         let Some(data) = self.data.as_ref().ok() else {
-            self.set_message(true, "DevHub 尚未初始化".into(), cx);
+            self.set_message(true, "NewEnv 尚未初始化".into(), cx);
             return;
         };
         let bin_dir = data.bin_dir.clone();
         match devhub_core::add_path_entry(&bin_dir) {
             Ok(true) => {
-                self.log_info("PATH：已添加 DevHub 目录");
+                self.log_info("PATH：已添加 NewEnv 目录");
                 self.data = load_data();
                 self.set_message(false, "已添加 PATH，新开终端后生效".into(), cx);
             }
-            Ok(false) => self.set_message(false, "PATH 中已存在 DevHub 目录".into(), cx),
+            Ok(false) => self.set_message(false, "PATH 中已存在 NewEnv 目录".into(), cx),
             Err(err) => {
                 self.log_error(&format!("PATH：添加失败：{err}"));
                 self.set_message(true, format!("添加 PATH 失败：{err}"), cx);
@@ -3167,17 +3167,17 @@ impl AppView {
             return;
         }
         let Some(data) = self.data.as_ref().ok() else {
-            self.set_message(true, "DevHub 尚未初始化".into(), cx);
+            self.set_message(true, "NewEnv 尚未初始化".into(), cx);
             return;
         };
         let bin_dir = data.bin_dir.clone();
         match devhub_core::remove_path_entry(&bin_dir) {
             Ok(true) => {
-                self.log_info("PATH：已移除 DevHub 目录");
+                self.log_info("PATH：已移除 NewEnv 目录");
                 self.data = load_data();
                 self.set_message(false, "已移除 PATH，新开终端后生效".into(), cx);
             }
-            Ok(false) => self.set_message(false, "PATH 中没有 DevHub 目录".into(), cx),
+            Ok(false) => self.set_message(false, "PATH 中没有 NewEnv 目录".into(), cx),
             Err(err) => {
                 self.log_error(&format!("PATH：移除失败：{err}"));
                 self.set_message(true, format!("移除 PATH 失败：{err}"), cx);
@@ -3191,7 +3191,7 @@ impl AppView {
             return;
         }
         let Some(data) = self.data.as_ref().ok() else {
-            self.set_message(true, "DevHub 尚未初始化".into(), cx);
+            self.set_message(true, "NewEnv 尚未初始化".into(), cx);
             return;
         };
         if data.cache_bytes == 0 {
@@ -3219,7 +3219,7 @@ impl AppView {
             return;
         }
         let Some(data) = self.data.as_ref().ok() else {
-            self.set_message(true, "DevHub 尚未初始化".into(), cx);
+            self.set_message(true, "NewEnv 尚未初始化".into(), cx);
             return;
         };
         let install_root = data.install_root.clone();
@@ -3256,7 +3256,7 @@ impl AppView {
             return;
         }
         let Some(data) = self.data.as_ref().ok() else {
-            self.set_message(true, "DevHub 尚未初始化".into(), cx);
+            self.set_message(true, "NewEnv 尚未初始化".into(), cx);
             return;
         };
         let install_root = data.install_root.clone();
@@ -3279,7 +3279,7 @@ impl AppView {
     }
 
     /// Open an official download page in the system browser. No install is
-    /// attempted by DevHub itself, so the user stays in control of UAC.
+    /// attempted by NewEnv itself, so the user stays in control of UAC.
     pub fn open_external_url(&mut self, url: &str, cx: &mut Context<Self>) {
         self.log_info(&format!("打开外部链接：{url}"));
         cx.open_url(url);
@@ -4498,13 +4498,13 @@ impl AppView {
                     .items_center()
                     .gap_2()
                     .child(
-                        img("devhub.png")
+                        img("newenv.png")
                             .w(px(20.0))
                             .h(px(20.0))
                             .object_fit(ObjectFit::Contain)
                             .flex_shrink_0(),
                     )
-                    .child(div().text_sm().child("DevHub"))
+                    .child(div().text_sm().child("NewEnv"))
                     .child(
                         div()
                             .text_sm()
@@ -4753,7 +4753,7 @@ impl AppView {
                         .flex_col()
                         .items_center()
                         .gap_2()
-                        .child(div().text_xl().child("正在初始化 DevHub"))
+                        .child(div().text_xl().child("正在初始化 NewEnv"))
                         .child(
                             div()
                                 .text_sm()
@@ -5011,7 +5011,7 @@ impl AppView {
         let pending = self.pending_exit.as_ref()?;
         let services = pending.services.join("、");
         let dialog = views::modal_dialog(palette, 480.0, (0.0, 0.0))
-            .child(div().text_lg().child("退出 DevHub"))
+            .child(div().text_lg().child("退出 NewEnv"))
             .child(
                 div()
                     .text_sm()
@@ -5021,7 +5021,7 @@ impl AppView {
                 div()
                     .text_xs()
                     .text_color(palette.muted)
-                    .child("退出 DevHub 会将正在运行的服务一同关闭"),
+                    .child("退出 NewEnv 会将正在运行的服务一同关闭"),
             )
             .child(
                 div()
@@ -5186,7 +5186,7 @@ fn apply_devhub_dark(cx: &mut App) {
     // also stores it as the global dark theme, so later `Dark` switches load
     // these colors instead of the near-black defaults.
     let mut config = (*Theme::global(cx).dark_theme).clone();
-    config.name = "DevHub Dark".into();
+    config.name = "NewEnv Dark".into();
 
     let colors = &mut config.colors;
     colors.background = Some("neutral-900".into());
@@ -5465,12 +5465,12 @@ fn load_jobs_from_history(install_root: &Path) -> (BTreeMap<u64, InstallJob>, u6
 fn ensure_initialized() -> Result<(), String> {
     match Config::load() {
         Ok(config) => {
-            let cli = config.install_root.join("devhub.exe");
+            let cli = config.install_root.join("newenv.exe");
             if cli.is_file() {
                 devhub_core::ensure_binary(&config.install_root, &cli)
-                    .map_err(|err| format!("复制 devhub.exe 到 bin 失败：{err}"))?;
+                    .map_err(|err| format!("复制 newenv.exe 到 bin 失败：{err}"))?;
             }
-            let source = config.bin_dir().join("devhub.exe");
+            let source = config.bin_dir().join("newenv.exe");
             let state = State::load(&config.install_root).map_err(|e| e.to_string())?;
             for runtime in state.active.keys() {
                 devhub_core::ensure_shims(&config.install_root, runtime, &source)
@@ -5491,10 +5491,10 @@ fn ensure_initialized() -> Result<(), String> {
         path_mode,
     })
     .map_err(|err| format!("自动初始化失败（{}）：{err}", install_root.display()))?;
-    let cli = install_root.join("devhub.exe");
+    let cli = install_root.join("newenv.exe");
     if cli.is_file() {
         devhub_core::ensure_binary(&config.install_root, &cli)
-            .map_err(|err| format!("复制 devhub.exe 到 bin 失败：{err}"))?;
+            .map_err(|err| format!("复制 newenv.exe 到 bin 失败：{err}"))?;
     }
     devhub_core::config::clear_installer_marker(&install_root);
     Ok(())

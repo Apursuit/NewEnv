@@ -50,7 +50,7 @@ fn run(args: Vec<String>) -> i32 {
                     return Ok(());
                 }
                 let state = State::load(&root)?;
-                let source = devhub_core::ensure_binary(&root, &root.join("devhub.exe"))?;
+                let source = devhub_core::ensure_binary(&root, &root.join("newenv.exe"))?;
                 for runtime in state.active.keys() {
                     devhub_core::ensure_shims(&root, runtime, &source)?;
                 }
@@ -62,7 +62,7 @@ fn run(args: Vec<String>) -> i32 {
             let Some(root) = args.get(1).map(PathBuf::from) else { return 2; };
             if !root.is_absolute() { return 2; }
             if !devhub_core::site_runtime::processes_using_executable_root(&root).is_empty() {
-                eprintln!("请先停止运行时并正常退出 DevHub");
+                eprintln!("请先停止运行时并正常退出 NewEnv");
                 return 1;
             }
             0
@@ -80,7 +80,7 @@ fn run(args: Vec<String>) -> i32 {
             0
         }
         "--version" | "-V" => {
-            println!("devhub {}", env!("CARGO_PKG_VERSION"));
+            println!("newenv {}", env!("CARGO_PKG_VERSION"));
             0
         }
         other => {
@@ -140,14 +140,14 @@ fn cmd_init(args: &[String]) -> i32 {
         path_mode,
     }) {
         Ok(config) => {
-            let cli = config.install_root.join("devhub.exe");
+            let cli = config.install_root.join("newenv.exe");
             let source = if cli.is_file() {
                 cli
             } else {
-                env::current_exe().unwrap_or_else(|_| config.install_root.join("devhub.exe"))
+                env::current_exe().unwrap_or_else(|_| config.install_root.join("newenv.exe"))
             };
             if let Err(err) = devhub_core::ensure_binary(&config.install_root, &source) {
-                print_warning(&format!("devhub.exe 未能放入 bin：{err}"));
+                print_warning(&format!("newenv.exe 未能放入 bin：{err}"));
             }
             println!("initialized");
             println!("  install root: {}", config.install_root.display());
@@ -160,7 +160,7 @@ fn cmd_init(args: &[String]) -> i32 {
                     "skipped"
                 }
             );
-            println!("next: devhub doctor");
+            println!("next: newenv doctor");
             0
         }
         Err(err) => {
@@ -179,7 +179,7 @@ fn cmd_uninstall_cleanup() -> i32 {
         }
     };
     if !devhub_core::site_runtime::processes_blocking_uninstall(&install_root).is_empty() {
-        eprintln!("请先停止运行时并正常退出 DevHub");
+        eprintln!("请先停止运行时并正常退出 NewEnv");
         return 1;
     }
     match devhub_core::cleanup_environment_for_uninstall(&install_root) {
@@ -193,11 +193,11 @@ fn cmd_uninstall_cleanup() -> i32 {
 
 fn cmd_install(args: &[String]) -> i32 {
     if args.first().map(String::as_str) == Some("--help") {
-        println!("usage: devhub install <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
+        println!("usage: newenv install <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
         return 0;
     }
     let Some(runtime) = args.first().map(String::as_str) else {
-        eprintln!("usage: devhub install <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
+        eprintln!("usage: newenv install <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
         return 2;
     };
     let Some(fallback_variant) = default_variant(runtime) else {
@@ -205,7 +205,7 @@ fn cmd_install(args: &[String]) -> i32 {
         return 2;
     };
     let Some(version) = args.get(1) else {
-        eprintln!("usage: devhub install {runtime} <version> [--variant {fallback_variant}]");
+        eprintln!("usage: newenv install {runtime} <version> [--variant {fallback_variant}]");
         return 2;
     };
     let default_variant = devhub_core::runtime_version_variant(runtime, version)
@@ -294,7 +294,7 @@ fn cmd_install(args: &[String]) -> i32 {
                 Err(err) => print_warning(&format!("{runtime} shim could not be installed: {err}")),
             }
             println!(
-                "next: devhub use {runtime} {} --variant {}",
+                "next: newenv use {runtime} {} --variant {}",
                 result.version, result.variant
             );
             0
@@ -308,11 +308,11 @@ fn cmd_install(args: &[String]) -> i32 {
 
 fn cmd_use(args: &[String]) -> i32 {
     if args.first().map(String::as_str) == Some("--help") {
-        println!("usage: devhub use <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
+        println!("usage: newenv use <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
         return 0;
     }
     let Some(runtime) = args.first().map(String::as_str) else {
-        eprintln!("usage: devhub use <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
+        eprintln!("usage: newenv use <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
         return 2;
     };
     let Some(fallback_variant) = default_variant(runtime) else {
@@ -320,7 +320,7 @@ fn cmd_use(args: &[String]) -> i32 {
         return 2;
     };
     let Some(version) = args.get(1) else {
-        eprintln!("usage: devhub use {runtime} <version> [--variant {fallback_variant}]");
+        eprintln!("usage: newenv use {runtime} <version> [--variant {fallback_variant}]");
         return 2;
     };
     let default_variant = devhub_core::runtime_version_variant(runtime, version)
@@ -375,7 +375,7 @@ fn cmd_use(args: &[String]) -> i32 {
 /// Stop using a runtime's active version. Shims stay in place and report
 /// "installed but not active" until a version is enabled again.
 fn cmd_unuse(args: &[String]) -> i32 {
-    let usage = "usage: devhub unuse <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw>";
+    let usage = "usage: newenv unuse <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw>";
     if args.first().map(String::as_str) == Some("--help") {
         println!("{usage}");
         return 0;
@@ -443,13 +443,13 @@ fn print_use_success(    runtime: &str,
 fn cmd_uninstall(args: &[String]) -> i32 {
     if args.first().map(String::as_str) == Some("--help") {
         println!(
-            "usage: devhub uninstall <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>] [--deactivate]"
+            "usage: newenv uninstall <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>] [--deactivate]"
         );
         return 0;
     }
     let Some(runtime) = args.first().map(String::as_str) else {
         eprintln!(
-            "usage: devhub uninstall <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>] [--deactivate]"
+            "usage: newenv uninstall <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>] [--deactivate]"
         );
         return 2;
     };
@@ -459,7 +459,7 @@ fn cmd_uninstall(args: &[String]) -> i32 {
     };
     let Some(version) = args.get(1) else {
         eprintln!(
-            "usage: devhub uninstall {runtime} <version> [--variant {fallback_variant}] [--deactivate]"
+            "usage: newenv uninstall {runtime} <version> [--variant {fallback_variant}] [--deactivate]"
         );
         return 2;
     };
@@ -484,7 +484,7 @@ fn cmd_uninstall(args: &[String]) -> i32 {
             "--deactivate" => deactivate = true,
             "--help" | "-h" => {
                 println!(
-                    "usage: devhub uninstall {runtime} <version> [--variant {variant}] [--deactivate]"
+                    "usage: newenv uninstall {runtime} <version> [--variant {variant}] [--deactivate]"
                 );
                 return 0;
             }
@@ -529,10 +529,10 @@ fn cmd_uninstall(args: &[String]) -> i32 {
                 if change.restored {
                     match &change.previous {
                         Some(value) => println!("  JAVA_HOME:   restored to {value}"),
-                        None => println!("  JAVA_HOME:   removed (was unset before DevHub)"),
+                        None => println!("  JAVA_HOME:   removed (was unset before NewEnv)"),
                     }
                 } else if change.left_unchanged {
-                    println!("  JAVA_HOME:   left unchanged (modified outside DevHub)");
+                    println!("  JAVA_HOME:   left unchanged (modified outside NewEnv)");
                 }
             }
             if result.last_runtime
@@ -565,7 +565,7 @@ fn cmd_config(args: &[String]) -> i32 {
         Some("show") => cmd_config_show(),
         Some("path") => cmd_config_path(&args[1..]),
         _ => {
-            eprintln!("usage: devhub config show | devhub config path add|remove");
+            eprintln!("usage: newenv config show | newenv config path add|remove");
             2
         }
     }
@@ -603,7 +603,7 @@ fn cmd_config_show() -> i32 {
 
 fn cmd_config_path(args: &[String]) -> i32 {
     let Some(action) = args.first().map(String::as_str) else {
-        eprintln!("usage: devhub config path add|remove");
+        eprintln!("usage: newenv config path add|remove");
         return 2;
     };
 
@@ -874,7 +874,7 @@ fn cmd_doctor() -> i32 {
         if config.path_contains_bin() {
             "contains bin"
         } else {
-            "does not contain bin (run `devhub config path add`)"
+            "does not contain bin (run `newenv config path add`)"
         }
     );
     println!("PATH entry:   {}", config.path_entry());
@@ -991,7 +991,7 @@ fn run_shim(runtime: &str, command_name: &str) -> i32 {
     };
 
     let Some(active) = state.active.get(runtime) else {
-        eprintln!("{label} is installed but not active. Run `devhub use {runtime} <version>`.");
+        eprintln!("{label} is installed but not active. Run `newenv use {runtime} <version>`.");
         return 1;
     };
 
@@ -1085,9 +1085,9 @@ fn display_runtime(runtime: &str) -> &'static str {
 fn print_phase(message: &str) {
     if io::stdout().is_terminal() && colors_enabled() {
         enable_ansi_for(STD_OUTPUT_HANDLE);
-        println!("\x1b[36m[devhub]\x1b[0m {message}");
+        println!("\x1b[36m[newenv]\x1b[0m {message}");
     } else {
-        println!("[devhub] {message}");
+        println!("[newenv] {message}");
     }
 }
 
@@ -1274,7 +1274,7 @@ fn enable_ansi_for(_handle_id: u32) {}
 /// Stage 1 supports only static sites. Port conflicts are detected before a
 /// site is saved; configuration changes use `caddy reload` when running.
 fn cmd_caddy_site(args: &[String]) -> i32 {
-    const USAGE: &str = "usage: devhub caddy-site <list|add|edit|remove|enable|disable|start|reload|stop|status> [options]\n  add/edit options: --name <n> --address <127.0.0.1|0.0.0.0> --port <p> --root <abs-path> [--domain <d>]... [--index <f>]... [--php <version>] [--no-php]";
+    const USAGE: &str = "usage: newenv caddy-site <list|add|edit|remove|enable|disable|start|reload|stop|status> [options]\n  add/edit options: --name <n> --address <127.0.0.1|0.0.0.0> --port <p> --root <abs-path> [--domain <d>]... [--index <f>]... [--php <version>] [--no-php]";
 
     let config = match Config::load() {
         Ok(config) => config,
@@ -1579,56 +1579,56 @@ fn cmd_caddy_site(args: &[String]) -> i32 {
 }
 
 fn print_help() {
-    println!("devhub {} - Windows runtime manager", env!("CARGO_PKG_VERSION"));
+    println!("newenv {} - Windows runtime manager", env!("CARGO_PKG_VERSION"));
     println!();
     println!("Usage:");
-    println!("  devhub init [--path=skip|add]");
-    println!("  devhub install php <version> [--variant nts-x64]");
-    println!("  devhub install python <version> [--variant embeddable-x64]");
-    println!("  devhub install go <version> [--variant amd64]");
-    println!("  devhub install java <version> [--variant temurin-x64]");
-    println!("  devhub install nginx <version> [--variant windows-x64]");
-    println!("  devhub install tomcat <version> [--variant windows-x64]");
-    println!("  devhub install caddy <version> [--variant windows-x64]");
-    println!("  devhub install mariadb <version> [--variant windows-x64]");
-    println!("  devhub install postgresql <version> [--variant windows-x64]");
-    println!("  devhub install sqlite <version> [--variant windows-x64]");
-    println!("  devhub install nodejs <version> [--variant windows-x64]");
-    println!("  devhub install mysql <version> [--variant windows-x64]");
-    println!("  devhub install llvm-mingw <version> [--variant windows-x64]");
-    println!("  devhub use php <version> [--variant nts-x64]");
-    println!("  devhub use python <version> [--variant embeddable-x64]");
-    println!("  devhub use go <version> [--variant amd64]");
-    println!("  devhub use java <version> [--variant temurin-x64]");
-    println!("  devhub use nginx <version> [--variant windows-x64]");
-    println!("  devhub use tomcat <version> [--variant windows-x64]");
-    println!("  devhub use caddy <version> [--variant windows-x64]");
-    println!("  devhub use mariadb <version> [--variant windows-x64]");
-    println!("  devhub use postgresql <version> [--variant windows-x64]");
-    println!("  devhub use sqlite <version> [--variant windows-x64]");
-    println!("  devhub use nodejs <version> [--variant windows-x64]");
-    println!("  devhub use mysql <version> [--variant windows-x64]");
-    println!("  devhub use llvm-mingw <version> [--variant windows-x64]");
-    println!("  devhub uninstall php <version> [--variant nts-x64] [--deactivate]");
-    println!("  devhub uninstall python <version> [--variant embeddable-x64] [--deactivate]");
-    println!("  devhub uninstall go <version> [--variant amd64] [--deactivate]");
-    println!("  devhub uninstall java <version> [--variant temurin-x64] [--deactivate]");
-    println!("  devhub uninstall nginx <version> [--variant windows-x64] [--deactivate]");
-    println!("  devhub uninstall tomcat <version> [--variant windows-x64] [--deactivate]");
-    println!("  devhub uninstall caddy <version> [--variant windows-x64] [--deactivate]");
-    println!("  devhub uninstall mariadb <version> [--variant windows-x64] [--deactivate]");
-    println!("  devhub uninstall postgresql <version> [--variant windows-x64] [--deactivate]");
-    println!("  devhub uninstall sqlite <version> [--variant windows-x64] [--deactivate]");
-    println!("  devhub uninstall nodejs <version> [--variant windows-x64] [--deactivate]");
-    println!("  devhub uninstall mysql <version> [--variant windows-x64] [--deactivate]");
-    println!("  devhub uninstall llvm-mingw <version> [--variant windows-x64] [--deactivate]");
-    println!("  devhub unuse <runtime>");
-    println!("  devhub caddy-site <list|add|edit|remove|enable|disable|start|reload|stop|status> [options]");
-    println!("  devhub config show");
-    println!("  devhub config path add|remove");
-    println!("  devhub list");
-    println!("  devhub doctor");
-    println!("  devhub --version");
+    println!("  newenv init [--path=skip|add]");
+    println!("  newenv install php <version> [--variant nts-x64]");
+    println!("  newenv install python <version> [--variant embeddable-x64]");
+    println!("  newenv install go <version> [--variant amd64]");
+    println!("  newenv install java <version> [--variant temurin-x64]");
+    println!("  newenv install nginx <version> [--variant windows-x64]");
+    println!("  newenv install tomcat <version> [--variant windows-x64]");
+    println!("  newenv install caddy <version> [--variant windows-x64]");
+    println!("  newenv install mariadb <version> [--variant windows-x64]");
+    println!("  newenv install postgresql <version> [--variant windows-x64]");
+    println!("  newenv install sqlite <version> [--variant windows-x64]");
+    println!("  newenv install nodejs <version> [--variant windows-x64]");
+    println!("  newenv install mysql <version> [--variant windows-x64]");
+    println!("  newenv install llvm-mingw <version> [--variant windows-x64]");
+    println!("  newenv use php <version> [--variant nts-x64]");
+    println!("  newenv use python <version> [--variant embeddable-x64]");
+    println!("  newenv use go <version> [--variant amd64]");
+    println!("  newenv use java <version> [--variant temurin-x64]");
+    println!("  newenv use nginx <version> [--variant windows-x64]");
+    println!("  newenv use tomcat <version> [--variant windows-x64]");
+    println!("  newenv use caddy <version> [--variant windows-x64]");
+    println!("  newenv use mariadb <version> [--variant windows-x64]");
+    println!("  newenv use postgresql <version> [--variant windows-x64]");
+    println!("  newenv use sqlite <version> [--variant windows-x64]");
+    println!("  newenv use nodejs <version> [--variant windows-x64]");
+    println!("  newenv use mysql <version> [--variant windows-x64]");
+    println!("  newenv use llvm-mingw <version> [--variant windows-x64]");
+    println!("  newenv uninstall php <version> [--variant nts-x64] [--deactivate]");
+    println!("  newenv uninstall python <version> [--variant embeddable-x64] [--deactivate]");
+    println!("  newenv uninstall go <version> [--variant amd64] [--deactivate]");
+    println!("  newenv uninstall java <version> [--variant temurin-x64] [--deactivate]");
+    println!("  newenv uninstall nginx <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv uninstall tomcat <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv uninstall caddy <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv uninstall mariadb <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv uninstall postgresql <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv uninstall sqlite <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv uninstall nodejs <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv uninstall mysql <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv uninstall llvm-mingw <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv unuse <runtime>");
+    println!("  newenv caddy-site <list|add|edit|remove|enable|disable|start|reload|stop|status> [options]");
+    println!("  newenv config show");
+    println!("  newenv config path add|remove");
+    println!("  newenv list");
+    println!("  newenv doctor");
+    println!("  newenv --version");
     println!();
     println!(
         "Scope: runtime files only; pip/venv, Composer, npm, Maven/Gradle and service management are user-managed."

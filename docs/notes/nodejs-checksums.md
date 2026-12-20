@@ -46,5 +46,5 @@
 各版本 `node.exe` 位于压缩包顶层目录；`node_modules\npm\bin\npm-cli.js` 与 `npx-cli.js` 路径一致。shim 仍为 `node`、`npm`、`npx` 三个，不 shim `corepack`。
 
 - Node 26 已移除 corepack；
-- Node 24 / 22 / 20 / 18 / 16 / 14 是否自带 corepack 不影响 DevHub（不创建 corepack shim）；
+- Node 24 / 22 / 20 / 18 / 16 / 14 是否自带 corepack 不影响 NewEnv（不创建 corepack shim）；
 - 不生成 `.cmd`，`npm`/`npx` 由同目录 `node.exe` 执行 JS 入口。

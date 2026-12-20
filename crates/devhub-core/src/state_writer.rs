@@ -44,7 +44,7 @@ pub fn state_writer() -> &'static StateWriter {
                     let _ = done.send(result);
                 }
             })
-            .expect("failed to spawn devhub state writer");
+            .expect("failed to spawn newenv state writer");
         StateWriter { tx }
     })
 }

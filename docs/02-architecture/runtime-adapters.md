@@ -97,7 +97,7 @@ php -v
   - 7.0.33、7.1.33、7.2.34、7.3.33、7.4.33；
   - 8.0.30、8.1.34、8.2.36、8.3.37。
 - 这些版本均为 EOL，不提供安全更新；标记 `channel: legacy`，安装时提示仅供兼容/研究，建议放在隔离 VM。
-- 旧 VC++ 运行库由用户准备；DevHub 不检查、不安装。缺少时 `php.exe` 可能启动失败，按 smoke check 失败处理并提示查看日志。
+- 旧 VC++ 运行库由用户准备；NewEnv 不检查、不安装。缺少时 `php.exe` 可能启动失败，按 smoke check 失败处理并提示查看日志。
 - 校验值全部来自官方 SHA-256，没有使用“首次下载后 pin”的弱信任值：
   - 5.5.38、5.6.40、7.0.33、7.1.33、7.2.34 使用官方历史 `sha256sum.txt`（Internet Archive 快照）；
   - 7.3.33 使用官方历史 `releases.json` 快照；
@@ -113,7 +113,7 @@ php -v
   - 直链：`https://download.microsoft.com/download/9/c/d/9cd480dc-0301-41b0-aaab-fe9ac1f60237/VSU4/vcredist_x64.exe`
   - 2026-12-11 观察：7,190,168 bytes，SHA-256 `cb5396cb100f7599114420bea82825500ccc26aa0a156d07758b6699656a7a0`，Authenticode 签名有效（Microsoft Corporation）。
   - 直链是微软 CDN 便利入口，不承诺永久不变；失效时应回到官方下载页，不静默安装运行库。
-- Windows 自带 UCRT 和旧版 `msvcrt.dll`，但不保证预装所有版本的 VC++ Runtime；PHP 官方 Windows 构建动态链接对应版本的 VC++ Runtime，因此需要安装 Redistributable。这不是 PHP 特有的“闹脾气”，也不是 DevHub 的 GNU 约束。
+- Windows 自带 UCRT 和旧版 `msvcrt.dll`，但不保证预装所有版本的 VC++ Runtime；PHP 官方 Windows 构建动态链接对应版本的 VC++ Runtime，因此需要安装 Redistributable。这不是 PHP 特有的“闹脾气”，也不是 NewEnv 的 GNU 约束。
 
 <a id="adapter-4"></a>
 
@@ -191,17 +191,17 @@ php -v
 python -V
 ```
 
-预期：版本正确。pip/venv、ssl/sqlite3 等由发行版和用户自行负责，不纳入 DevHub 验证。
+预期：版本正确。pip/venv、ssl/sqlite3 等由发行版和用户自行负责，不纳入 NewEnv 验证。
 
 ### 4.6 已知坑
 
 - Windows 自带“应用执行别名” `python.exe`（位于 `%LOCALAPPDATA%\Microsoft\WindowsApps`），PATH 顺序会导致运行到 Store 安装器；
-- `py.exe` 启动器可能绕过 DevHub 的 active 版本；
+- `py.exe` 启动器可能绕过 NewEnv 的 active 版本；
 - `python3.exe` 并非所有发行方式都有；
 - 用户全局 `PYTHONHOME` / `PYTHONPATH` 会干扰；
 - 安装路径过长可能触发路径限制；
 - 部分安全软件会拦截新出现的 `python.exe`。
-- Python 2.7.18（官方 NuGet 包）需要 VC++ 2008 x64 运行库（`MSVCR90.dll`）；缺失时 smoke check 失败并给出安装提示，DevHub 不自动安装运行库。
+- Python 2.7.18（官方 NuGet 包）需要 VC++ 2008 x64 运行库（`MSVCR90.dll`）；缺失时 smoke check 失败并给出安装提示，NewEnv 不自动安装运行库。
 - embeddable 包的 `python310._pth` 默认禁用 `site`，所以 Python 3.10.11 的交互式 REPL 中 `exit`/`quit` 不可用；用 `Ctrl+Z` + 回车，或 `import sys; sys.exit()` 退出。Python 3.13 的新 REPL 直接支持 `help`/`exit`/`quit` 命令，不同版本行为不完全一致。
 
 ### 4.7 Legacy Python 3.5–3.10 与 Python 2.7.18
@@ -262,7 +262,7 @@ Go 官方只维护最近两个 minor，因此 1.25.x 及更早标为 `legacy`；
 |---|---|
 | `GOROOT` | shim 注入为当前版本目录；避免用户全局旧值干扰 |
 | `GOPATH` | 不修改，沿用用户默认（通常是 `%USERPROFILE%\go`） |
-| `GOTOOLCHAIN` | 不修改；由用户控制，DevHub 不管理自动下载工具链 |
+| `GOTOOLCHAIN` | 不修改；由用户控制，NewEnv 不管理自动下载工具链 |
 | `GOPROXY` | 不管理；属于模块代理，不是运行时安装 |
 
 ### 5.5 shim
@@ -279,14 +279,14 @@ go version
 go env GOROOT
 ```
 
-预期：版本包含 `go1.<对应版本> windows/amd64`，`GOROOT` 等于 DevHub 的版本目录。
+预期：版本包含 `go1.<对应版本> windows/amd64`，`GOROOT` 等于 NewEnv 的版本目录。
 
 ### 5.7 已知坑
 
 - 用户全局 `GOROOT` 指向旧版本会导致混乱；shim 必须覆盖；
-- `GOTOOLCHAIN=auto` 可能触发工具链自动下载；这是用户的选择，DevHub 不修改、不管理；
+- `GOTOOLCHAIN=auto` 可能触发工具链自动下载；这是用户的选择，NewEnv 不修改、不管理；
 - 卸载后模块缓存（`GOPATH\pkg\mod`）仍存在，这是预期行为，不随运行时卸载删除；
-- `go env -w` 写入用户级配置文件，DevHub 不主动修改。
+- `go env -w` 写入用户级配置文件，NewEnv 不主动修改。
 
 <a id="adapter-6"></a>
 
@@ -364,7 +364,7 @@ jdk-27.0.1.1+4/
 
 | 变量 | 处理 |
 |---|---|
-| `JAVA_HOME` | 激活时写入用户级变量，指向 JDK **根目录**；首次接管前把原值（含“原本未设置”）记录到 `state.json` 的 `javaHome`；停用/卸载时仅当当前值仍指向被移除的 DevHub JDK，才恢复备份或删除 |
+| `JAVA_HOME` | 激活时写入用户级变量，指向 JDK **根目录**；首次接管前把原值（含“原本未设置”）记录到 `state.json` 的 `javaHome`；停用/卸载时仅当当前值仍指向被移除的 NewEnv JDK，才恢复备份或删除 |
 | `PATH` | 不添加 JDK `bin`；`java`、`javac` 等命令通过 `<install_root>\bin` 的 shim 调用 |
 | shim 启动环境 | 每次转发都显式设置 `JAVA_HOME=<版本根目录>`，避免用户会话中的旧值干扰 |
 | `JDK_JAVA_OPTIONS` / `CLASSPATH` | 不修改，由用户控制 |
@@ -378,7 +378,7 @@ jdk-27.0.1.1+4/
 |---|---|---|
 | `java.exe`、`javac.exe`、`jar.exe`、`javadoc.exe`、`javap.exe`、`jshell.exe`、`jlink.exe`、`jmod.exe`、`keytool.exe`、`jdeps.exe`、`jcmd.exe`、`jconsole.exe`、`jdb.exe`、`jfr.exe`、`jmap.exe`、`jps.exe`、`jstack.exe`、`jstat.exe`、`jarsigner.exe`、`rmiregistry.exe`、`serialver.exe` | 对应版本目录下的 `bin\<命令>.exe` | `JAVA_HOME=<版本目录>` |
 
-- 共 21 个 shim；shim 优先硬链接 `devhub.exe`，避免复制约 20 份。硬链接失败时回退为复制。
+- 共 21 个 shim；shim 优先硬链接 `newenv.exe`，避免复制约 20 份。硬链接失败时回退为复制。
 - 安装时按 `bin` 目录实际存在的文件生成该版本的 `commands`。JDK 8 只有 18 个命令，缺少 `jshell`、`jlink`、`jmod`；这些 shim 仍统一存在，但运行时会提示“当前版本不提供该命令”，不再报文件不存在。
 - `javaw.exe` 需要 GUI-subsystem shim，首期不生成；需要时直接使用完整路径。
 - 不创建 `mvn`、`gradle` 等生态工具 shim。
@@ -390,13 +390,13 @@ java -version
 javac -version
 ```
 
-`java -version` 输出到 stderr，属于正常行为；预期版本包含所选版本号（例如 `17.0.21.1` 或 `1.8.0_514`），`JAVA_HOME` 等于 DevHub 的版本目录。安装时的 smoke check 只验证运行时本体，不验证 Maven/Gradle。
+`java -version` 输出到 stderr，属于正常行为；预期版本包含所选版本号（例如 `17.0.21.1` 或 `1.8.0_514`），`JAVA_HOME` 等于 NewEnv 的版本目录。安装时的 smoke check 只验证运行时本体，不验证 Maven/Gradle。
 
 ### 6.7 已知坑
 
 - 用户级 `JAVA_HOME` 是全局变量，会直接影响 IDE、构建工具和脚本；接管前必须备份并记录；CLI 提示，UI 不额外提示。
-- 用户可能在 DevHub 外部再次修改 `JAVA_HOME`；卸载时不能无条件恢复旧备份，否则会覆盖用户的新配置。
-- 系统级 `JAVA_HOME` 不由 DevHub 接管；若系统级值覆盖用户级值，需要用户自行处理。
+- 用户可能在 NewEnv 外部再次修改 `JAVA_HOME`；卸载时不能无条件恢复旧备份，否则会覆盖用户的新配置。
+- 系统级 `JAVA_HOME` 不由 NewEnv 接管；若系统级值覆盖用户级值，需要用户自行处理。
 - Java 进程可能长期占用 `bin\java.exe`，卸载时按文件占用流程提示关闭终端/IDE。
 - 首期支持 JDK 8u514 / 8u512 / 8u504 / 8u502 / 8u492 / 8u482、11 / 17 / 21 / 25 LTS、26 / 27 (Temurin x64)；其他 vendor 与更早的 EOL 旧非 LTS 不在范围内。
 - JDK 8 的命令集与 11+ 不同：没有 `jshell`、`jlink`、`jmod`；版本号使用 `8u514-b01` 形式，需要单独的排序规则。
@@ -522,7 +522,7 @@ mariadb --version
 ### 8.6 已知坑
 
 - 依赖 VC++ v14（2015-2026，`VCRUNTIME140` / `VCRUNTIME140_1`），但包内已自带，缺失系统运行库时仍可启动。
-- 首次启动由 DevHub 调用 `mariadb-install-db`。旧目录的处理见[迁移说明](../03-ux/mariadb.md)。
+- 首次启动由 NewEnv 调用 `mariadb-install-db`。旧目录的处理见[迁移说明](../03-ux/mariadb.md)。
 - 12.3.4 为 stable 线，10.6 / 10.11 / 11.4 / 11.8 为 LTS；10.6 已接近 EOL，仅建议兼容场景使用。
 - 卸载时若 `mysqld` 正在运行，目录占用走通用流程，提示关闭进程后重试。
 
@@ -629,7 +629,7 @@ node_modules\
 
 ### 10.3 shim 设计
 
-`node`、`npm`、`npx` 三个命令都使用 `devhub.exe` 物理副本作为 shim，**不生成 `.cmd`**。
+`node`、`npm`、`npx` 三个命令都使用 `newenv.exe` 物理副本作为 shim，**不生成 `.cmd`**。
 
 转发规则：
 
@@ -661,7 +661,7 @@ node --version
 ### 10.6 已知坑
 
 - `npm i -g` 的全局包默认落在版本目录内（prefix 指向该版本），卸载该 Node 版本会一并删除；跨版本不迁移。
-- 若系统已安装 Node，`C:\Program Files\nodejs\npm.cmd` 若排在 DevHub `bin` 之前，cmd 下可能先命中旧命令；需保证 DevHub `bin` 在用户 PATH 前部。
+- 若系统已安装 Node，`C:\Program Files\nodejs\npm.cmd` 若排在 NewEnv `bin` 之前，cmd 下可能先命中旧命令；需保证 NewEnv `bin` 在用户 PATH 前部。
 - PowerShell 执行 `npm` 时按 `PATHEXT` 命中 `npm.exe`，不会执行发行包里的 `npm.ps1`；如需 ps1 行为，直接调用版本目录内的脚本。
 
 <a id="adapter-11"></a>
@@ -704,15 +704,15 @@ VM 实测（2026-12-13）确认：
 - Windows DLL 加载顺序为「exe 所在目录优先于 PATH」，多版本共存不会串 DLL；
 - 不设 `CPATH` / `LIBRARY_PATH` / `GCC_EXEC_PREFIX` 即可编译链接运行。
 
-因此不修改任何环境变量，只做 shim 转发即可。这些变量仅在用户项目有额外头文件/库目录时按需设置，不属于 DevHub 职责。
+因此不修改任何环境变量，只做 shim 转发即可。这些变量仅在用户项目有额外头文件/库目录时按需设置，不属于 NewEnv 职责。
 
 ### 11.4 运行时 DLL 投放
 
-llvm-mingw 把 C++、pthread、OpenMP、sanitizer 运行时都以 DLL 形式放在 `bin` 下。用户编译的 exe 运行时需要它们，而 Windows 只搜索「exe 所在目录 → System32 → PATH」。因此激活版本时把运行时 DLL 投放进 `DevHub\bin`（已在用户 PATH 最前），编译产物无需任何 PATH 手动配置即可运行。
+llvm-mingw 把 C++、pthread、OpenMP、sanitizer 运行时都以 DLL 形式放在 `bin` 下。用户编译的 exe 运行时需要它们，而 Windows 只搜索「exe 所在目录 → System32 → PATH」。因此激活版本时把运行时 DLL 投放进 `NewEnv\bin`（已在用户 PATH 最前），编译产物无需任何 PATH 手动配置即可运行。
 
 | 项 | 规则 |
 |---|---|
-| 投放时机 | `devhub use llvm-mingw <ver>` 成功后；安装本身不投放（未激活不污染 `bin`） |
+| 投放时机 | `newenv use llvm-mingw <ver>` 成功后；安装本身不投放（未激活不污染 `bin`） |
 | 选择依据 | **排除名单**而非白名单：`bin` 下所有 `.dll` 除去工具链私有库 |
 | 排除 | `libLLVM-*.dll`（带版本号后缀，前缀匹配）、`libclang-cpp.dll`、`liblldb.dll`、`libpython*`、`libffi-*` |
 | 当前投放（20261202） | `libc++.dll`、`libunwind.dll`、`libwinpthread-1.dll`、`libomp.dll`、`libclang_rt.asan_dynamic-x86_64.dll` |
@@ -733,7 +733,7 @@ smoke check 用 `clang --version`，输出到 stdout、退出码 0。UCRT 版本
 - `gcc` / `g++` / `cc` / `c++` 是 llvm-mingw 提供的 Clang 兼容 wrapper，不是真 GCC；对普通构建脚本透明，但依赖 GCC 特有行为的场景需用户自行判断；
 - 包内没有 `gdb`，调试器是 `lldb`；习惯 gdb 的用户需注意；
 - 没有 `cmake`，需另行安装，不进首期范围；
-- 编译产物默认动态链接 libc++/libunwind。本机运行靠 `DevHub\bin` 的 DLL 投放解决；拷到其他机器需 `clang++ -static`。
+- 编译产物默认动态链接 libc++/libunwind。本机运行靠 `NewEnv\bin` 的 DLL 投放解决；拷到其他机器需 `clang++ -static`。
 
 <a id="adapter-12"></a>
 
@@ -764,7 +764,7 @@ smoke check 用 `clang --version`，输出到 stdout、退出码 0。UCRT 版本
 
 ### 12.3 运行库依赖
 
-- PHP、MySQL 5.x 等依赖 Visual C++ 运行库；设置页做**只读检测**（System32 哨兵 DLL 优先、注册表为辅），缺失或版本过旧时提供官方下载/更新入口，DevHub 不安装。
+- PHP、MySQL 5.x 等依赖 Visual C++ 运行库；设置页做**只读检测**（System32 哨兵 DLL 优先、注册表为辅），缺失或版本过旧时提供官方下载/更新入口，NewEnv 不安装。
 - 运行时仍可能因缺 DLL 启动失败，此时按 smoke check 失败处理，展示运行时自身错误和日志位置，不静默安装。
 
 ### 12.4 文件占用
@@ -777,11 +777,11 @@ smoke check 用 `clang --version`，输出到 stdout、退出码 0。UCRT 版本
 
 安装与启用分离：安装后为「已安装未激活」，显式启用后才写入 `state.active`。
 
-**停用**（`devhub unuse <runtime>` 或 UI 点击已启用的对勾）：
+**停用**（`newenv unuse <runtime>` 或 UI 点击已启用的对勾）：
 
 - 从 `state.active` 移除该运行时条目，不动任何已安装版本；
-- **shim 保留**：之后执行 `php -v` 会提示「is installed but not active. Run `devhub use php <version>`」，比 `command not found` 更有指引性，也避免重建 shim；
-- llvm-mingw 停用时**清除 `DevHub\bin` 中投放的运行时 DLL**——那批 DLL 属于 active 版本，停用后没有归属；
+- **shim 保留**：之后执行 `php -v` 会提示「is installed but not active. Run `newenv use php <version>`」，比 `command not found` 更有指引性，也避免重建 shim；
+- llvm-mingw 停用时**清除 `NewEnv\bin` 中投放的运行时 DLL**——那批 DLL 属于 active 版本，停用后没有归属；
 - 再次启用同一版本即恢复。
 
 ### 12.6 卸载
@@ -798,7 +798,7 @@ smoke check 用 `clang --version`，输出到 stdout、退出码 0。UCRT 版本
 
 ### 12.7 包管理器与生态工具
 
-- DevHub **只提供运行时本体**；
+- NewEnv **只提供运行时本体**；
 - 不管理 pip/venv、Composer、Go 工具链策略、Maven 或 Gradle。Node.js 随包的 npm 和 npx 提供 shim，用户自行管理全局包；
 - 运行时发行包自带这些工具时，按原样保留，不承诺其可用性；
 - 包管理器、虚拟环境、第三方库和模块代理由用户自行负责。
@@ -808,7 +808,7 @@ smoke check 用 `clang --version`，输出到 stdout、退出码 0。UCRT 版本
 下载测速与回退规则见[清单与下载](manifest.md)。
 
 - 探测结果只代表当前连接的前几百 KB，不代表整包稳定速度；
-- 阿里云镜像对空 `User-Agent` 返回 403（`denied by UA ACL`），HTTP 客户端统一发送 `devhub/<version>`；
+- 阿里云镜像对空 `User-Agent` 返回 403（`denied by UA ACL`），HTTP 客户端统一发送 `newenv/<version>`；
 - 华为云和 npmmirror 的 Python zip 与官方字节不一致，校验会失败，因此只收录 USTC 和清华镜像；
 - `go.dev` 对 Range 的支持不稳定，实现会退回整包下载；
 - 不做并发分片下载，也不自动记忆历史测速结果。

@@ -1,10 +1,10 @@
 # 开发进度与待验证项
 
-当前已发布 `v0.1.0` 早期公开版本（2026-12-19，仓库 [Apursuit/DevHub](https://github.com/Apursuit/DevHub)）。M0 技术验证、M1 CLI 基本流程、M2 桌面应用主体功能和单目录安装器已完成，可查[阶段记录](history/milestones.md)。功能边界以 [PROJECT](../PROJECT.md) 为准。
+当前已发布 `v0.1.0` 早期公开版本（2026-12-19 最初以 DevHub 名称发布，2026-12-20 对外更名为 NewEnv；仓库 [Apursuit/NewEnv](https://github.com/Apursuit/NewEnv)）。M0 技术验证、M1 CLI 基本流程、M2 桌面应用主体功能和单目录安装器已完成，可查[阶段记录](history/milestones.md)。功能边界以 [PROJECT](../PROJECT.md) 为准。
 
 ## v0.1.0 发布记录
 
-- 发布内容：`devhub-app.exe`、`devhub.exe`、`devhub.ico`、许可/第三方声明、`licenses\` 去重文本、中文 Inno Setup 安装器（`DevHub_x64_setup.exe`）。
+- 发布内容：`newenv-app.exe`、`newenv.exe`、`newenv.ico`、许可/第三方声明、`licenses\` 去重文本、中文 Inno Setup 安装器（`NewEnv_x64_setup.exe`）；原 DevHub 名称的 `v0.1.0` 附件仍为旧安装包，新名称发布包另行上传。
 - 验证范围：已在 VM 验证安装器目录选择、PATH/桌面快捷方式勾选、首次启动自动初始化、基础功能和卸载清理流程。
 - 已知限制：安装包未签名，首次运行可能触发 SmartScreen；本地数据库凭据明文保存；完整异常回归和不同 DPI/中文输入法场景仍需持续验证。
 

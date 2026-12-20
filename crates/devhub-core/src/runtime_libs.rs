@@ -16,7 +16,7 @@ use winreg::{
 /// at least as new as the toolset used to build the runtime.
 pub const VC14_MIN_VERSION: (u16, u16) = (14, 51);
 
-/// A VC++ redistributable that some DevHub runtimes depend on.
+/// A VC++ redistributable that some NewEnv runtimes depend on.
 #[derive(Clone, Copy, Debug)]
 pub struct RuntimeLibrary {
     /// Short id used as a stable UI key.

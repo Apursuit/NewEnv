@@ -2243,7 +2243,7 @@ pub fn not_initialized(message: &str, palette: Palette) -> impl IntoElement {
                 .flex_col()
                 .gap_3()
                 .max_w(px(560.0))
-                .child(div().text_xl().child("DevHub 尚未初始化"))
+                .child(div().text_xl().child("NewEnv 尚未初始化"))
                 .child(
                     div()
                         .text_sm()
@@ -2253,7 +2253,7 @@ pub fn not_initialized(message: &str, palette: Palette) -> impl IntoElement {
                 .child(
                     div()
                         .text_sm()
-                        .child("请确认安装目录可写且未被占用，然后重新打开 DevHub"),
+                        .child("请确认安装目录可写且未被占用，然后重新打开 NewEnv"),
                 ),
         )
 }

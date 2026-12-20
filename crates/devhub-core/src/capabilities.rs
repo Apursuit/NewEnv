@@ -9,7 +9,7 @@
 pub struct RuntimeCapabilities {
     pub id: &'static str,
     pub default_variant: &'static str,
-    /// Command names exposed in DevHub's shim directory.
+    /// Command names exposed in NewEnv's shim directory.
     pub shim_names: &'static [&'static str],
     /// Command used to verify the installation before it can be selected.
     pub use_command: Option<&'static str>,

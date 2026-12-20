@@ -68,9 +68,9 @@ pub(crate) fn java_command_files(root: &Path) -> BTreeMap<String, String> {
 
 pub fn find_shim_source(install_root: &Path) -> Option<PathBuf> {
     let bin = install_root.join("bin");
-    let devhub = bin.join("devhub.exe");
-    if devhub.is_file() {
-        return Some(devhub);
+    let newenv = bin.join("newenv.exe");
+    if newenv.is_file() {
+        return Some(newenv);
     }
 
     for runtime in RUNTIMES {
@@ -85,12 +85,12 @@ pub fn find_shim_source(install_root: &Path) -> Option<PathBuf> {
         }
     }
 
-    let sibling = std::env::current_exe().ok()?.parent()?.join("devhub.exe");
+    let sibling = std::env::current_exe().ok()?.parent()?.join("newenv.exe");
     sibling.is_file().then_some(sibling)
 }
 
 pub fn ensure_binary(install_root: &Path, source: &Path) -> Result<PathBuf> {
-    let target = install_root.join("bin").join("devhub.exe");
+    let target = install_root.join("bin").join("newenv.exe");
     copy_if_different(source, &target)?;
     Ok(target)
 }
@@ -139,7 +139,7 @@ pub fn runtime_dlls(bin: &Path) -> Vec<PathBuf> {
 /// The target set is recomputed from disk, so the result depends only on
 /// `active_bin` — never on whichever version was staged last. `managed_bins`
 /// lists every installed toolchain, and is used to decide which DLLs in the
-/// shared `bin` belong to DevHub. Files the user dropped there under other
+/// shared `bin` belong to NewEnv. Files the user dropped there under other
 /// names are left alone.
 pub fn stage_runtime_dlls(
     shared_bin: &Path,
@@ -182,7 +182,7 @@ pub fn stage_runtime_dlls(
     Ok(staged)
 }
 
-/// Remove every DLL in the shared `bin` that DevHub staged for a toolchain.
+/// Remove every DLL in the shared `bin` that NewEnv staged for a toolchain.
 /// Used when the last llvm-mingw version goes away; DLLs the user placed under
 /// other names are untouched.
 pub fn clear_runtime_dlls(shared_bin: &Path, managed_bins: &[PathBuf]) -> Result<Vec<String>> {
@@ -256,7 +256,7 @@ fn link_or_copy(source: &Path, target: &Path) -> Result<()> {
     }
 
     // Java exposes about twenty commands. A hard link keeps every shim
-    // without duplicating the multi-megabyte devhub binary. Copying remains
+    // without duplicating the multi-megabyte newenv binary. Copying remains
     // the fallback for filesystems that do not support hard links.
     if fs::hard_link(source, &temp).is_err() {
         fs::copy(source, &temp)?;

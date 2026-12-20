@@ -263,7 +263,7 @@ pub fn ensure_shims(runtime: &str, install_root: &Path) -> Vec<String> {
 
     let Some(source) = devhub_core::find_shim_source(install_root) else {
         return vec![
-            "未找到 devhub.exe，shim 未创建；请先运行一次 CLI 安装或 `devhub init`".into(),
+            "未找到 newenv.exe，shim 未创建；请先运行一次 CLI 安装或 `newenv init`".into(),
         ];
     };
     let source = devhub_core::ensure_binary(install_root, &source).unwrap_or(source);

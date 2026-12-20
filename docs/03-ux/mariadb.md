@@ -14,7 +14,7 @@
 
 ## 从旧布局手动复制
 
-1. 正常停库并退出 DevHub。先将旧 data/mariadb 和 config/mariadb 完整备份到安装目录外，核实原版本。
+1. 正常停库并退出 NewEnv。先将旧 data/mariadb 和 config/mariadb 完整备份到安装目录外，核实原版本。
 2. 以 10.6.28 为例，从备份把原数据目录的内容复制到空的 data/mariadb/10.6.28/，确保 mysql 系统库直接位于该目录下。不要包含其他版本子目录，不要跨版本复制或覆盖已初始化的库。
 3. 从配置备份复制 mariadb.json 和存在的 user-passwords.json 到 config/mariadb/10.6.28/。旧版只有 root-password.txt 时复制该文件。my.ini 启动时重新生成。密码文件仍为明文，妥善保管。
 4. 选择原版本启动并核对项目库。原目录中的 instance-version.json 只用于识别未复制的旧库，不再锁定全局版本。旧布局缺少该记录且仍存在 mysql 目录时，会阻止空版本初始化。确认复制成功后可将旧布局文件移到安装目录外存档，保留各版本子目录。

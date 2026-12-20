@@ -49,13 +49,13 @@ pub fn content(data: &AppData, palette: Palette, cx: &mut Context<AppView>) -> i
                         .gap_2()
                         .w_full()
                         .child(
-                            img("devhub.png")
+                            img("newenv.png")
                                 .w(px(72.0))
                                 .h(px(72.0))
                                 .object_fit(ObjectFit::Contain)
                                 .flex_shrink_0(),
                         )
-                        .child(div().text_2xl().child("DevHub"))
+                        .child(div().text_2xl().child("NewEnv"))
                         .child(
                             div()
                                 .flex()
@@ -70,7 +70,7 @@ pub fn content(data: &AppData, palette: Palette, cx: &mut Context<AppView>) -> i
                                         .justify_center()
                                         .cursor_pointer()
                                         .on_click(cx.listener(|this, _, _, cx| {
-                                            this.open_external_url("https://github.com/Apursuit/DevHub", cx);
+                                            this.open_external_url("https://github.com/Apursuit/NewEnv", cx);
                                         }))
                                         .child(
                                             Icon::new(IconName::Github)
@@ -129,11 +129,11 @@ pub fn content(data: &AppData, palette: Palette, cx: &mut Context<AppView>) -> i
                                     .cursor_pointer()
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         this.open_external_url(
-                                            "https://github.com/Apursuit/DevHub",
+                                            "https://github.com/Apursuit/NewEnv",
                                             cx,
                                         );
                                     }))
-                                    .child("https://github.com/Apursuit/DevHub"),
+                                    .child("https://github.com/Apursuit/NewEnv"),
                             )
                             .into_any_element(),
                         div()

@@ -40,7 +40,7 @@ fn caddy_output(exe: &Path, args: &[&str]) -> std::io::Result<std::process::Outp
 pub const CADDY_SITES_SCHEMA_VERSION: u32 = 2;
 const CADDY_SITES_SCHEMA_VERSION_MIN: u32 = 1;
 const CADDYFILE_NAME: &str = "Caddyfile";
-const CADDY_LOG_NAME: &str = "devhub.log";
+const CADDY_LOG_NAME: &str = "newenv.log";
 const ADMIN_PORT: u16 = 2019;
 pub const CADDY_FASTCGI_PORT_START: u16 = 9101;
 pub const CADDY_FASTCGI_PORT_END: u16 = 9300;
@@ -428,7 +428,7 @@ pub fn cli_start(install_root: &Path, state: &State) -> Result<()> {
     ensure_caddy_log_dirs(install_root, &store);
     if !port_available("127.0.0.1", ADMIN_PORT) {
         return Err(crate::error::DevHubError::Unsupported(format!(
-            "Caddy admin 端口 {ADMIN_PORT} 已被占用，无法启动（可能已有其他 Caddy 实例运行，请先执行 devhub caddy-site stop）"
+            "Caddy admin 端口 {ADMIN_PORT} 已被占用，无法启动（可能已有其他 Caddy 实例运行，请先执行 newenv caddy-site stop）"
         )));
     }
     if cli_status(install_root).state == ProcessState::Running {
@@ -1103,7 +1103,7 @@ impl CaddyRuntime {
         if !port_available("127.0.0.1", ADMIN_PORT) {
             let detail = if cli_status(install_root).state == ProcessState::Running {
                 format!(
-                    "Caddy 已由命令行启动（admin 端口 {ADMIN_PORT} 被占用）；请先执行 `devhub caddy-site stop`，或直接使用命令行管理"
+                    "Caddy 已由命令行启动（admin 端口 {ADMIN_PORT} 被占用）；请先执行 `newenv caddy-site stop`，或直接使用命令行管理"
                 )
             } else {
                 format!("Caddy admin 端口 {ADMIN_PORT} 已被占用，无法启动")

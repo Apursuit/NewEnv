@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/devhub.png" width="112" alt="DevHub logo" />
+  <img src="assets/newenv.png" width="112" alt="NewEnv logo" />
 </p>
 
-<h1 align="center">DevHub</h1>
+<h1 align="center">NewEnv</h1>
 
 <p align="center">
   <strong>基于 Rust 与 GPUI 的轻量级 Windows 本地开发环境管理器</strong>
@@ -15,7 +15,7 @@
   <img alt="MIT License" src="https://img.shields.io/badge/License-MIT-green" />
 </p>
 
-DevHub 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node.js、Java、Go、PHP** 等开发运行时，同时管理 **Nginx、Caddy、Tomcat** 站点和 **MySQL、MariaDB、PostgreSQL** 数据库。
+NewEnv 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node.js、Java、Go、PHP** 等开发运行时，同时管理 **Nginx、Caddy、Tomcat** 站点和 **MySQL、MariaDB、PostgreSQL** 数据库。
 
 它使用 **Rust + GPUI** 原生构建，不依赖 Electron 或 WebView，不捆绑运行时，不注册 Windows 服务；所有功能都在用户权限范围内完成，开发环境集中保存在一个可自定义的目录中。
 
@@ -25,34 +25,27 @@ DevHub 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node
 - **轻量低占用**：安装包只携带桌面程序、CLI、图标和许可文件，不捆绑运行时；运行时按需下载、服务按需启停，不使用时不会常驻后台。
 - **热门运行时多版本共存**：Python、Node.js、Java、Go、PHP 等可同时安装多个版本，由用户显式启用和切换。
 - **网站与数据库一站式管理**：内置 Nginx、Caddy、Tomcat 站点管理，以及 MySQL、MariaDB、PostgreSQL 本地实例管理。
-- **普通权限、单一目录**：默认安装到 `%LOCALAPPDATA%\DevHub`，程序、运行时、数据库、配置和日志统一保存在该目录。
+- **普通权限、单一目录**：默认安装到 `%LOCALAPPDATA%\NewEnv`，程序、运行时、数据库、配置和日志统一保存在该目录。
 - **可控、可追溯**：用户 PATH 和 `JAVA_HOME` 接管可恢复；下载使用内置清单、多源测速、断点续传和 SHA-256 校验。
 
-> DevHub 本身保持轻量；实际资源占用取决于用户安装并正在运行的运行时、网站服务和数据库。
+> NewEnv 本身保持轻量；实际资源占用取决于用户安装并正在运行的运行时、网站服务和数据库。
 
 ## 界面预览
 
 <p align="center">
-  <img src="assets/img/light.png" width="49%" alt="DevHub 概览（浅色主题）" />
-  <img src="assets/img/dark.png" width="49%" alt="DevHub 概览（深色主题）" />
+  <img src="assets/img/light.png" width="49%" alt="NewEnv 概览（浅色主题）" />
+  <img src="assets/img/dark.png" width="49%" alt="NewEnv 概览（深色主题）" />
 </p>
 <p align="center">
   <sub>概览：浅色 / 深色主题</sub>
 </p>
 
 <p align="center">
-  <img src="assets/img/environment.png" width="49%" alt="DevHub 环境管理" />
-  <img src="assets/img/download.png" width="49%" alt="DevHub 下载管理" />
+  <img src="assets/img/environment.png" width="49%" alt="NewEnv 环境管理" />
+  <img src="assets/img/download.png" width="49%" alt="NewEnv 下载管理" />
 </p>
 <p align="center">
   <sub>环境管理与下载管理</sub>
-</p>
-
-<p align="center">
-  <img src="assets/img/about.png" width="49%" alt="DevHub 关于页面" />
-</p>
-<p align="center">
-  <sub>关于页面</sub>
 </p>
 
 ## 支持的运行时
@@ -66,7 +59,7 @@ DevHub 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node
 
 - 可安装的具体版本以内置清单 [assets/manifests/manifest.json](assets/manifests/manifest.json) 为准。
 - 标记为 `legacy` 的版本为 EOL 历史版本，仅建议用于兼容或研究环境，不承诺安全更新。
-- 运行时**不会随 DevHub 捆绑分发**，而是在用户需要时从官方源或镜像源下载，并继续适用各自的许可证。
+- 运行时**不会随 NewEnv 捆绑分发**，而是在用户需要时从官方源或镜像源下载，并继续适用各自的许可证。
 
 ## 功能概览
 
@@ -96,12 +89,12 @@ DevHub 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node
 
 - MySQL、MariaDB、PostgreSQL 支持初始化、启停、创建/删除数据库、用户管理和端口/监听地址配置。
 - 每个引擎按完整版本隔离数据、配置、凭据和日志；切换版本不会迁移数据。
-- 数据库服务仅在用户启动时运行，退出 DevHub 时统一停止。
+- 数据库服务仅在用户启动时运行，退出 NewEnv 时统一停止。
 - SQLite 作为命令行工具在「环境」页管理，不提供数据库页服务管理。
 
 ### 设置与诊断
 
-- 管理用户 PATH：只添加或移除 DevHub 的 `bin` 条目，不修改系统 PATH。
+- 管理用户 PATH：只添加或移除 NewEnv 的 `bin` 条目，不修改系统 PATH。
 - 管理下载缓存：支持启用/禁用缓存、查看缓存大小和清理缓存。
 - 检测 VC++ 2012 / 2013 / 2015–2026 x64 运行库状态；2015–2026 校验 `vcruntime140.dll` 版本不低于 14.51，缺失或过旧时提供官方下载/更新入口。
 - 提供应用日志、错误日志、运行指标和只读应用信息页面。
@@ -117,24 +110,24 @@ DevHub 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node
 
 ### 安装包
 
-从 [GitHub Releases](https://github.com/Apursuit/DevHub/releases) 下载 `DevHub_x64_setup.exe` 并运行。
+从 [GitHub Releases](https://github.com/Apursuit/NewEnv/releases) 下载 `NewEnv_x64_setup.exe` 并运行。
 
 安装过程：
 
-1. 选择安装目录，默认 `%LOCALAPPDATA%\DevHub`；
+1. 选择安装目录，默认 `%LOCALAPPDATA%\NewEnv`；
 2. 默认勾选“加入用户 PATH”和“创建桌面快捷方式”，可以按需取消；
-3. 安装器只放入 `devhub-app.exe`、`devhub.exe`、图标和许可文件；
-4. 首次打开 GUI 时自动初始化当前安装目录，写入 `bootstrap.json`、创建目录结构并复制 CLI 到 `bin\devhub.exe`；如果安装时勾选了 PATH，会在首次启动时加入用户 PATH。
+3. 安装器只放入 `newenv-app.exe`、`newenv.exe`、图标和许可文件；
+4. 首次打开 GUI 时自动初始化当前安装目录，写入 `bootstrap.json`、创建目录结构并复制 CLI 到 `bin\newenv.exe`；如果安装时勾选了 PATH，会在首次启动时加入用户 PATH。
 
 > 安装器不会初始化运行时，也不会修改 hosts 或防火墙。除用户主动打开 hosts 编辑器等显式提权操作外，日常安装和使用不需要管理员权限。
 
 ### 升级
 
-覆盖安装新版本安装包即可升级程序文件，DevHub 会保留安装目录中的运行时、数据库数据、配置和日志，并同步更新 `bin\devhub.exe` 和已启用运行时的 shim。
+覆盖安装新版本安装包即可升级程序文件，NewEnv 会保留安装目录中的运行时、数据库数据、配置和日志，并同步更新 `bin\newenv.exe` 和已启用运行时的 shim。
 
 ## 快速开始
 
-1. 安装并首次打开 DevHub；
+1. 安装并首次打开 NewEnv；
 2. 进入「环境」，选择运行时和版本进行安装；
 3. 安装完成后点击「启用」，新打开终端后即可通过 shim 使用；
 4. 按需安装 Nginx、Caddy、Tomcat 或数据库运行时；
@@ -143,11 +136,11 @@ DevHub 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node
 也可以使用 CLI 管理同一套环境：
 
 ```powershell
-devhub doctor
-devhub list
-devhub install python <version>
-devhub use python <version>
-devhub config show
+newenv doctor
+newenv list
+newenv install python <version>
+newenv use python <version>
+newenv config show
 ```
 
 启用运行时后，`<安装目录>\bin` 中会生成 `python.exe`、`node.exe`、`java.exe` 等 shim；在新增该目录到用户 PATH 并打开新终端后，可以直接在终端中运行对应命令。
@@ -158,9 +151,9 @@ devhub config show
 
 ```text
 <install_root>\
-├── devhub-app.exe            # 桌面程序
-├── devhub.exe                # CLI
-├── devhub.ico                # 应用图标
+├── newenv-app.exe            # 桌面程序
+├── newenv.exe                # CLI
+├── newenv.ico                # 应用图标
 ├── bootstrap.json            # 安装根目录引导信息
 ├── LICENSE
 ├── THIRD-PARTY-NOTICES.txt
@@ -177,8 +170,8 @@ devhub config show
 
 - **本地数据库配置包含明文凭据**。分享日志、截图或配置前，请移除密码和令牌。
 - 数据库按引擎和完整版本隔离；在应用内卸载某个数据库版本会保留对应数据，但切换版本不会自动迁移数据。
-- **卸载 DevHub 程序会永久删除整个安装目录中的数据库数据、运行时、配置和日志，无法恢复。** 请在卸载前自行备份需要保留的数据。
-- 卸载时会移除 DevHub 添加的用户 PATH 条目，并在当前值仍由 DevHub 接管时恢复 `JAVA_HOME`。
+- **卸载 NewEnv 程序会永久删除整个安装目录中的数据库数据、运行时、配置和日志，无法恢复。** 请在卸载前自行备份需要保留的数据。
+- 卸载时会移除 NewEnv 添加的用户 PATH 条目，并在当前值仍由 NewEnv 接管时恢复 `JAVA_HOME`。
 - 为避免误删数据，卸载器会拒绝静默卸载，并要求用户在界面中明确确认。
 
 ## 从源码构建
@@ -197,14 +190,14 @@ cargo build --release --workspace -j 1
 
 构建产物位于 `target\release`：
 
-- `devhub-app.exe`：桌面程序
-- `devhub.exe`：CLI
+- `newenv-app.exe`：桌面程序
+- `newenv.exe`：CLI
 
-将两者放在同一目录即可直接运行；首次打开 `devhub-app.exe` 会自动初始化所在目录。也可以先用 CLI 初始化：
+将两者放在同一目录即可直接运行；首次打开 `newenv-app.exe` 会自动初始化所在目录。也可以先用 CLI 初始化：
 
 ```powershell
-.\devhub.exe init --path skip
-.\devhub-app.exe
+.\newenv.exe init --path skip
+.\newenv-app.exe
 ```
 
 ### 测试
@@ -222,7 +215,7 @@ pwsh -File scripts\package.ps1
 脚本会执行 Release 构建、收集分发文件并调用 Inno Setup，输出：
 
 ```text
-dist\DevHub_x64_setup.exe
+dist\NewEnv_x64_setup.exe
 ```
 
 ## 项目结构
@@ -238,6 +231,8 @@ scripts/          # 构建与打包脚本
 assets/           # 图标、Logo、界面截图和内置 manifest
 docs/             # 产品、架构、交互、质量与决策文档
 ```
+
+> 内部 crate 目录和包名暂沿用 `devhub-*`，仅作为工程内部标识；对外产品名、可执行文件和 CLI 命令统一为 NewEnv / `newenv`。
 
 ## 文档导航
 
@@ -257,12 +252,12 @@ docs/             # 产品、架构、交互、质量与决策文档
 
 ## 许可证与第三方声明
 
-- DevHub 自有代码采用 [MIT License](LICENSE)，版权归 Apursuit 所有。
+- NewEnv 自有代码采用 [MIT License](LICENSE)，版权归 Apursuit 所有。
 - 第三方依赖、图标和商标声明见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
 - 依赖到许可证文本的完整映射见 [licenses/INDEX.txt](licenses/INDEX.txt)，许可证文本位于 [licenses/texts/](licenses/texts/)。
-- 运行时由用户从官方或镜像按需下载，其许可证由对应项目提供；DevHub 不重新分发运行时。
-- 第三方名称和标识仅用于识别对应软件，不表示其权利人对 DevHub 的赞助、认可或合作。
+- 运行时由用户从官方或镜像按需下载，其许可证由对应项目提供；NewEnv 不重新分发运行时。
+- 第三方名称和标识仅用于识别对应软件，不表示其权利人对 NewEnv 的赞助、认可或合作。
 
 ## 当前状态
 
-DevHub 目前处于早期公开版本阶段（0.1.0），优先支持 Windows x64 本地开发场景。欢迎通过 [GitHub Issues](https://github.com/Apursuit/DevHub/issues) 反馈问题和建议。
+NewEnv 目前处于早期公开版本阶段（0.1.0），优先支持 Windows x64 本地开发场景。欢迎通过 [GitHub Issues](https://github.com/Apursuit/NewEnv/issues) 反馈问题和建议。

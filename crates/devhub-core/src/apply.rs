@@ -48,7 +48,7 @@ pub struct ReconcileOptions {
     /// Remove shims for commands no installed runtime provides anymore.
     pub remove_stale_shims: bool,
     /// Apply an explicit selection even when the variable was changed outside
-    /// DevHub while the same selection was already recorded.
+    /// NewEnv while the same selection was already recorded.
     pub force_env: bool,
 }
 
@@ -192,7 +192,7 @@ fn plan_env_select(
 
     if same_managed && !force_env {
         // The selection already points at this target and the variable was
-        // changed outside DevHub. Leave it alone until an explicit selection
+        // changed outside NewEnv. Leave it alone until an explicit selection
         // or restore happens.
         changes.push(EnvChange {
             var: var.to_string(),
@@ -215,7 +215,7 @@ fn plan_env_select(
             adopted = true;
         }
         Some(_) if !record.taken_over => {
-            // Variable already points into DevHub's tree but the backup record
+            // Variable already points into NewEnv's tree but the backup record
             // is missing (e.g. state was recreated).
             record.original = None;
             record.taken_over = true;

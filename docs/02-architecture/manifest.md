@@ -166,7 +166,7 @@
 - 文件修改时间使用 RFC 3339 UTC（`updatedAt`），与 `state.json` 的 `installedAt` 一致；无法读取时为 `null`；快照 `schemaVersion` 为 2，旧快照在读取时视为空并在下一次刷新时重建；
 - 文件名无法在清单中匹配时（版本已下架或上游改名），仍保留记录但 `total` 与 runtime 元数据为空；
 - 下载管理页的**任务历史**另行持久化到 `config/download-history.json`（`DownloadHistory`，`schemaVersion: 1`）：保存任务 id、runtime、version、variant、进度、峰值速度、状态、来源 ID 与 URL、阶段文字，以及开始时间 `startedAt`、完成/失败时间 `finishedAt`、有效下载用时 `durationMs`；完成/失败/暂停状态、峰值、来源与时间在重启后保留，运行中任务在下一次启动时恢复为“已暂停（上次退出时未完成）”可继续；清空记录或删除单条任务会同步写回该文件。该文件与 `downloads.json` 职责分离：前者保存用户可见任务历史，后者继续作为 `.part` 的派生快照；
-- 删除或清空任务时，DevHub 同步删除对应 `.part`（按 manifest artifact 文件名映射）；若文件仍被占用或尚未创建，将文件主干名写入 `config/pending-partial-cleanup.txt`，下次 `load_data`/启动前重试清理并在派生快照中过滤，避免已删除任务以「可续传」条目复现；
+- 删除或清空任务时，NewEnv 同步删除对应 `.part`（按 manifest artifact 文件名映射）；若文件仍被占用或尚未创建，将文件主干名写入 `config/pending-partial-cleanup.txt`，下次 `load_data`/启动前重试清理并在派生快照中过滤，避免已删除任务以「可续传」条目复现；
 
 ## 清单评审
 

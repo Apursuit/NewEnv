@@ -33,8 +33,8 @@ struct AppAssets;
 impl AssetSource for AppAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
         match path {
-            "devhub.png" => Ok(Some(Cow::Borrowed(include_bytes!(
-                "../../../assets/devhub.png"
+            "newenv.png" => Ok(Some(Cow::Borrowed(include_bytes!(
+                "../../../assets/newenv.png"
             )))),
             "logos/php.png" => Ok(Some(Cow::Borrowed(include_bytes!(
                 "../../../assets/logos/php.png"
@@ -101,7 +101,7 @@ fn main() {
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             titlebar: Some(TitlebarOptions {
-                title: Some("DevHub".into()),
+                title: Some("NewEnv".into()),
                 ..TitleBar::title_bar_options()
             }),
             ..TitleBar::window_options()
@@ -128,7 +128,7 @@ mod tests {
         let listed = AppAssets.list("logos/").unwrap();
         assert_eq!(listed.len(), LOGO_PATHS.len());
 
-        let app_logo = AppAssets.load("devhub.png").unwrap().unwrap();
+        let app_logo = AppAssets.load("newenv.png").unwrap().unwrap();
         assert_eq!(&app_logo[..8], b"\x89PNG\r\n\x1a\n");
     }
 }

@@ -16,7 +16,7 @@
 | 网站启停异常 | [Nginx 配置](../../crates/devhub-core/src/sites.rs) · [进程托管](../../crates/devhub-core/src/site_runtime.rs) · [Caddy](../../crates/devhub-core/src/caddy_sites.rs) · [Tomcat](../../crates/devhub-core/src/tomcat_runtime.rs) | 区分配置校验、端口占用、进程退出和就绪超时 |
 | 页面显示与操作不一致 | [运行时视图](../../crates/devhub-app/src/views/runtimes.rs) → [应用事件](../../crates/devhub-app/src/app.rs) | 核对当前页面、引擎、任务状态与回调目标。MySQL 和 MariaDB 共用视图 |
 | 首次启动未初始化或初始化失败 | [config.rs](../../crates/devhub-core/src/config.rs) 的 `executable_root`、`installer_path_mode` → [app.rs](../../crates/devhub-app/src/app.rs) 的 `ensure_initialized` | 检查 `bootstrap.json` 是否位于程序目录、`installer-init.ini` 是否存在、目录是否可写 |
-| 打包安装流程 | [DevHub.iss](../../installer/DevHub.iss) · [package.ps1](../../scripts/package.ps1) | 核对两个 EXE 是否已构建、安装任务默认值、卸载清理顺序和输出 `dist/DevHub_x64_setup.exe` |
+| 打包安装流程 | [NewEnv.iss](../../installer/NewEnv.iss) · [package.ps1](../../scripts/package.ps1) | 核对两个 EXE 是否已构建、安装任务默认值、卸载清理顺序和输出 `dist/NewEnv_x64_setup.exe` |
 
 ## 新增或修改运行时
 

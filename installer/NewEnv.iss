@@ -1,4 +1,4 @@
-﻿; DevHub installer (Inno Setup 6)
+﻿; NewEnv installer (Inno Setup 6)
 ; Build with scripts\package.ps1, which passes RepoRoot and AppVersion.
 
 #ifndef RepoRoot
@@ -9,14 +9,14 @@
 #endif
 
 [Setup]
-AppId={{8D5B4C2E-7A61-4F3D-9E2B-1C6A7F0D3E94}
-AppName=DevHub
+AppId={{7F3A2C91-5D84-4B6E-9E21-8C4F6A1D2B73}
+AppName=NewEnv
 AppVersion={#AppVersion}
-AppVerName=DevHub {#AppVersion}
+AppVerName=NewEnv {#AppVersion}
 AppPublisher=Apursuit
-AppPublisherURL=https://github.com/Apursuit/DevHub
-DefaultDirName={localappdata}\DevHub
-DefaultGroupName=DevHub
+AppPublisherURL=https://github.com/Apursuit/NewEnv
+DefaultDirName={localappdata}\NewEnv
+DefaultGroupName=NewEnv
 DisableDirPage=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -24,14 +24,14 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 SourceDir={#RepoRoot}
 OutputDir={#RepoRoot}\dist
-OutputBaseFilename=DevHub_x64_setup
+OutputBaseFilename=NewEnv_x64_setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-SetupIconFile={#RepoRoot}\assets\devhub.ico
+SetupIconFile={#RepoRoot}\assets\newenv.ico
 LicenseFile={#RepoRoot}\LICENSE
-UninstallDisplayName=DevHub
-UninstallDisplayIcon={app}\devhub.ico
+UninstallDisplayName=NewEnv
+UninstallDisplayIcon={app}\newenv.ico
 UsePreviousAppDir=yes
 CloseApplications=no
 RestartApplications=no
@@ -40,26 +40,26 @@ RestartApplications=no
 Name: "chinesesimplified"; MessagesFile: "installer\ChineseSimplified.isl"
 
 [Tasks]
-Name: "addpath"; Description: "将 DevHub 加入用户 PATH（首次启动后生效）"; GroupDescription: "环境："
+Name: "addpath"; Description: "将 NewEnv 加入用户 PATH（首次启动后生效）"; GroupDescription: "环境："
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加快捷方式："
 
 [Files]
-Source: "target\release\devhub-app.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "target\release\devhub.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "target\release\newenv-app.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "target\release\newenv.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "assets\devhub.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "assets\newenv.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 Source: "licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\DevHub"; Filename: "{app}\devhub-app.exe"; IconFilename: "{app}\devhub.ico"; IconIndex: 0
-Name: "{group}\Uninstall DevHub"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\DevHub"; Filename: "{app}\devhub-app.exe"; IconFilename: "{app}\devhub.ico"; IconIndex: 0; Tasks: desktopicon
+Name: "{group}\NewEnv"; Filename: "{app}\newenv-app.exe"; IconFilename: "{app}\newenv.ico"; IconIndex: 0
+Name: "{group}\Uninstall NewEnv"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\NewEnv"; Filename: "{app}\newenv-app.exe"; IconFilename: "{app}\newenv.ico"; IconIndex: 0; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\devhub-app.exe"; Description: "启动 DevHub"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\newenv-app.exe"; Description: "启动 NewEnv"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\bin"
@@ -99,12 +99,12 @@ begin
   end;
 end;
 
-function IsExistingDevHubDir(Dir: String): Boolean;
+function IsExistingNewEnvDir(Dir: String): Boolean;
 begin
   Result :=
     FileExists(AddBackslash(Dir) + 'config\state.json') or
-    FileExists(AddBackslash(Dir) + 'devhub-app.exe') or
-    FileExists(AddBackslash(Dir) + 'devhub.exe');
+    FileExists(AddBackslash(Dir) + 'newenv-app.exe') or
+    FileExists(AddBackslash(Dir) + 'newenv.exe');
 end;
 
 function IsProtectedDir(Dir: String): Boolean;
@@ -122,7 +122,7 @@ function CanWriteDir(Dir: String): Boolean;
 var
   TestFile: String;
 begin
-  TestFile := AddBackslash(Dir) + '.devhub-write-test.tmp';
+  TestFile := AddBackslash(Dir) + '.newenv-write-test.tmp';
   Result := SaveStringToFile(TestFile, 'test', False);
   if Result then
     DeleteFile(TestFile);
@@ -185,7 +185,7 @@ begin
   end;
   if DirExists(Dir) then
   begin
-    if DirHasEntries(Dir) and (not IsExistingDevHubDir(Dir)) then
+    if DirHasEntries(Dir) and (not IsExistingNewEnvDir(Dir)) then
     begin
       Result := '所选目录非空，请选择空目录。';
       Exit;
@@ -256,13 +256,13 @@ var
 begin
   Result := ValidateInstallDir(ExpandConstant('{app}'));
   if Result <> '' then Exit;
-  ExtractTemporaryFile('devhub.exe');
-  if not Exec(ExpandConstant('{tmp}\devhub.exe'),
+  ExtractTemporaryFile('newenv.exe');
+  if not Exec(ExpandConstant('{tmp}\newenv.exe'),
     'installer-check "' + ExpandConstant('{app}') + '"',
     '', SW_HIDE, ewWaitUntilTerminated, CheckExitCode) then
     Result := '无法检查运行中的程序'
   else if CheckExitCode <> 0 then
-    Result := '请先停止所有运行时并正常退出 DevHub，然后重试';
+    Result := '请先停止所有运行时并正常退出 NewEnv，然后重试';
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -272,7 +272,7 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    if not Exec(ExpandConstant('{app}\devhub.exe'), 'installer-sync',
+    if not Exec(ExpandConstant('{app}\newenv.exe'), 'installer-sync',
       '', SW_HIDE, ewWaitUntilTerminated, SyncCode) then
       RaiseException('无法更新命令入口');
     if SyncCode <> 0 then
@@ -297,7 +297,7 @@ begin
   if UninstallSilent then Exit;
   if MsgBox('卸载将永久删除此目录中的数据库数据、运行时、配置和日志，无法恢复。是否继续？',
     mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then Exit;
-  Cli := ExpandConstant('{app}\devhub.exe');
+  Cli := ExpandConstant('{app}\newenv.exe');
   if not FileExists(Cli) then
   begin
     MsgBox('缺少清理程序，已取消卸载', mbError, MB_OK);
@@ -310,7 +310,7 @@ begin
   end;
   if ResultCode <> 0 then
   begin
-    MsgBox('请先停止运行时并正常退出 DevHub，确认配置完整后重试', mbError, MB_OK);
+    MsgBox('请先停止运行时并正常退出 NewEnv，确认配置完整后重试', mbError, MB_OK);
     Exit;
   end;
   Result := True;

@@ -1,7 +1,7 @@
-﻿DevHub 第三方许可与商标声明
+NewEnv 第三方许可与商标声明
 
-DevHub 是独立开发的工具。第三方名称和标识用于识别对应软件，不表示其权利人对 DevHub 的赞助、认可或合作。
-DevHub 自有代码采用 MIT 许可证。第三方代码、图形和商标分别适用其原有许可及政策，不因 DevHub 的许可改变。
+NewEnv 是独立开发的工具。第三方名称和标识用于识别对应软件，不表示其权利人对 NewEnv 的赞助、认可或合作。
+NewEnv 自有代码采用 MIT 许可证。第三方代码、图形和商标分别适用其原有许可及政策，不因 NewEnv 的许可改变。
 运行时由用户按需下载，运行时安装包中的许可证继续适用。
 
 图标与商标
@@ -11,7 +11,7 @@ DevHub 自有代码采用 MIT 许可证。第三方代码、图形和商标分�
 - Apache Tomcat 图标：Apache License 2.0；
 - OpenJDK 图标：BSD 3-Clause License。
 
-所有图标均经缩放至 96×96、重新着色并转换为透明底 PNG。Simple Icons 的许可不授予原品牌商标权，上述图标的使用不表示权利人对 DevHub 的赞助、认可或合作。各项名称和标识的权利属于各自权利人：
+所有图标均经缩放至 96×96、重新着色并转换为透明底 PNG。Simple Icons 的许可不授予原品牌商标权，上述图标的使用不表示权利人对 NewEnv 的赞助、认可或合作。各项名称和标识的权利属于各自权利人：
 - Python 名称及 Logo 属于 Python Software Foundation，使用受 PSF 商标政策约束：https://www.python.org/psf/trademarks/
 - Go 名称与 Logo 归 Google 所有。
 - Node.js 名称及 Logo 为 OpenJS Foundation 的商标：https://trademark-policy.openjsf.org/

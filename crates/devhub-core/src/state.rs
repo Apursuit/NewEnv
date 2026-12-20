@@ -47,7 +47,7 @@ impl JavaHomeBackup {
     }
 }
 
-/// Ownership record for a user-level environment variable managed by DevHub.
+/// Ownership record for a user-level environment variable managed by NewEnv.
 /// Keyed by variable name in [`State::env_ownership`].
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -155,7 +155,7 @@ mod tests {
             "javaHome": {
                 "takenOver": true,
                 "original": "C:\\Java\\jdk-17",
-                "managedPath": "C:\\DevHub\\versions\\java\\21.0.13.1+2-temurin-x64"
+                "managedPath": "C:\\NewEnv\\versions\\java\\21.0.13.1+2-temurin-x64"
             }
         }"#;
         let state: State = serde_json::from_str(legacy).unwrap();
@@ -166,7 +166,7 @@ mod tests {
         assert_eq!(ownership.original.as_deref(), Some("C:\\Java\\jdk-17"));
         assert_eq!(
             ownership.managed_value.as_deref(),
-            Some("C:\\DevHub\\versions\\java\\21.0.13.1+2-temurin-x64")
+            Some("C:\\NewEnv\\versions\\java\\21.0.13.1+2-temurin-x64")
         );
 
         let saved: serde_json::Value = serde_json::to_value(&state).unwrap();

@@ -1093,7 +1093,7 @@ fn uninstall_runtime(
         .unwrap_or(false);
     if is_active && !deactivate {
         return Err(DevHubError::Unsupported(format!(
-            "{runtime} version is active; run `devhub use` for another version, or pass --deactivate to uninstall and stop it"
+            "{runtime} version is active; run `newenv use` for another version, or pass --deactivate to uninstall and stop it"
         )));
     }
 

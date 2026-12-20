@@ -843,7 +843,7 @@ pub(crate) fn append_log_header(path: &Path, message: &str) {
             .duration_since(UNIX_EPOCH)
             .map(|value| value.as_secs())
             .unwrap_or(0);
-        let _ = writeln!(file, "[DevHub {stamp}] {message}");
+        let _ = writeln!(file, "[NewEnv {stamp}] {message}");
     }
 }
 
@@ -2038,8 +2038,8 @@ mod tests {
         assert_eq!(read_log_tail(&log, 6), "abcdef");
         assert_eq!(read_log_tail(&dir.join("missing.log"), 6), "");
         let normalized =
-            normalize_windows_path(Path::new(r"\\?\E:\DevHub\Versions\Nginx.EXE"));
-        assert_eq!(normalized, r"e:\devhub\versions\nginx.exe");
+            normalize_windows_path(Path::new(r"\\?\E:\NewEnv\Versions\Nginx.EXE"));
+        assert_eq!(normalized, r"e:\newenv\versions\nginx.exe");
         fs::remove_dir_all(&dir).unwrap();
     }
 

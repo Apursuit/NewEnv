@@ -31,7 +31,7 @@
 | 字体渲染 | 中文/等宽字体 | 通过（VM 人工验证） | 中文 Label 和输入框显示正常 |
 | 高 DPI | 125% / 150% | 通过（VM 人工验证） | 布局正常 |
 | 窗口行为 | 最小化/缩放/关闭 | 通过（VM 人工验证） | 无异常 |
-| 运行时依赖 | `objdump -p devhub-app.exe` | 仅系统 DLL | d3d11 / dcomp / dwrite / dxgi / gdiplus / imm32 / uiautomationcore / icuuc 等；无 MSVC 运行库、无 libgcc/libstdc++ |
+| 运行时依赖 | `objdump -p newenv-app.exe` | 仅系统 DLL | d3d11 / dcomp / dwrite / dxgi / gdiplus / imm32 / uiautomationcore / icuuc 等；无 MSVC 运行库、无 libgcc/libstdc++ |
 
 补充：
 

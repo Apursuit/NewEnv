@@ -8,7 +8,7 @@ use std::{
 const PROBE_BYTES: u64 = 512 * 1024;
 const PROBE_SAMPLE: Duration = Duration::from_millis(1500);
 const PROBE_TIMEOUT: Duration = Duration::from_secs(4);
-pub(crate) const USER_AGENT: &str = concat!("devhub/", env!("CARGO_PKG_VERSION"));
+pub(crate) const USER_AGENT: &str = concat!("newenv/", env!("CARGO_PKG_VERSION"));
 
 /// UI/CLI metadata for a source id. Keeping this in one place avoids each
 /// screen inventing its own labels and makes manifest source ids self-describing.

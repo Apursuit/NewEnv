@@ -13,15 +13,15 @@
 
 ## 文件归属
 
-程序目录、`bootstrap.json` 和开发环境根目录合一。安装器默认装在 `%LOCALAPPDATA%\DevHub`，也允许用户改到其他本地固定磁盘目录；首次打开 GUI 时若缺少 `bootstrap.json`，自动在当前程序目录初始化并写入 `<install_root>\bootstrap.json`。下表均相对于该根目录。
+程序目录、`bootstrap.json` 和开发环境根目录合一。安装器默认装在 `%LOCALAPPDATA%\NewEnv`，也允许用户改到其他本地固定磁盘目录；首次打开 GUI 时若缺少 `bootstrap.json`，自动在当前程序目录初始化并写入 `<install_root>\bootstrap.json`。下表均相对于该根目录。
 
 | 位置 | 内容与排查要点 |
 | --- | --- |
-| `bootstrap.json` | 位于程序/安装根目录，记录 `schemaVersion` 和当前 `installRoot`；`<install_root>\bin\devhub.exe` 从上一级目录定位它 |
+| `bootstrap.json` | 位于程序/安装根目录，记录 `schemaVersion` 和当前 `installRoot`；`<install_root>\bin\newenv.exe` 从上一级目录定位它 |
 | `installer-init.ini` | 安装器记录的 PATH 选择（仅勾选加入 PATH 时存在），首次 GUI 自动初始化时读取并删除 |
 | `config/state.json` | schema 2。检查 `installed`、`active`、命令记录和 `envOwnership`。旧 `javaHome` 读取时迁移 |
 | `versions/<运行时>/<版本>-<变体>/` | 解压后的程序。卸载会删除版本目录，存放在里面的用户文件也会受影响 |
-| `bin/` | 用户 PATH 的唯一 DevHub 入口。命令由 shim 转发 |
+| `bin/` | 用户 PATH 的唯一 NewEnv 入口。命令由 shim 转发 |
 | `cache/downloads/`、`cache/tmp/` | 安装包、未完成的 `.part` 和临时解压文件 |
 | `config/downloads.json`、`config/download-history.json` | 前者是可续传文件快照，后者是界面任务历史。二者不能互相替代 |
 | `config/sites.json`、`config/nginx/` | Nginx 站点定义和生成配置。站点不保存全局 Nginx 版本 |
@@ -31,10 +31,10 @@
 
 ## 安装、启用和卸载
 
-0. **应用安装与初始化**。安装器选择单一安装目录（默认 `%LOCALAPPDATA%\DevHub`），只放入 `devhub-app.exe`、`devhub.exe`、`devhub.ico`、许可文件与 `licenses\` 声明，默认勾选加入用户 PATH 和创建桌面快捷方式。首次打开 GUI 自动初始化该目录；卸载时先清理 PATH 与 `JAVA_HOME` 接管记录，再删除整个安装目录及其中的数据。
+0. **应用安装与初始化**。安装器选择单一安装目录（默认 `%LOCALAPPDATA%\NewEnv`），只放入 `newenv-app.exe`、`newenv.exe`、`newenv.ico`、许可文件与 `licenses\` 声明，默认勾选加入用户 PATH 和创建桌面快捷方式。首次打开 GUI 自动初始化该目录；卸载时先清理 PATH 与 `JAVA_HOME` 接管记录，再删除整个安装目录及其中的数据。
 1. **安装运行时**。用运行时 ID、版本和变体解析安装包。探测来源，下载或续传，校验大小与 SHA-256。解压到临时目录，执行内置安装动作和最小运行验证，再提交版本目录和记录。新增版本不改变当前选择。
 2. **启用**。检查安装记录和服务依赖，变更 active。通过 `apply::reconcile` 处理命令和环境变量。新启动的 shim 每次读取选择，已打开的终端需要重新打开才能继承 PATH 变化。
-3. **停用与卸载**。停用清除选择，保留文件。卸载前检查引用和占用。共享命令仍有其他提供者时保留入口。Java 仅在当前值仍由 DevHub 管理时恢复原值。
+3. **停用与卸载**。停用清除选择，保留文件。卸载前检查引用和占用。共享命令仍有其他提供者时保留入口。Java 仅在当前值仍由 NewEnv 管理时恢复原值。
 
 ## JSON 写入与恢复
 
@@ -52,7 +52,7 @@
 | Nginx | 受控 include、写前备份、`nginx -t` 校验。运行中切换失败时恢复原配置和版本 | `logs/nginx/<站点 ID>/` |
 | Caddy | GUI 与 CLI 使用 pidfile 判断进程，通过管理接口停止或重载 | `logs/caddy/<站点 ID>/` |
 | PHP CGI | 按站点分配 FastCGI 端口。Nginx 使用 9000–9100，Caddy 使用 9101–9300 | `logs/phpcgi/<端口>/php-cgi.log` |
-| Tomcat | 先核对 Java 兼容性，再检查 `server.xml` 端口。停止优先使用 `shutdown.bat` | Tomcat 版本目录的 `logs/devhub-console.log` |
+| Tomcat | 先核对 Java 兼容性，再检查 `server.xml` 端口。停止优先使用 `shutdown.bat` | Tomcat 版本目录的 `logs/newenv-console.log` |
 | MySQL、MariaDB | 按引擎和版本处理初始化、启停与账号。端口监听和账号验证是不同阶段 | `logs/<引擎>/<版本>/`，同时检查错误日志和控制台日志 |
 
 详细验收见[测试矩阵](../04-quality/test-matrix.md)。数据库恢复前先看 [MariaDB 迁移说明](../03-ux/mariadb.md)或 [MySQL 初始化说明](../03-ux/mysql.md)。

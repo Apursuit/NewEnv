@@ -11,7 +11,7 @@
 | R-03 | 范围膨胀（服务、hosts、数据库、项目级切换） | 高 | 高 | 新需求进入首期；PR/文档出现未列入范围的功能 | PROJECT.md 作为范围门禁；新需求进 Backlog，不进首期 | 每次里程碑评审 | 缓解中 |
 | R-04 | Python 发行方式或目录布局不匹配，导致 `python.exe` 不可运行 | 中 | 高 | `python.exe` 无法运行或 `stripPrefix` 不匹配 | 3.x 使用官方 embeddable 3.5–3.15；2.7.18 使用官方 NuGet 包并忽略包元数据（`stripPrefix: tools/`）；只验证 `python.exe` 和布局；pip/venv 不在范围 | T-INSTALL-PY-01/02/03/04 | 已验证通过（含 3.15.3 / 3.5–3.9 legacy / 2.7.18） |
 | R-05 | GPUI Kit API 快速变化导致返工 | 中 | 中 | 升级 0.13.x 后编译失败/行为变化 | 锁定 `=0.13.0` 并提交 `Cargo.lock`；里程碑内不升级；UI 层薄 | M2 开始前 | 缓解中 |
-| R-06 | PATH 冲突（Store Python 别名、已有运行时、系统 PATH） | 中 | 高 | `where.exe python` 指向 WindowsApps 或系统级运行时；shim 未生效 | 加入时前置到用户 PATH；移除只删除 DevHub 条目；`doctor` 显示实际解析顺序；系统级冲突明确提示，不承诺 shim 优先 | T-PATH-03/04/06/07 | 待验证 |
+| R-06 | PATH 冲突（Store Python 别名、已有运行时、系统 PATH） | 中 | 高 | `where.exe python` 指向 WindowsApps 或系统级运行时；shim 未生效 | 加入时前置到用户 PATH；移除只删除 NewEnv 条目；`doctor` 显示实际解析顺序；系统级冲突明确提示，不承诺 shim 优先 | T-PATH-03/04/06/07 | 待验证 |
 | R-07 | 安全软件误报/SmartScreen 拦截 | 中 | 中 | 下载/运行 shim 被拦截；安装包被标记 | 保持 shim 简单；后续代码签名；提供校验值与来源；收集误报反馈 | M3 干净 VM | 待验证 |
 | R-08 | 卸载/更新时文件被占用 | 中 | 中 | rename 失败；删除被拒绝 | 先检测占用；移入 trash 延迟删除；不强制 | T-UNINSTALL-03 | 待验证 |
 | R-09 | manifest 被篡改或来源不可信 | 低 | 高 | 校验值与实际不符；远程清单被替换 | 首期内置清单；HTTPS；SHA-256；后续签名 | M1/M3 安全用例 | 缓解中 |
@@ -22,17 +22,17 @@
 | R-14 | 文档与实现漂移 | 中 | 中 | 代码行为与文档不一致 | 每里程碑更新文档；PROJECT.md 范围门禁；评审记录 | 每次发布 | 缓解中 |
 | R-15 | 状态文件损坏或并发写导致安装丢失 | 低 | 高 | 启动报 state 损坏；记录与目录不一致 | 单文件原子替换、跨进程锁、上一版有效配置备份，待虚拟机验证 | T-STATE-01/03、T-CONCURRENT-STATE-01 | 已缓解 |
 | R-16 | GNU 下打包/签名工具链不完整 | 中 | 中 | M0/M3 打包失败 | M0 提前验证 release 构建；必要时使用跨平台打包脚本；不引入 MSVC | M0/M3 | 待验证 |
-| R-17 | 用户选择网络盘/可移动盘/光盘/未就绪盘符/受保护目录/非空目录，导致安装失败或数据不可用 | 中 | 中 | 路径校验失败；安装后盘符消失；覆盖用户文件 | 安装器严格校验目录；拒绝 UNC/网络盘/可移动盘/光盘/未就绪盘符/盘符根/受保护目录；非空目录仅允许空目录或已有 DevHub 安装；bootstrap 缺失时按安装目录自动重建 | T-INSTALL-ROOT-03/04/05/06、T-DISK-03 | 待验证 |
+| R-17 | 用户选择网络盘/可移动盘/光盘/未就绪盘符/受保护目录/非空目录，导致安装失败或数据不可用 | 中 | 中 | 路径校验失败；安装后盘符消失；覆盖用户文件 | 安装器严格校验目录；拒绝 UNC/网络盘/可移动盘/光盘/未就绪盘符/盘符根/受保护目录；非空目录仅允许空目录或已有 NewEnv 安装；bootstrap 缺失时按安装目录自动重建 | T-INSTALL-ROOT-03/04/05/06、T-DISK-03 | 待验证 |
 | R-18 | Legacy PHP 5.6/7.4 和 Python 2.7.18 / 3.5–3.10 为 EOL 版本，存在未修复漏洞 | 高 | 高 | 用户在生产环境安装或暴露服务 | 标记 `channel: legacy`；安装时警告；文档建议隔离 VM/研究环境；不承诺安全更新；Python 2.7 额外提示需 VC++ 2008 x64 运行库（MSVCR90.dll） | T-INSTALL-PHP-LEGACY-01、T-INSTALL-PY-01/03/04 | 已接受 |
 | R-19 | 镜像重新打包导致文件字节与官方不一致 | 中 | 高 | 下载完成但 SHA-256 不匹配，回退到慢源或安装失败 | 只收录与官方逐字节一致的镜像；下载前用 `Content-Length` / `Content-Range` 总大小比对；校验失败自动换源并在 UI 日志中显示原因 | T-NET-05/07/08 | 已发现并修正（华为云/npmmirror Python） |
-| R-20 | Nginx Windows 版为官方测试用途，无参数运行会启动服务；阶段 B 由 DevHub 托管启停 | 低 | 中 | 用户误以为运行时与系统服务一致；删除时进程占用 | 文档与 UI 明确进程由 DevHub Job Object 托管、不注册系统服务；站点配置仅改受控 include 标记块，写前备份；卸载走通用占用流程 | T-UNINSTALL-NGINX-01、发布文档 | 已接受 |
+| R-20 | Nginx Windows 版为官方测试用途，无参数运行会启动服务；阶段 B 由 NewEnv 托管启停 | 低 | 中 | 用户误以为运行时与系统服务一致；删除时进程占用 | 文档与 UI 明确进程由 NewEnv Job Object 托管、不注册系统服务；站点配置仅改受控 include 标记块，写前备份；卸载走通用占用流程 | T-UNINSTALL-NGINX-01、发布文档 | 已接受 |
 | R-21 | Nginx legacy 版本（1.0.15–1.28.3）已 EOL，可能存在未修复漏洞 | 高 | 高 | 用户在生产或暴露服务时使用旧版本 | 标记 `channel: legacy`；安装时提示；文档建议仅用于兼容/研究，不承诺安全更新 | T-INSTALL-NGINX-01、发布文档 | 已接受 |
 | R-22 | 手动复制时误用其他版本的数据或遗漏凭据 | 中 | 高 | 无法启动或登录 | 按完整版本分目录，迁移前停库备份，按原版本复制数据和配置 | [迁移说明](../03-ux/mariadb.md) | 持续关注 |
 | R-23 | PostgreSQL 只有 EDB 单源，无国内镜像；且依赖系统 VC++，包内不自带 | 高 | 高 | 国内下载慢或中断；缺运行库时 smoke check 失败并回滚 | 下载支持续传；smoke check 失败提示安装最新 VC++ v14（2015-2026）x64；文档标注单源限制，不承诺镜像回退 | T-INSTALL-POSTGRES-01、T-UNINSTALL-POSTGRES-01 | 已接受 |
 | R-24 | Node.js 的 `npm i -g` 全局包落在版本目录内，卸载版本会连带删除；Node 25+ 不再自带 corepack | 中 | 中 | 用户升级/删除版本后全局 CLI 突然消失；找不到 corepack | 文档明确全局包随版本删除、不自动迁移；corepack 需自行 `npm i -g corepack`；不 shim corepack | T-INSTALL-NODEJS-01、T-UNINSTALL-NODEJS-01、发布文档 | 已接受 |
-| R-25 | 系统已装 Node 时，`C:\Program Files\nodejs` 的 `npm.cmd` 可能与 DevHub 的 `npm.exe` 争抢 PATH 顺序 | 中 | 低 | cmd 下执行到旧 npm，版本与预期不符 | 安装流程把 DevHub `bin` 前置到用户 PATH；文档提示 `where npm` 自查 | T-SWITCH-NODEJS-01、发布文档 | 已接受 |
+| R-25 | 系统已装 Node 时，`C:\Program Files\nodejs` 的 `npm.cmd` 可能与 NewEnv 的 `npm.exe` 争抢 PATH 顺序 | 中 | 低 | cmd 下执行到旧 npm，版本与预期不符 | 安装流程把 NewEnv `bin` 前置到用户 PATH；文档提示 `where npm` 自查 | T-SWITCH-NODEJS-01、发布文档 | 已接受 |
 | R-26 | MySQL 5.x 依赖系统 VC++ 运行库（5.5/5.6 需 2012，5.7 需 2013），包内不自带 | 高 | 中 | smoke check 失败；旧版 Windows 上缺 DLL 弹出系统错误框阻塞安装线程 | 按版本给出准确运行库提示；smoke check 前设置 `SetThreadErrorMode` 抑制子进程错误框；VM 预装对应运行库 | T-INSTALL-MYSQL-01、发布文档 | 已接受 |
 | R-27 | Nginx 站点配置写入受控 include 或生成站点 `.conf` 失败，导致 `nginx -t` 校验不通过 | 中 | 高 | 站点无法加载；全局 `nginx.conf` 被破坏；启用状态与磁盘不一致 | 只修改受控 include 标记块；写前备份 `nginx.conf`；先写配置再执行 `nginx -t`，失败回滚站点文件、`enabled.conf` 与 `nginx.conf`；错误弹窗展示完整输出 | T-SITE-01、phase-a-vm-checklist | 缓解中 |
-| R-28 | 阶段 B 进程管理误杀无关进程、端口竞态或遗留孤儿进程 | 中 | 高 | 占用错误端口；DevHub 崩溃后残留 Nginx/php-cgi；误终止其它进程 | Windows Job Object（KILL_ON_JOB_CLOSE）+ 进程树终止；停止前校验 PID 与可执行路径；php-cgi 启动前检查端口并启动后确认监听，失败不改持久化端口；不回滚时明确提示；真实 Nginx/php-cgi 冒烟验证并完成 VM 验证 | T-SITE-04、phase-b-vm-checklist | 已验证通过 |
+| R-28 | 阶段 B 进程管理误杀无关进程、端口竞态或遗留孤儿进程 | 中 | 高 | 占用错误端口；NewEnv 崩溃后残留 Nginx/php-cgi；误终止其它进程 | Windows Job Object（KILL_ON_JOB_CLOSE）+ 进程树终止；停止前校验 PID 与可执行路径；php-cgi 启动前检查端口并启动后确认监听，失败不改持久化端口；不回滚时明确提示；真实 Nginx/php-cgi 冒烟验证并完成 VM 验证 | T-SITE-04、phase-b-vm-checklist | 已验证通过 |
 | R-29 | 数据库凭据保存在本地明文配置 | 中 | 高 | 排障或备份时泄露密码 | 分享前移除凭据，发布前评估存储保护 | MySQL、MariaDB 配置和错误日志 | 待处理 |
 | R-30 | 站点级 PHP 配置生成错误或所选扩展与当前 PHP 版本不匹配，导致站点 php-cgi 启动失败或配置丢失 | 中 | 中 | 页面 500、扩展未加载、保存失败 | 生成前校验大小/时区/扩展可用性；用对应版本 `php.exe` 预检生成配置和模块加载；写入失败回滚旧 `php.ini` 并尝试恢复旧 php-cgi；旧站点未保存前继续继承版本 `php.ini`；不自动下载 PECL 扩展 | T-SITE-05 | 缓解中 |

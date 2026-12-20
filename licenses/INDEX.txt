@@ -1,4 +1,4 @@
-# DevHub third-party license index (deduplicated by SHA-256 content hash)
+# NewEnv third-party license index (deduplicated by SHA-256 content hash)
 # Format: name version | license | source | original-file=texts/path[;...]
 accesskit 0.24.1 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit | LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;SOURCE.txt=texts/source-0c2cbe8d3095.txt
 accesskit 0.25.2 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit | LICENSE-MIT=texts/license-mit-23f18e03dc49.txt;SOURCE.txt=texts/source-0c2cbe8d3095.txt

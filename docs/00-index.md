@@ -20,7 +20,7 @@
 | [ADR-0002](adr/0002-manifest-first.md) | manifest 驱动，不在 UI 中实时抓取官网 | 已接受（项目所有者决定） |
 | [ADR-0003](adr/0003-shim-and-single-path-dir.md) | 单一 shim 目录 + active 配置，不建软链接 | 已接受（项目所有者决定） |
 | [ADR-0004](adr/0004-gnu-toolchain-constraint.md) | 首期使用 GNU 工具链，不使用 MSVC | 已接受（项目所有者决定） |
-| [ADR-0005](adr/0005-per-user-install-root.md) | 安装根目录由用户选择，默认 `%LOCALAPPDATA%\DevHub` | 已被 ADR-0006 取代 |
+| [ADR-0005](adr/0005-per-user-install-root.md) | 安装根目录由用户选择，默认 `%LOCALAPPDATA%\NewEnv` | 已被 ADR-0006 取代 |
 | [ADR-0006](adr/0006-installer-single-directory.md) | 安装器选择单目录，程序与开发环境同目录，`bootstrap.json` 放在安装目录 | 已接受（项目所有者决定） |
 
 ## 追溯与维护

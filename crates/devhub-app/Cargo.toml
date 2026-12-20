@@ -3,6 +3,10 @@ name = "devhub-app"
 version = "0.1.0"
 edition = "2024"
 
+[[bin]]
+name = "newenv-app"
+path = "src/main.rs"
+
 [dependencies]
 async-channel = "2"
 devhub-core = { path = "../devhub-core" }

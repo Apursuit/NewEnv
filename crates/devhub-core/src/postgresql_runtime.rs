@@ -1,4 +1,4 @@
-//! Windows PostgreSQL binaries. Only the data directory selected by DevHub is managed.
+//! Windows PostgreSQL binaries. Only the data directory selected by NewEnv is managed.
 use super::{
     MariaDbConfig, MariaDbPaths as Paths, MariaDbRuntime as Runtime, MariaDbState as Phase,
     MariaDbStatus, MariaDbUser, config_dir, data_dir, error_log_path, generate_password,
@@ -125,8 +125,8 @@ pub(super) fn configure(p: &Paths, port: u16, bind: &str) -> Result<MariaDbConfi
 
 // Preserve user rules and their ordering. Only replace our own delimited block.
 fn block(path: &Path, body: &str) -> Result<()> {
-    const BEGIN: &str = "# BEGIN DevHub";
-    const END: &str = "# END DevHub";
+    const BEGIN: &str = "# BEGIN NewEnv";
+    const END: &str = "# END NewEnv";
     let old = fs::read_to_string(path).map_err(err)?;
     let mut next = String::new();
     let mut inside = false;
@@ -134,13 +134,13 @@ fn block(path: &Path, body: &str) -> Result<()> {
         match line.trim() {
             BEGIN if !inside => inside = true,
             END if inside => inside = false,
-            BEGIN | END => return Err("配置文件中的 DevHub 标记不完整".into()),
+            BEGIN | END => return Err("配置文件中的 NewEnv 标记不完整".into()),
             _ if !inside => next.push_str(line),
             _ => (),
         }
     }
     if inside {
-        return Err("配置文件中的 DevHub 标记不完整".into());
+        return Err("配置文件中的 NewEnv 标记不完整".into());
     }
     if !next.ends_with('\n') {
         next.push('\n')

@@ -37,4 +37,4 @@
 - Node.js 名称与 Logo 是 OpenJS Foundation 的商标。
 - LLVM 名称与 Logo 是 LLVM Foundation 的商标；MinGW-w64 是独立开源项目。
 
-上述名称和标识仅用于标识对应软件，不表示权利人对 DevHub 的赞助、认可或合作。素材库许可不授予原品牌商标权，相关声明见安装目录中的 `THIRD-PARTY-NOTICES.txt` 与 `licenses/INDEX.txt`。若替换或新增 Logo，必须同步更新本文件和第三方声明。
+上述名称和标识仅用于标识对应软件，不表示权利人对 NewEnv 的赞助、认可或合作。素材库许可不授予原品牌商标权，相关声明见安装目录中的 `THIRD-PARTY-NOTICES.txt` 与 `licenses/INDEX.txt`。若替换或新增 Logo，必须同步更新本文件和第三方声明。

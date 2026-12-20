@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$iss = Join-Path $repoRoot "installer\DevHub.iss"
+$iss = Join-Path $repoRoot "installer\NewEnv.iss"
 foreach ($notice in "LICENSE", "THIRD-PARTY-NOTICES.txt", "licenses/INDEX.txt") {
     if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $notice))) { throw "Missing release notice: $notice" }
 }
@@ -31,7 +31,7 @@ if (-not $versionMatch) {
 }
 $version = $versionMatch.Matches[0].Groups[1].Value
 
-foreach ($name in "devhub-app.exe", "devhub.exe") {
+foreach ($name in "newenv-app.exe", "newenv.exe") {
     $path = Join-Path $repoRoot "target\release\$name"
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
         throw "Missing build output: $path"
@@ -60,9 +60,9 @@ if ($LASTEXITCODE -ne 0) {
     throw "ISCC failed with exit code $LASTEXITCODE"
 }
 
-$output = Join-Path $dist "DevHub_x64_setup.exe"
+$output = Join-Path $dist "NewEnv_x64_setup.exe"
 if (-not (Test-Path -LiteralPath $output -PathType Leaf)) {
     throw "Installer was not produced: $output"
 }
 
-Write-Host "Built $output (DevHub $version)"
+Write-Host "Built $output (NewEnv $version)"
