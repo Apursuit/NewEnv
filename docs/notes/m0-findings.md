@@ -22,9 +22,9 @@
 
 | 检查项 | 命令/操作 | 结果 | 证据/备注 |
 |---|---|---|---|
-| `cargo build` | `cargo build -p devhub-app`（debug） | 通过 | 首次 3m 36s（含拉取依赖）；debug exe 676.9 MB |
+| `cargo build` | `cargo build -p newenv-app`（debug） | 通过 | 首次 3m 36s（含拉取依赖）；debug exe 676.9 MB |
 | `cargo run` | 打开窗口 | 通过（非人工确认） | 进程存活 6 秒；按钮点击事件在 stdout 输出 5 次；无 stderr |
-| release 构建 | `cargo build -p devhub-app --release` | 通过 | 4m 19s；exe 65.5 MB |
+| release 构建 | `cargo build -p newenv-app --release` | 通过 | 4m 19s；exe 65.5 MB |
 | Windows SDK / `fxc.exe` | 查找并执行 `fxc.exe` | 不需要 | 系统无 `fxc.exe` 和 Windows Kits；release 仍构建成功，着色器为预编译 |
 | MinGW `windres` | `where.exe windres` | 可用 | `D:\TDM-GCC\bin\windres.exe`；`embed-resource` 成功嵌入 manifest |
 | 中文输入 | 输入中文、切换输入法 | 通过（VM 人工验证） | spike 的 `Input` 组件可正常输入中文，候选框跟随光标 |
@@ -36,7 +36,7 @@
 补充：
 
 - `cargo build --release --workspace --locked` 通过；
-- 依赖缓存后，无改动构建约 1 秒；改动 `devhub-app` 后重新 release 约 2–4 秒（首次 workspace 构建会因特性统一重编部分 GPUI 依赖）；
+- 依赖缓存后，无改动构建约 1 秒；改动 `newenv-app` 后重新 release 约 2–4 秒（首次 workspace 构建会因特性统一重编部分 GPUI 依赖）；
 - 官方文档要求 Windows 使用 MSVC；本次 GNU 构建、启动、点击、中文输入、字体和 DPI 均通过，首期继续使用 GNU。
 
 **结论**：通过（GNU 构建、窗口启动、点击、中文输入、字体、DPI、窗口行为均已完成验证）。

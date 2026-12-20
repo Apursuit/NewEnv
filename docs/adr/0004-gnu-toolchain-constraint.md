@@ -23,7 +23,7 @@ GPUI/GPUI Kit 在 Windows 上的既有资料与示例多基于 MSVC 环境；本
 1. 首期统一使用 `stable-x86_64-pc-windows-gnu`；
 2. 不切换 MSVC，不把 MSVC 作为首期备选；
 3. 将“GPUI + GNU 可构建、可运行、可输入中文”列为 M0 门槛（R-01）；
-4. `devhub-core`、`devhub-cli`、`devhub-shim` 不依赖 MSVC 专有特性，保证即使 UI 受阻也能继续；
+4. `newenv-core`、`newenv-cli`、`newenv-shim` 不依赖 MSVC 专有特性，保证即使 UI 受阻也能继续；
 5. 若 M0 确认 GPUI 在 GNU 下不可用：
    - M2 暂停；
    - 项目所有者决定后续 UI 方案（等待上游修复、换 UI 框架、或首期仅 CLI）；

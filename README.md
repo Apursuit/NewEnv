@@ -238,17 +238,17 @@ dist\NewEnv_x64_setup.exe
 
 ```text
 crates/
-├── devhub-app    # GPUI 桌面应用
-├── devhub-cli    # CLI 与 shim 命令分发
-├── devhub-core   # 清单、下载、安装、运行时、网站和数据库核心逻辑
-└── devhub-shim   # 独立 shim 工程入口
+├── newenv-app    # GPUI 桌面应用
+├── newenv-cli    # CLI 与 shim 命令分发
+├── newenv-core   # 清单、下载、安装、运行时、网站和数据库核心逻辑
+└── newenv-shim   # 独立 shim 工程入口
 installer/        # Inno Setup 安装器工程
 scripts/          # 构建与打包脚本
 assets/           # 图标、Logo、界面截图和内置 manifest
 docs/             # 产品、架构、交互、质量与决策文档
 ```
 
-> 内部 crate 目录和包名暂沿用 `devhub-*`，仅作为工程内部标识；对外产品名、可执行文件和 CLI 命令统一为 NewEnv / `newenv`。
+> 内部 crate 目录、包名和类型名同样使用 NewEnv / `newenv-*` 命名，与对外产品保持一致。
 
 ## 文档导航
 

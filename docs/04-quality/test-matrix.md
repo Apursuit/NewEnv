@@ -51,7 +51,7 @@ ARM64 首期不支持，只验证“明确拒绝”的提示。
 
 - Rust `stable-x86_64-pc-windows-gnu`（项目约束，不使用 MSVC）；
 - GPUI Kit 0.13.0 锁定；
-- 测试构建通过 `cargo test` / `cargo run -p devhub-cli`（M1 后）；
+- 测试构建通过 `cargo test` / `cargo run -p newenv-cli`（M1 后）；
 - 产品运行不依赖开发工具链。
 
 ## 3. 功能用例

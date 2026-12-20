@@ -1,10 +1,10 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/devhub-core",
-    "crates/devhub-cli",
-    "crates/devhub-shim",
-    "crates/devhub-app",
+    "crates/newenv-core",
+    "crates/newenv-cli",
+    "crates/newenv-shim",
+    "crates/newenv-app",
 ]
 
 [profile.release]

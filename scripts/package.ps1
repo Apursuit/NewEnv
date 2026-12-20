@@ -24,7 +24,7 @@ if (-not $SkipBuild) {
     }
 }
 
-$appManifest = Join-Path $repoRoot "crates\devhub-app\Cargo.toml"
+$appManifest = Join-Path $repoRoot "crates\newenv-app\Cargo.toml"
 $versionMatch = Select-String -Path $appManifest -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
 if (-not $versionMatch) {
     throw "Could not read version from $appManifest"

@@ -1,6 +1,6 @@
 # 清单维护与下载
 
-[manifest.json](../../assets/manifests/manifest.json) 由 [manifest.rs](../../crates/devhub-core/src/manifest.rs) 在编译时嵌入。修改清单后要重新构建，刷新页面无法加载磁盘上的新清单。
+[manifest.json](../../assets/manifests/manifest.json) 由 [manifest.rs](../../crates/newenv-core/src/manifest.rs) 在编译时嵌入。修改清单后要重新构建，刷新页面无法加载磁盘上的新清单。
 
 ## 新增一个版本
 
@@ -129,7 +129,7 @@
 - 同一 artifact 的多个来源在安装前**并行探测**：各发一个 `Range: bytes=0-524287` 请求，读到 512 KB 或 1.5 秒即停，最多等 4 秒；
 - 按实测吞吐从高到低排序；吞吐相同则 `priority` 小的优先；
 - 探测失败的来源排在最后，仍作为兜底尝试，不直接丢弃；
-- 单来源直接使用。多来源的测速和排序实现见 [source.rs](../../crates/devhub-core/src/source.rs)。
+- 单来源直接使用。多来源的测速和排序实现见 [source.rs](../../crates/newenv-core/src/source.rs)。
 
 ### 回退判定
 
@@ -170,7 +170,7 @@
 
 ## 清单评审
 
-以下是评审清单。解析器当前执行的校验见 [manifest.rs](../../crates/devhub-core/src/manifest.rs)。
+以下是评审清单。解析器当前执行的校验见 [manifest.rs](../../crates/newenv-core/src/manifest.rs)。
 
 - `schemaVersion` 受支持；
 - 运行时 ID 在允许集合内；

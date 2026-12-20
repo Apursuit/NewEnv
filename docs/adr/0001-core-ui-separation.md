@@ -20,10 +20,10 @@
 采用 workspace 分层：
 
 ```text
-devhub-core   领域逻辑，不依赖 GPUI
-devhub-cli    无界面验证工具
-devhub-shim   独立转发程序
-devhub-app    GPUI 桌面应用，只依赖 core 的公开接口
+newenv-core   领域逻辑，不依赖 GPUI
+newenv-cli    无界面验证工具
+newenv-shim   独立转发程序
+newenv-app    GPUI 桌面应用，只依赖 core 的公开接口
 ```
 
 - 先在 M1 用 CLI 完成安装/切换/卸载闭环；

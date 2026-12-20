@@ -11,15 +11,15 @@
 | MySQL | [运行层](../03-ux/mysql.md) | 5.5 / 5.6 使用包内模板，5.7 和 8.x 使用服务端初始化 |
 | MariaDB | [运行层](../03-ux/mariadb.md) | 区分旧目录迁移和新版本初始化 |
 | Tomcat | [运行层验收](../04-quality/tomcat-vm-checklist.md) | Java 版本、启动脚本与端口 |
-| Caddy | [站点实现](../../crates/devhub-core/src/caddy_sites.rs) | 独立站点配置、PHP 进程、状态同步 |
-| SQLite | [安装实现](../../crates/devhub-core/src/install.rs) | 核对压缩包根目录和 sqlite3 命令 |
+| Caddy | [站点实现](../../crates/newenv-core/src/caddy_sites.rs) | 独立站点配置、PHP 进程、状态同步 |
+| SQLite | [安装实现](../../crates/newenv-core/src/install.rs) | 核对压缩包根目录和 sqlite3 命令 |
 
 ## 安装接口
 
-[RuntimeAdapter](../../crates/devhub-core/src/install.rs) 只对安装过程负责。按下面的顺序检查差异。
+[RuntimeAdapter](../../crates/newenv-core/src/install.rs) 只对安装过程负责。按下面的顺序检查差异。
 
 1. `id` 和 `artifact` 定位运行时与安装包。
-2. `commands` 返回命令映射。同步核对 [capabilities.rs](../../crates/devhub-core/src/capabilities.rs) 和共享命令归属。
+2. `commands` 返回命令映射。同步核对 [capabilities.rs](../../crates/newenv-core/src/capabilities.rs) 和共享命令归属。
 3. `post_install` 在临时目录执行内置动作。清单不提供任意脚本。
 4. `smoke_check` 检查最小命令和版本。网站与数据库的初始化、启停另行验证。
 
@@ -66,7 +66,7 @@ php8ts.dll / php8.dll 等
 2. 保持 `extension_dir = "ext"`；
 3. 默认不启用额外扩展；该版本目录下的 `php.ini` 继续作为 PHP CLI 和未启用站点独立配置时的共享默认配置；
 4. 不修改用户全局 `PHPRC`；PHP CLI 默认查找可执行文件同目录的 `php.ini`；
-5. 站点级配置（`devhub-core::php_site`）：站点 `php.config.managed=true` 时基于对应版本 `php.ini` 生成 `<install_root>\config\php\<site-id>\php.ini`，注释基础配置中被托管的扩展/常用项行并追加站点值，写入绝对 `extension_dir`、所选 `extension`/`zend_extension`；启动该站点 `php-cgi` 时将 `PHPRC` 指向站点配置目录；保存前执行字段校验和 `php.exe` 预检，失败回滚。
+5. 站点级配置（`newenv-core::php_site`）：站点 `php.config.managed=true` 时基于对应版本 `php.ini` 生成 `<install_root>\config\php\<site-id>\php.ini`，注释基础配置中被托管的扩展/常用项行并追加站点值，写入绝对 `extension_dir`、所选 `extension`/`zend_extension`；启动该站点 `php-cgi` 时将 `PHPRC` 指向站点配置目录；保存前执行字段校验和 `php.exe` 预检，失败回滚。
 
 ### 3.5 shim
 
@@ -405,7 +405,7 @@ javac -version
 
 ## 7. Nginx
 
-**MVP 决策**：使用 nginx.org 官方 Windows zip，收录 1.31.11（mainline）、1.30.9（stable）与 1.28.3–1.0.15 的 15 个最终 patch（legacy），共 17 个版本。运行时 adapter 只管理文件，不启动、停止或重载服务；站点配置（阶段 A）通过 `devhub-core::sites` 仅修改 `conf/nginx.conf` 的受控 include 标记块，不修改其它 Nginx 配置；阶段 B 运行层由 `devhub-core::site_runtime` 管理全局单 Nginx 实例与每站点 php-cgi（Job Object 生命周期、全局版本切换事务）。
+**MVP 决策**：使用 nginx.org 官方 Windows zip，收录 1.31.11（mainline）、1.30.9（stable）与 1.28.3–1.0.15 的 15 个最终 patch（legacy），共 17 个版本。运行时 adapter 只管理文件，不启动、停止或重载服务；站点配置（阶段 A）通过 `newenv-core::sites` 仅修改 `conf/nginx.conf` 的受控 include 标记块，不修改其它 Nginx 配置；阶段 B 运行层由 `newenv-core::site_runtime` 管理全局单 Nginx 实例与每站点 php-cgi（Job Object 生命周期、全局版本切换事务）。
 
 ### 7.1 来源
 

@@ -1271,41 +1271,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "devhub-app"
-version = "0.1.0"
-dependencies = [
- "async-channel",
- "devhub-core",
- "embed-resource",
- "gpui-kit",
-]
-
-[[package]]
-name = "devhub-cli"
-version = "0.1.0"
-dependencies = [
- "devhub-core",
-]
-
-[[package]]
-name = "devhub-core"
-version = "0.1.0"
-dependencies = [
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "time",
- "windows-sys 0.59.0",
- "winreg 0.55.0",
- "zip",
-]
-
-[[package]]
-name = "devhub-shim"
-version = "0.1.0"
-
-[[package]]
 name = "digest"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4323,6 +4288,41 @@ name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
+
+[[package]]
+name = "newenv-app"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "embed-resource",
+ "gpui-kit",
+ "newenv-core",
+]
+
+[[package]]
+name = "newenv-cli"
+version = "0.1.0"
+dependencies = [
+ "newenv-core",
+]
+
+[[package]]
+name = "newenv-core"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "time",
+ "windows-sys 0.59.0",
+ "winreg 0.55.0",
+ "zip",
+]
+
+[[package]]
+name = "newenv-shim"
+version = "0.1.0"
 
 [[package]]
 name = "no_std_io2"
