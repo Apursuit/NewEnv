@@ -83,6 +83,8 @@
         "applicationSubCategory": "本地开发环境管理器",
         "operatingSystem": "Windows 10 22H2、Windows 11",
         "processorRequirements": "x64",
+        "fileSize": "17.1 MB",
+        "memoryRequirements": "启动后空载约 22 MB 应用内存；实际占用取决于系统环境以及正在运行的运行时、Web 站点和数据库服务",
         "isAccessibleForFree": true,
         "license": "https://opensource.org/license/mit",
         "inLanguage": "zh-CN",
@@ -96,13 +98,13 @@
           "https://newenv.the0n3.top/assets/img/download.png"
         ],
         "featureList": [
-          "Rust + GPUI 原生 Windows 桌面应用，不依赖 Electron 或 WebView",
-          "Python、Node.js、Java、Go、PHP、LLVM MinGW 多版本共存与切换",
+          "Rust + GPUI 原生 Windows 桌面应用，不依赖 Electron 或 WebView，安装包约 17.1 MB，启动后空载应用内存约 22 MB",
+          "Python、Node.js、Java、Go、PHP、LLVM MinGW（C/C++ 工具链）多版本共存与切换",
           "Nginx、Caddy、Tomcat 本地站点管理",
           "Nginx 站点级 php.ini 与扩展配置",
           "MySQL、MariaDB、PostgreSQL 本地数据库实例管理与 SQLite 工具管理",
-          "多任务下载、暂停续传、SHA-256 校验与下载完成后直接启用",
-          "默认安装到单一目录，普通用户权限即可使用"
+          "官方源与国内镜像源测速、失败回退、多任务并行下载、断点续传、SHA-256 校验与下载完成后直接启用",
+          "不注册 Windows 服务，默认安装到单一目录，普通用户权限即可使用"
         ],
         "author": {
           "@id": "https://newenv.the0n3.top/#publisher"
@@ -198,17 +200,17 @@
             NewEnv 是一个轻量级 Windows 本地开发环境管理器。安装和切换多个运行时版本，管理 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 数据库，所有配置与数据集中保存在一个可自定义的目录中。
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary btn-large" href="https://github.com/Apursuit/NewEnv/releases/download/v0.1.0/NewEnv_x64_setup.exe" target="_blank" rel="noopener noreferrer">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
-              </svg>
-              下载 NewEnv
-            </a>
             <a class="btn btn-secondary btn-large" href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">
               <svg class="icon github-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
               </svg>
               查看 GitHub
+            </a>
+            <a class="btn btn-primary btn-large" href="https://github.com/Apursuit/NewEnv/releases/download/v0.1.0/NewEnv_x64_setup.exe" target="_blank" rel="noopener noreferrer">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path>
+              </svg>
+              下载 NewEnv
             </a>
           </div>
           <ul class="hero-highlights" aria-label="产品特点">
@@ -230,6 +232,37 @@
             无 Electron / WebView
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="lightweight" aria-label="轻量表现">
+      <div class="container">
+        <div class="lightweight-panel">
+          <div class="lightweight-intro">
+            <span class="section-kicker">LIGHTWEIGHT BY DESIGN</span>
+            <h2>轻量低占用，用数字说话</h2>
+            <p>原生 Rust + GPUI 桌面应用，不依赖 Electron 或 WebView，也不捆绑运行时。</p>
+          </div>
+          <dl class="lightweight-metrics">
+            <div class="metric">
+              <dt>安装包大小</dt>
+              <dd><strong>17.1</strong><span>MB</span></dd>
+            </div>
+            <div class="metric">
+              <dt>空载应用内存</dt>
+              <dd><strong>≈22</strong><span>MB</span></dd>
+            </div>
+            <div class="metric">
+              <dt>Windows 服务</dt>
+              <dd><strong>0</strong><span>个</span></dd>
+            </div>
+            <div class="metric">
+              <dt>捆绑运行时</dt>
+              <dd><strong>0</strong><span>个</span></dd>
+            </div>
+          </dl>
+        </div>
+        <p class="lightweight-note">安装包大小以 v0.1.0 构建产物为准；内存为启动后空载时的应用内存读数，实际占用取决于系统环境以及正在运行的运行时、Web 站点和数据库服务。</p>
       </div>
     </section>
 
@@ -256,7 +289,7 @@
               <span class="runtime-chip"><img src="assets/logos/java.png" alt="" width="22" height="22">Java</span>
               <span class="runtime-chip"><img src="assets/logos/go.png" alt="" width="22" height="22">Go</span>
               <span class="runtime-chip"><img src="assets/logos/php.png" alt="" width="22" height="22">PHP</span>
-              <span class="runtime-chip"><img src="assets/logos/llvm-mingw.png" alt="" width="22" height="22">LLVM MinGW</span>
+              <span class="runtime-chip" title="LLVM MinGW（C/C++ 工具链）"><img src="assets/logos/llvm-mingw.png" alt="" width="22" height="22">LLVM MinGW</span>
             </div>
           </article>
 
@@ -295,7 +328,7 @@
               </svg>
             </div>
             <h3>下载管理，进度与启用在同一个页面</h3>
-            <p>多任务并行下载，支持暂停、续传、失败重试和本地缓存。下载完成后可在任务行直接启用版本，当前已启用版本清晰标记，无需来回切换页面。</p>
+            <p>内置官方源与国内镜像源，支持多源测速、失败回退和 SHA-256 校验；多任务可并行下载，支持暂停、续传、失败重试和本地缓存。完成后可在任务行直接启用，无需切换页面。</p>
             <div class="download-demo" aria-hidden="true">
               <div class="demo-top"><span class="demo-name">Python 3.15.3</span><span class="demo-id">#12</span></div>
               <div class="demo-progress"><span></span></div>
@@ -370,7 +403,7 @@
         <div class="download-copy">
           <span class="section-kicker">GET STARTED</span>
           <h2>准备好整理你的开发环境了吗？</h2>
-          <p class="download-lead">当前版本 <strong>v0.1.0</strong>。安装包不捆绑运行时，按需选择版本即可。</p>
+          <p class="download-lead">当前版本 <strong>v0.1.0</strong> · 安装包约 17.1 MB，不捆绑运行时，按需选择版本即可。</p>
 
           <div class="download-actions">
             <a class="btn btn-primary btn-large" href="https://github.com/Apursuit/NewEnv/releases/download/v0.1.0/NewEnv_x64_setup.exe" target="_blank" rel="noopener noreferrer">

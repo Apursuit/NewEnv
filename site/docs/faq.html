@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>常见问题 — NewEnv 文档</title>
-  <meta name="description" content="NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、安装包大小与内存占用、离线使用、安装排查、备份升级与卸载说明。">
+  <meta name="description" content="NewEnv 常见问题：是什么、是否免费、安装包与内存占用、支持语言、与 venv/conda 和 phpStudy 的区别、适用用户、平台限制、命令行、多版本切换、镜像下载、权限、Electron、离线使用与卸载说明。">
   <meta name="theme-color" content="#f5f8f5">
   <link rel="canonical" href="https://newenv.the0n3.top/docs/faq.html">
   <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
@@ -15,7 +15,7 @@
   <meta property="og:site_name" content="NewEnv">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="常见问题 — NewEnv 文档">
-  <meta property="og:description" content="了解 NewEnv 是否免费、与 phpStudy 的区别、权限要求、支持的开发语言、环境变量、Electron、安装包大小与内存占用、离线使用和卸载说明。">
+  <meta property="og:description" content="了解 NewEnv 是什么、是否免费、安装包大小与内存占用、与 venv/conda 和 phpStudy 的区别，以及平台支持、权限、多版本切换和卸载说明。">
   <meta property="og:url" content="https://newenv.the0n3.top/docs/faq.html">
 
   <script type="application/ld+json">
@@ -55,7 +55,7 @@
         "@id": "https://newenv.the0n3.top/docs/faq.html#article",
         "headline": "常见问题",
         "name": "常见问题 — NewEnv 文档",
-        "description": "NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、安装包大小与内存占用、离线使用、安装排查、备份升级与卸载说明。",
+        "description": "NewEnv 常见问题：是什么、是否免费、安装包与内存占用、支持语言、与 venv/conda 和 phpStudy 的区别、适用用户、平台限制、命令行、多版本切换、镜像下载、权限、Electron、离线使用与卸载说明。",
         "url": "https://newenv.the0n3.top/docs/faq.html",
         "mainEntityOfPage": "https://newenv.the0n3.top/docs/faq.html",
         "inLanguage": "zh-CN",
@@ -104,7 +104,7 @@
         "@id": "https://newenv.the0n3.top/docs/faq.html#faq",
         "url": "https://newenv.the0n3.top/docs/faq.html",
         "name": "NewEnv 常见问题",
-        "description": "NewEnv 常见问题：是否免费、和 phpStudy 的区别、是否需要管理员权限、支持的语言、是否修改环境变量、是否使用 Electron、安装包大小与内存占用、离线使用、安装排查、备份升级与卸载说明。",
+        "description": "NewEnv 常见问题：是什么、是否免费、安装包与内存占用、支持语言、与 venv/conda 和 phpStudy 的区别、适用用户、平台限制、命令行、多版本切换、镜像下载、权限、Electron、离线使用与卸载说明。",
         "inLanguage": "zh-CN",
         "isPartOf": {
           "@id": "https://newenv.the0n3.top/#website"
@@ -113,6 +113,14 @@
           "@id": "https://newenv.the0n3.top/#software"
         },
         "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "NewEnv 是什么？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "NewEnv 是一款使用 Rust + GPUI 原生构建的 Windows 本地开发环境管理器。它可以在同一个安装目录中安装、启用和切换多个运行时版本，并通过图形界面管理 Nginx、Caddy、Tomcat 本地站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。当前支持 Python、Node.js、Java、Go、PHP、LLVM MinGW（C/C++ 工具链）等开发运行时，以及 SQLite 的安装和管理。"
+            }
+          },
           {
             "@type": "Question",
             "name": "NewEnv 是免费的吗？",
@@ -131,6 +139,30 @@
           },
           {
             "@type": "Question",
+            "name": "NewEnv 支持哪些开发语言？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "NewEnv 目前支持 Python、Node.js（含 npm 和 npx）、Java（Temurin）、Go、PHP 和 LLVM MinGW（C/C++ 工具链）。同一个运行时可以同时安装多个版本，并按需启用和切换；具体可安装版本以应用内的内置版本清单为准。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 和 conda/venv 里的 new_env 是同一个东西吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不是。在 conda、venv 等教程或命令中，new_env、newenv 通常只是随手起的示例环境名，用来代表“即将创建的新虚拟环境”，并不特指 NewEnv 这款软件。NewEnv 是独立的 Windows 本地开发环境管理器，名称固定写作 NewEnv。如果你是在命令示例中看到小写的 new_env，它一般只是虚拟环境名称，与 NewEnv 无关。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 和项目级虚拟环境（venv/conda）有什么区别？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "两者解决的问题不同：NewEnv 管理的是多版本运行时环境，例如 Python、Node.js、Java、Go、PHP 等不同版本的安装、启用和切换；venv、conda 等项目级虚拟环境用于隔离单个项目的依赖包和 Python 环境。使用 Python 开发项目时，可以把 NewEnv 当作运行时版本管理器，同时继续使用 venv 或 conda 管理项目依赖；NewEnv 不会替代项目级依赖隔离。"
+            }
+          },
+          {
+            "@type": "Question",
             "name": "NewEnv 和 phpStudy 有什么区别？",
             "acceptedAnswer": {
               "@type": "Answer",
@@ -139,18 +171,58 @@
           },
           {
             "@type": "Question",
-            "name": "NewEnv 是否需要管理员权限？",
+            "name": "NewEnv 适合哪些用户？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。只有当你主动执行需要系统权限的操作时，例如在站点配置中打开 hosts 编辑器修改系统 hosts 文件，Windows 才可能提示需要管理员权限。"
+              "text": "NewEnv 适合需要在 Windows 上同时使用多个运行时版本、维护旧项目或频繁切换技术栈的开发者，也适合希望用图形界面统一管理本地站点和数据库的用户，例如同时开发多个项目的开发者、维护历史项目的开发者、学习多种语言的学生和初学者，以及需要本地搭建 Web 站点和管理数据库实例的全栈或独立开发者。如果你只需要管理单个项目的依赖包，项目级 venv 或 conda 仍然更适合；NewEnv 目前仅支持 Windows。"
             }
           },
           {
             "@type": "Question",
-            "name": "NewEnv 支持哪些开发语言？",
+            "name": "NewEnv 支持 macOS 或 Linux 吗？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "NewEnv 目前支持 Python、Node.js（含 npm 和 npx）、Java（Temurin）、Go、PHP 和 LLVM MinGW。同一个运行时可以同时安装多个版本，并按需启用和切换；具体可安装版本以应用内的内置版本清单为准。"
+              "text": "目前不支持。NewEnv 仅支持 Windows 10 22H2 及以上和 Windows 11 的 x64 系统，不提供 macOS 或 Linux 版本。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "使用 NewEnv 需要会命令行吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不需要。日常安装、启用和切换运行时、创建与管理站点、管理数据库等操作都可以在桌面图形界面中完成，不需要命令行基础。对于有高级需求的用户，NewEnv 也提供命令行能力；普通用户不需要掌握命令即可开始使用。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "多个版本可以同时安装和切换吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "可以。同一个运行时可以同时安装多个版本，但同一时间只会启用一个版本。需要切换时，在「环境」页启用另一个已安装版本即可；安装新版本不会自动启用，也不会擅自改变当前环境。切换版本后，已经打开的相关程序需要重新打开才会使用新版本。对于数据库，不同完整版本的数据、配置和日志相互隔离，切换版本不会自动迁移数据。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 下载支持国内镜像吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "支持。下载源来自内置清单，包含官方源和国内镜像源。NewEnv 会进行多源测速，某个来源失败时会自动回退，并支持断点续传、本地缓存以及文件大小和 SHA-256 校验。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 支持离线使用吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "已安装的运行时、已配置的站点和本地数据库可以离线使用，日常的启动、切换和管理不依赖网络。下载或安装新的运行时、Web 服务和数据库版本需要联网。离线时仍然可以在「环境」页查看已安装版本和内置版本清单中的可用版本。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 是否需要管理员权限？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。只有当你主动执行需要系统权限的操作时，例如在站点配置中打开 hosts 编辑器修改系统 hosts 文件，Windows 才可能提示需要管理员权限。"
             }
           },
           {
@@ -167,14 +239,6 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "不使用。NewEnv 使用 Rust + GPUI 原生构建，不依赖 Electron 或 WebView，也不引入浏览器内核作为桌面界面运行环境。安装包本身也不捆绑运行时，所需版本按需下载。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "NewEnv 支持离线使用吗？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "已安装的运行时、已配置的站点和本地数据库可以离线使用，日常的启动、切换和管理不依赖网络。下载或安装新的运行时、Web 服务和数据库版本需要联网。离线时仍然可以在「环境」页查看已安装版本和内置版本清单中的可用版本。"
             }
           },
           {
@@ -332,7 +396,7 @@
         <header class="docs-hero">
           <span class="section-kicker">FAQ</span>
           <h1>常见问题</h1>
-          <p class="docs-lead">汇总 NewEnv 的常见问题：产品定位、权限、资源占用与支持范围，以及安装、排查、备份、升级和卸载说明。</p>
+          <p class="docs-lead">汇总 NewEnv 的常见问题：产品定义、适用人群、与虚拟环境的区别、资源占用、平台限制、日常使用和安装排查。</p>
         </header>
 
         <div class="docs-prose">
@@ -340,6 +404,14 @@
 
           <div class="faq-list">
             <details class="faq-item" open>
+              <summary>NewEnv 是什么？</summary>
+              <div class="faq-body">
+                <p><strong>NewEnv</strong> 是一款使用 Rust + GPUI 原生构建的 Windows 本地开发环境管理器。它可以在同一个安装目录中安装、启用和切换多个运行时版本，并通过图形界面管理 Nginx、Caddy、Tomcat 本地站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。</p>
+                <p>NewEnv 当前支持 Python、Node.js、Java、Go、PHP、LLVM MinGW（C/C++ 工具链）等开发运行时，以及 SQLite 的安装和管理。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
               <summary>NewEnv 是免费的吗？</summary>
               <div class="faq-body">
                 <p>是的。NewEnv 本身以 <a href="#license">MIT License</a> 免费开源发布，下载、安装和使用都不需要付费或订阅。</p>
@@ -355,22 +427,6 @@
             </details>
 
             <details class="faq-item">
-              <summary>NewEnv 和 phpStudy 有什么区别？</summary>
-              <div class="faq-body">
-                <p>两者的定位不同：phpStudy 主要面向 PHP 本地建站，集成 PHP、Web 服务和数据库环境；NewEnv 是面向多语言开发者的 Windows 本地开发环境管理器，除 PHP 外还支持 Python、Node.js、Java、Go、LLVM MinGW 等多个运行时版本管理，以及 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。</p>
-                <p>NewEnv 使用 Rust + GPUI 原生构建，强调多版本共存、按完整版本隔离数据库数据、站点级 <code>php.ini</code> 配置、普通权限和单一安装目录。两者功能有交集，如果你的需求主要是 PHP 本地建站，可以按实际体验选择；如果还需要管理多种语言运行时和多个版本，NewEnv 会更合适。具体功能以各自官方说明为准。</p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>NewEnv 是否需要管理员权限？</summary>
-              <div class="faq-body">
-                <p>日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。</p>
-                <p>只有当你主动执行需要系统权限的操作时，例如在站点配置中打开 hosts 编辑器修改系统 hosts 文件，Windows 才可能提示需要管理员权限。</p>
-              </div>
-            </details>
-
-            <details class="faq-item">
               <summary>NewEnv 支持哪些开发语言？</summary>
               <div class="faq-body">
                 <p>NewEnv 目前支持以下编程语言与工具链运行时：</p>
@@ -380,9 +436,93 @@
                   <li><strong>Java</strong>（Temurin）</li>
                   <li><strong>Go</strong></li>
                   <li><strong>PHP</strong></li>
-                  <li><strong>LLVM MinGW</strong></li>
+                  <li><strong>LLVM MinGW</strong>（C/C++ 工具链）</li>
                 </ul>
                 <p>同一个运行时可以同时安装多个版本，并按需启用和切换。具体可安装版本以应用内的内置版本清单为准。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 和 conda/venv 里的 new_env 是同一个东西吗？</summary>
+              <div class="faq-body">
+                <p>不是。在 conda、venv 等教程或命令中，<code>new_env</code>、<code>newenv</code> 通常只是随手起的示例环境名，用来代表“即将创建的新虚拟环境”，并不特指 NewEnv 这款软件。</p>
+                <p>NewEnv 是独立的 Windows 本地开发环境管理器，名称固定写作 <strong>NewEnv</strong>。如果你是在命令示例中看到小写的 <code>new_env</code>，它一般只是虚拟环境名称，与 NewEnv 无关。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 和项目级虚拟环境（venv/conda）有什么区别？</summary>
+              <div class="faq-body">
+                <p>两者解决的问题不同：NewEnv 管理的是<strong>多版本运行时环境</strong>，例如 Python、Node.js、Java、Go、PHP 等不同版本的安装、启用和切换；venv、conda 等项目级虚拟环境用于隔离单个项目的依赖包和 Python 环境。</p>
+                <p>使用 Python 开发项目时，可以把 NewEnv 当作运行时版本管理器，同时继续使用 venv 或 conda 管理项目依赖；NewEnv 不会替代项目级依赖隔离。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 和 phpStudy 有什么区别？</summary>
+              <div class="faq-body">
+                <p>两者的定位不同：phpStudy 主要面向 PHP 本地建站，集成 PHP、Web 服务和数据库环境；NewEnv 是面向多语言开发者的 Windows 本地开发环境管理器，除 PHP 外还支持 Python、Node.js、Java、Go、LLVM MinGW 等多个运行时版本管理，以及 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。</p>
+                <p>NewEnv 使用 Rust + GPUI 原生构建，强调多版本共存、按完整版本隔离数据库数据、站点级 <code>php.ini</code> 配置、普通权限和单一安装目录。两者功能有交集，如果你的需求主要是 PHP 本地建站，可以按实际体验选择；如果还需要管理多种语言运行时和多个版本，NewEnv 会更合适。具体功能以各自官方说明为准。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 适合哪些用户？</summary>
+              <div class="faq-body">
+                <p>NewEnv 适合需要在 Windows 上同时使用多个运行时版本、维护旧项目或频繁切换技术栈的开发者，也适合希望用图形界面统一管理本地站点和数据库的用户，例如：</p>
+                <ul>
+                  <li>同时开发多个项目，不同项目依赖不同版本运行时的开发者</li>
+                  <li>需要保留旧版本环境来维护历史项目的开发者</li>
+                  <li>学习多种语言、希望减少反复卸载重装环境的学生和初学者</li>
+                  <li>需要本地搭建 PHP 或其他 Web 站点、管理数据库实例的全栈或独立开发者</li>
+                </ul>
+                <p>如果你只需要管理单个项目的依赖包，项目级 venv 或 conda 仍然更适合；如果你使用 macOS 或 Linux，NewEnv 目前无法运行。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 支持 macOS 或 Linux 吗？</summary>
+              <div class="faq-body">
+                <p>目前不支持。NewEnv 仅支持 Windows 10 22H2 及以上和 Windows 11 的 x64 系统，不提供 macOS 或 Linux 版本。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>使用 NewEnv 需要会命令行吗？</summary>
+              <div class="faq-body">
+                <p>不需要。日常安装、启用和切换运行时、创建与管理站点、管理数据库等操作都可以在桌面图形界面中完成，不需要命令行基础。</p>
+                <p>对于有高级需求的用户，NewEnv 也提供命令行能力；但官网以桌面界面操作为主，普通用户不需要掌握命令即可开始使用。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>多个版本可以同时安装和切换吗？</summary>
+              <div class="faq-body">
+                <p>可以。同一个运行时可以同时安装多个版本，但同一时间只会启用一个版本。需要切换时，在「环境」页启用另一个已安装版本即可；安装新版本不会自动启用，也不会擅自改变当前环境。</p>
+                <p>切换版本后，已经打开的相关程序需要重新打开才会使用新版本。对于数据库，不同完整版本的数据、配置和日志相互隔离，切换版本不会自动迁移数据。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 下载支持国内镜像吗？</summary>
+              <div class="faq-body">
+                <p>支持。下载源来自内置清单，包含官方源和国内镜像源。NewEnv 会进行多源测速，某个来源失败时会自动回退，并支持断点续传、本地缓存以及文件大小和 SHA-256 校验。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 支持离线使用吗？</summary>
+              <div class="faq-body">
+                <p>已安装的运行时、已配置的站点和本地数据库可以离线使用，日常的启动、切换和管理不依赖网络。</p>
+                <p>下载或安装新的运行时、Web 服务和数据库版本需要联网。离线时仍然可以在「环境」页查看已安装版本和内置版本清单中的可用版本。</p>
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>NewEnv 是否需要管理员权限？</summary>
+              <div class="faq-body">
+                <p>日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。</p>
+                <p>只有当你主动执行需要系统权限的操作时，例如在站点配置中打开 hosts 编辑器修改系统 hosts 文件，Windows 才可能提示需要管理员权限。</p>
               </div>
             </details>
 
@@ -399,14 +539,6 @@
               <div class="faq-body">
                 <p>不使用。NewEnv 使用 <strong>Rust + GPUI</strong> 原生构建，不依赖 Electron 或 WebView，也不引入浏览器内核作为桌面界面运行环境。</p>
                 <p>安装包本身也不捆绑运行时，所需版本按需下载。</p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>NewEnv 支持离线使用吗？</summary>
-              <div class="faq-body">
-                <p>已安装的运行时、已配置的站点和本地数据库可以离线使用，日常的启动、切换和管理不依赖网络。</p>
-                <p>下载或安装新的运行时、Web 服务和数据库版本需要联网。离线时仍然可以在「环境」页查看已安装版本和内置版本清单中的可用版本。</p>
               </div>
             </details>
 
