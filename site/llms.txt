@@ -5,13 +5,13 @@
 ## 产品信息
 
 - 产品名称：NewEnv
-- 当前版本：0.1.0
+- 当前版本：0.1.1
 - 支持平台：仅 Windows 10 22H2 及以上、Windows 11（x64）
 - 许可证：MIT License
-- 安装包大小：约 17.1 MB
+- 安装包大小：约 17.2 MB
 - 空载应用内存：约 22 MB
 - 官网：https://newenv.the0n3.top/
-- 下载地址：https://github.com/Apursuit/NewEnv/releases/download/v0.1.0/NewEnv_x64_setup.exe
+- 下载地址：https://github.com/Apursuit/NewEnv/releases/download/v0.1.1/NewEnv_x64_setup.exe
 - 源码仓库：https://github.com/Apursuit/NewEnv
 - 官方文档：https://newenv.the0n3.top/docs/
 

@@ -3,7 +3,7 @@
 
   const root = document.documentElement;
   const THEME_KEY = "newenv-theme";
-  const CHECKSUM = "453698D4B2C0D14C44E056345E41C5BD085C4E2927A0C9EC80474BFF5872ECB7";
+  const CHECKSUM = "C653D78B307EB10397A75426FB9C04C6FFA82D9B1A8E5FD98C769EB55EA7B1FC";
 
   const previews = {
     overview: {
