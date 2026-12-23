@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>更新日志 — NewEnv 文档</title>
+  <meta name="description" content="NewEnv 更新日志：记录各版本的运行时、站点、数据库、开发工具、下载管理和官网文档更新。">
+  <meta name="theme-color" content="#f5f8f5">
+  <link rel="canonical" href="https://newenv.the0n3.top/docs/changelog.html">
+  <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="../assets/newenv.png">
+  <link rel="manifest" href="../site.webmanifest">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NewEnv">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="更新日志 — NewEnv 文档">
+  <meta property="og:description" content="记录 NewEnv 各版本的新增内容与重要调整。">
+  <meta property="og:url" content="https://newenv.the0n3.top/docs/changelog.html">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://newenv.the0n3.top/#publisher",
+        "name": "Apursuit",
+        "url": "https://newenv.the0n3.top/",
+        "sameAs": [
+          "https://github.com/Apursuit"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://newenv.the0n3.top/#website",
+        "url": "https://newenv.the0n3.top/",
+        "name": "NewEnv",
+        "description": "NewEnv — Windows 本地开发环境管理器",
+        "inLanguage": "zh-CN",
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://newenv.the0n3.top/#software",
+        "name": "NewEnv",
+        "url": "https://newenv.the0n3.top/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows 10 22H2、Windows 11"
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://newenv.the0n3.top/docs/changelog.html#article",
+        "headline": "更新日志",
+        "name": "更新日志 — NewEnv 文档",
+        "description": "NewEnv 更新日志：记录各版本的运行时、站点、数据库、开发工具、下载管理和官网文档更新。",
+        "url": "https://newenv.the0n3.top/docs/changelog.html",
+        "mainEntityOfPage": "https://newenv.the0n3.top/docs/changelog.html",
+        "inLanguage": "zh-CN",
+        "datePublished": "2026-12-23",
+        "dateModified": "2026-12-23",
+        "author": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "publisher": {
+          "@id": "https://newenv.the0n3.top/#publisher"
+        },
+        "isPartOf": {
+          "@id": "https://newenv.the0n3.top/#website"
+        },
+        "about": {
+          "@id": "https://newenv.the0n3.top/#software"
+        },
+        "articleSection": "使用文档"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://newenv.the0n3.top/docs/changelog.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "首页",
+            "item": "https://newenv.the0n3.top/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "文档",
+            "item": "https://newenv.the0n3.top/docs/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "更新日志",
+            "item": "https://newenv.the0n3.top/docs/changelog.html"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("newenv-theme");
+        var theme = saved === "dark" || saved === "light"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="NewEnv 首页">
+        <img src="../assets/newenv.png" alt="" width="34" height="34">
+        <span>NewEnv</span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="../index.html">首页</a>
+        <a class="is-current" href="./index.html" aria-current="page">文档</a>
+        <a href="../index.html#features">功能</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+          </svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-nav">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="移动端导航">
+      <a href="../index.html">首页</a>
+      <a href="./index.html">文档首页</a>
+      <a href="./quickstart.html">快速开始</a>
+      <a href="./environment.html">环境与下载管理</a>
+      <a href="./sites.html">网站管理</a>
+      <a href="./databases.html">数据库管理</a>
+      <a href="./faq.html">常见问题</a>
+      <a class="is-current" href="./changelog.html" aria-current="page">更新日志</a>
+      <a href="../index.html#download">下载 NewEnv</a>
+    </nav>
+  </header>
+
+  <main class="docs-main" id="main">
+    <div class="container docs-layout">
+      <aside class="docs-sidebar" aria-label="文档导航">
+        <nav class="docs-nav-group" aria-label="使用文档">
+          <span class="docs-nav-title">使用文档</span>
+          <a href="./index.html">文档概览</a>
+          <a href="./quickstart.html">快速开始</a>
+          <a href="./environment.html">环境与下载管理</a>
+          <a href="./sites.html">网站管理</a>
+          <a href="./databases.html">数据库管理</a>
+          <a href="./faq.html">常见问题</a>
+          <a class="is-active" href="./changelog.html" aria-current="page">更新日志</a>
+        </nav>
+        <div class="docs-nav-card">
+          <span class="docs-nav-card-label">最新版本</span>
+          <strong>v0.1.1</strong>
+          <p>Windows x64 · MIT License</p>
+          <a class="btn btn-primary btn-small" href="../index.html#download">下载安装包</a>
+        </div>
+      </aside>
+
+      <article class="docs-article">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="../index.html">首页</a>
+          <span aria-hidden="true">/</span>
+          <a href="./index.html">文档</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">更新日志</span>
+        </nav>
+
+        <header class="docs-hero">
+          <span class="section-kicker">CHANGELOG</span>
+          <h1>更新日志</h1>
+          <p class="docs-lead">记录 NewEnv 各版本的新增内容与重要调整。</p>
+        </header>
+
+        <div class="docs-prose changelog">
+          <h2 id="v0-1-1">v0.1.1 <span class="changelog-badge">最新</span><span class="changelog-date">2026-12-23</span></h2>
+          <ul>
+            <li>新增 Maven、Composer 开发工具，支持多版本安装、启用、停用和卸载。</li>
+            <li>新增「设置 → 包管理器加速」，为 pip、npm、Maven、Composer 提供国内镜像预设，通过 NewEnv shim 自动应用。</li>
+            <li>Python 3.11–3.15 改用 python-build-standalone 发行版，自带 pip、venv 和 ensurepip；Python 2.7.18 继续作为 legacy 版本保留。</li>
+            <li>支持 pip 安装的第三方命令（如 pytest、black）自动生成命令入口。</li>
+            <li>更新官网文档、README 界面截图和 FAQ 结构，精简重复说明。</li>
+          </ul>
+
+          <h2 id="v0-1-0">v0.1.0 <span class="changelog-date">2026-12-20</span></h2>
+          <ul>
+            <li>NewEnv 首个公开版本，基于 Rust + GPUI 原生构建。</li>
+            <li>支持 Python、Node.js、Java、Go、PHP、LLVM MinGW 多版本共存、启用和切换。</li>
+            <li>支持 Nginx、Caddy、Tomcat 站点管理，静态站点和 PHP 站点，站点级 <code>php.ini</code> 以及 Nginx 配置校验回滚。</li>
+            <li>支持 MySQL、MariaDB、PostgreSQL 本地实例初始化、启停、数据库与用户管理、端口和监听地址配置；SQLite 在「环境」页管理。</li>
+            <li>支持多源下载、断点续传、暂停与重试、本地缓存和 SHA-256 校验。</li>
+            <li>默认安装到单一目录，使用普通用户权限，可管理用户 PATH 和用户级 <code>JAVA_HOME</code>。</li>
+          </ul>
+        </div>
+
+        <nav class="docs-pager" aria-label="文档翻页">
+          <a class="pager-prev" href="./faq.html">
+            <span class="pager-label">上一篇</span>
+            <span class="pager-title">← 常见问题</span>
+          </a>
+          <a class="pager-next" href="./index.html">
+            <span class="pager-label">回到开头</span>
+            <span class="pager-title">文档概览 →</span>
+          </a>
+        </nav>
+
+        <p class="docs-updated">记录更新至 v0.1.1 · 最后更新：2026-12-23</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer docs-footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Apursuit · MIT License</span>
+      <span class="docs-footer-links">
+        <a href="../index.html">官网首页</a>
+        <a href="../index.html#download">下载</a>
+        <a href="https://github.com/Apursuit/NewEnv" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="../main.js" defer></script>
+</body>
+</html>
