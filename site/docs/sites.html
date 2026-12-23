@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>网站管理 — NewEnv 文档</title>
-  <meta name="description" content="NewEnv 网站管理：使用 Nginx、Caddy 和 Tomcat 管理本地站点，配置 PHP 站点与站点级 php.ini，了解配置校验、回滚和 hosts 说明。">
+  <meta name="description" content="NewEnv 网站管理：使用 Nginx、Caddy 和 Tomcat 管理本地站点，理解版本级与站点级 PHP 配置并管理站点扩展，了解配置校验、回滚和 hosts 说明。">
   <meta name="theme-color" content="#f5f8f5">
   <link rel="canonical" href="https://newenv.the0n3.top/docs/sites.html">
   <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
@@ -55,12 +55,12 @@
         "@id": "https://newenv.the0n3.top/docs/sites.html#article",
         "headline": "网站管理",
         "name": "网站管理 — NewEnv 文档",
-        "description": "NewEnv 网站管理：使用 Nginx、Caddy 和 Tomcat 管理本地站点，配置 PHP 站点与站点级 php.ini，了解配置校验、回滚和 hosts 说明。",
+        "description": "NewEnv 网站管理：使用 Nginx、Caddy 和 Tomcat 管理本地站点，理解版本级与站点级 PHP 配置并管理站点扩展，了解配置校验、回滚和 hosts 说明。",
         "url": "https://newenv.the0n3.top/docs/sites.html",
         "mainEntityOfPage": "https://newenv.the0n3.top/docs/sites.html",
         "inLanguage": "zh-CN",
         "datePublished": "2026-12-20",
-        "dateModified": "2026-12-20",
+        "dateModified": "2026-12-23",
         "author": {
           "@id": "https://newenv.the0n3.top/#publisher"
         },
@@ -213,15 +213,15 @@
               <tbody>
                 <tr>
                   <td>Nginx</td>
-                  <td>创建、编辑、启用/禁用和删除站点；支持静态站点和 PHP 站点；保存前校验配置，失败时回滚</td>
+                  <td>管理静态站点和 PHP 站点；保存前校验配置，失败时回滚</td>
                 </tr>
                 <tr>
                   <td>Caddy</td>
-                  <td>创建、编辑、启用/禁用和删除站点；支持静态站点和 PHP 站点</td>
+                  <td>管理静态站点和 PHP 站点</td>
                 </tr>
                 <tr>
                   <td>Tomcat</td>
-                  <td>使用全局启用的 Java 版本，支持启动、重启和停止；切换 Tomcat 或全局 Java 版本前需先停止 Tomcat</td>
+                  <td>使用全局启用的 Java；切换 Tomcat 或 Java 版本前需先停止服务</td>
                 </tr>
               </tbody>
             </table>
@@ -229,52 +229,74 @@
 
           <h2>创建站点前准备</h2>
           <ul>
-            <li>在「环境」页的<strong>网站</strong>分类中安装需要使用的 Nginx、Caddy 或 Tomcat 版本。</li>
-            <li>如果要运行 PHP 站点，还需要在「环境」页安装并启用一个 PHP 版本。</li>
-            <li>提前准备好站点根目录，并确认要使用的本地端口没有被其他程序或站点占用。</li>
+            <li>在「环境 → 网站」安装需要的 Nginx、Caddy 或 Tomcat 版本。</li>
+            <li>PHP 站点还需安装并启用一个 PHP 版本。</li>
+            <li>准备站点根目录，并确认端口未被占用。</li>
           </ul>
 
           <h2>新建和启用站点</h2>
           <ol>
-            <li>打开左侧的「网站」页面，在页面顶部选择 Nginx、Caddy 或 Tomcat。</li>
-            <li>点击右上角的「新建站点」，填写站点名称、监听地址和端口，并选择站点根目录。</li>
-            <li>选择站点类型：静态站点直接指向目录；PHP 站点需要同时选择已安装的 PHP 版本。</li>
-            <li>保存后，站点会出现在列表中。可以继续编辑、启用或禁用、删除站点。</li>
-            <li>在页面顶部可以启动、重启或停止对应的 Web 服务；站点状态会显示在站点列表中。</li>
+            <li>在「网站」页选择 Nginx、Caddy 或 Tomcat，点击「新建站点」。</li>
+            <li>填写站点名称、监听地址、端口和根目录；PHP 站点需选择已安装的 PHP 版本。</li>
+            <li>保存后可在列表中编辑、启用、禁用或删除站点。</li>
+            <li>页面顶部可启动、重启或停止对应的 Web 服务。</li>
           </ol>
 
           <div class="callout">
             <span class="callout-title">监听地址怎么选</span>
-            <p><code>127.0.0.1</code> 仅允许本机访问，适合日常本地开发；<code>0.0.0.0</code> 会监听所有网卡，局域网内的其他设备也可能访问该站点，请确认网络环境可信后再使用。</p>
+            <p>仅本机访问选 <code>127.0.0.1</code>，适合日常本地开发；需要局域网设备访问时再选 <code>0.0.0.0</code>。</p>
           </div>
 
-          <h2>PHP 站点与站点级 php.ini</h2>
+          <h2 id="php-ini">PHP 站点与两层 php.ini</h2>
+          <div class="table-wrap" role="region" aria-label="PHP 版本级与站点级配置" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">层级</th>
+                  <th scope="col">文件位置</th>
+                  <th scope="col">谁在使用</th>
+                  <th scope="col">修改后的影响范围</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>版本级</strong></td>
+                  <td><code>versions\php\&lt;版本&gt;\php.ini</code></td>
+                  <td>命令行 <code>php</code>、Composer、未启用站点级配置的站点</td>
+                  <td>该 PHP 版本的所有默认调用</td>
+                </tr>
+                <tr>
+                  <td><strong>站点级</strong></td>
+                  <td><code>config\php\&lt;站点&gt;\php.ini</code></td>
+                  <td>启用站点级 PHP 配置的 Nginx / Caddy 站点</td>
+                  <td>只影响对应站点</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>PHP 默认扩展和版本级配置见 <a href="./environment.html#php-ini">环境与下载管理 · PHP 版本与默认扩展</a>；站点级配置只影响对应站点，不影响命令行和 Composer。</p>
+
+          <h3>站点级配置</h3>
+          <p>在站点编辑页选择 PHP 版本后，切换到「PHP配置」设置参数和扩展。保存时会生成 <code>config\php\&lt;站点&gt;\php.ini</code>，并用对应 PHP 校验扩展是否能加载；失败时保留原配置。扩展列表来自当前 PHP 的 <code>ext\php_*.dll</code>。</p>
+
+          <h3>选择配置层级</h3>
           <ul>
-            <li>NewEnv 支持静态站点和 PHP 站点，PHP 通过独立 FastCGI 端口运行。</li>
-            <li>Nginx 站点的编辑弹窗提供「基础信息」和「PHP配置」两个标签页。先在「基础信息」中选择并启用 PHP，再切换到「PHP配置」。</li>
-            <li>在「PHP配置」中可以为当前站点配置独立的 <code>php.ini</code> 常用参数和扩展。扩展列表会自动发现当前 PHP 版本 <code>ext\php_*.dll</code> 中的可用扩展。</li>
+            <li><strong>站点级：</strong>只影响对应站点，适合为不同站点启用不同扩展，例如只让站点 A 使用 <code>gd</code>。</li>
+            <li><strong>版本级：</strong>影响命令行 <code>php</code>、Composer 和未启用站点级配置的站点，适合全局启用扩展。</li>
           </ul>
 
           <h2>配置校验与失败回滚</h2>
-          <p>Nginx 站点保存前会自动校验配置。如果配置校验失败，NewEnv 会回滚本次修改，并保留之前的有效配置，避免破坏正在运行的站点。</p>
-          <ul>
-            <li>如果 PHP 版本未安装、扩展配置无效或端口无法分配，保存会失败并提示原因。</li>
-            <li>保存前建议确认站点根目录存在且包含有效的入口文件（例如 <code>index.php</code> 或 <code>index.html</code>）。</li>
-          </ul>
+          <p>Nginx 站点保存前会自动校验；失败时回滚并保留原配置。PHP 版本未安装、扩展无效或端口无法分配时，保存会失败并提示原因。站点根目录需存在并包含入口文件。</p>
 
           <h2>本地域名与 hosts</h2>
-          <p>NewEnv <strong>不会自动修改 hosts 文件</strong>。不使用自定义域名时，可以直接通过 <code>127.0.0.1:端口</code> 访问站点；如需自定义本地域名（Nginx 或 Caddy），请自行在本机 hosts 中添加解析。</p>
-          <ul>
-            <li>Nginx 站点配置中提供「修改 hosts」按钮，点击后会主动打开 hosts 编辑器，可在其中手动添加域名到 <code>127.0.0.1</code> 的解析。</li>
-            <li>修改 hosts 属于系统级操作，编辑器可能需要管理员权限。</li>
-          </ul>
+          <p>不使用自定义域名时，直接通过 <code>127.0.0.1:端口</code> 访问。需要本地域名时，在站点中配置域名，再点击「修改 hosts」打开编辑器，添加指向 <code>127.0.0.1</code> 的解析；修改系统 hosts 可能需要管理员权限。</p>
 
           <h2 id="troubleshooting">端口冲突与访问排查</h2>
           <ul>
-            <li>保存站点时如果端口已被其他站点占用，界面会提示端口冲突。请更换端口，或先禁用/停止占用该端口的站点。</li>
-            <li>如果浏览器无法访问站点，先确认站点已启用且对应 Web 服务已经启动。</li>
-            <li>检查站点根目录是否正确、入口文件是否存在，以及所选 PHP 版本是否已安装并启用。</li>
-            <li>仍无法解决时，可以到「日志」页查看应用日志、错误日志和对应服务日志。</li>
+            <li>端口被占用时，更换端口或先停止占用该端口的站点。</li>
+            <li>浏览器无法访问时，确认站点已启用、Web 服务已启动。</li>
+            <li>检查站点根目录、入口文件，以及 PHP 版本是否已安装并启用。</li>
+            <li>仍无法解决时，在「日志」页查看应用日志、错误日志和服务日志。</li>
           </ul>
         </div>
 
@@ -289,7 +311,7 @@
           </a>
         </nav>
 
-        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-20</p>
+        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-23</p>
       </article>
     </div>
   </main>

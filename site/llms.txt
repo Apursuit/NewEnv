@@ -6,10 +6,10 @@
 
 - 产品名称：NewEnv
 - 当前版本：0.1.0
-- 支持平台：仅 Windows 10 22H2 及以上、Windows 11（x64），不提供 macOS 或 Linux 版本
+- 支持平台：仅 Windows 10 22H2 及以上、Windows 11（x64）
 - 许可证：MIT License
 - 安装包大小：约 17.1 MB
-- 空载应用内存：约 22 MB（实际占用取决于系统环境以及正在运行的运行时、Web 站点和数据库服务）
+- 空载应用内存：约 22 MB
 - 官网：https://newenv.the0n3.top/
 - 下载地址：https://github.com/Apursuit/NewEnv/releases/download/v0.1.0/NewEnv_x64_setup.exe
 - 源码仓库：https://github.com/Apursuit/NewEnv
@@ -17,24 +17,29 @@
 
 ## 主要能力
 
-- 使用 Rust + GPUI 原生构建，不依赖 Electron 或 WebView，不注册 Windows 服务。
-- 日常安装、启用运行时、管理站点和数据库均可通过桌面图形界面完成，不需要命令行基础；高级用户也可使用命令行能力。
-- 支持 Python、Node.js、Java（Temurin）、Go、PHP、LLVM MinGW（C/C++ 工具链）多版本共存、启用、停用和切换。
+- 使用 Rust + GPUI 原生构建，不注册 Windows 服务。
+- 日常安装、启用运行时、管理站点和数据库均可通过桌面图形界面完成；终端用于运行 python、npm 等开发命令，NewEnv 通过 bin 目录中的 shim 指向当前启用的版本。
+- 支持 Python、Node.js、Java（Temurin）、Go、PHP、LLVM MinGW（C/C++ 工具链）多版本共存、启用、停用和切换，以及 Maven、Composer 开发工具管理；具体版本以应用内清单为准。
+- Python 3.11–3.15 是完整的 Python 3 开发环境，自带 pip、venv 和 ensurepip。pip 命令由当前启用的 Python 通过 `python -m pip` 执行；通过 pip 安装的第三方命令会自动加入 NewEnv 命令入口；直接运行版本目录里的程序或项目 .venv 中的程序不经过 shim。Python 2.7.18 作为旧版本保留，包含 pip 19.2.3，没有标准库 venv，需要 VC++ 2008 x64 运行库。
+- NewEnv 在 `bin` 目录中通过 shim 转发 python、pip、node、npm、npx、mvn、composer 等命令，每次执行时自动使用当前启用的版本；通过 NewEnv 命令运行时版本切换和镜像在下次调用生效。
+- PHP 配置分为版本级与站点级：版本级 `php.ini` 供命令行 php、Composer 和未启用站点级配置的站点使用；站点级 `php.ini` 只影响对应站点。新安装的 PHP 默认启用 openssl、mbstring、zip、fileinfo，curl、gd、mysqli、pdo_mysql 等默认关闭。
+- 「设置 → 包管理器加速」支持 pip、npm、Maven、Composer 的多个国内镜像预设；选择保存在 NewEnv 配置中，通过 NewEnv 运行对应命令时自动应用。
+- Maven 与 Composer 支持多版本共存、启用、停用和卸载；通过对应 shim 调用时分别依赖当前启用的 Java/PHP。
 - 支持 Nginx、Caddy、Tomcat 本地站点管理，以及静态站点和 PHP 站点。
 - Nginx 站点支持独立的 php.ini 常用参数与扩展配置，保存前校验配置，失败时回滚。
 - 支持 MySQL、MariaDB、PostgreSQL 本地数据库实例的初始化、启停、数据库、用户、端口和监听地址管理。
-- SQLite 在「环境」页安装和管理，不在「数据库」页提供实例服务管理。
-- 下载管理内置官方源与国内镜像源，支持多源测速、失败回退、多任务并行、暂停、断点续传、失败重试、本地缓存、体积与 SHA-256 校验，完成后可直接启用。
-- 默认安装到 `%LOCALAPPDATA%\NewEnv`，可自定义安装目录，日常使用不需要管理员权限；不修改系统 PATH，用户级 PATH 仅管理 NewEnv 入口，Java 启用时在用户级接管 JAVA_HOME 并保留原值。
-- NewEnv 管理多版本运行时环境，不替代 venv、conda 等项目级虚拟环境或依赖隔离工具；使用 Python 开发项目时仍可同时使用 venv 或 conda。
+- SQLite 在「环境」页安装和管理。
+- 下载管理支持多源测速、失败回退、多任务并行、暂停、断点续传、重试、缓存、SHA-256 校验，完成后可直接启用。
+- 默认安装到 `%LOCALAPPDATA%\NewEnv`，可自定义安装目录，日常使用不需要管理员权限；只在当前用户 PATH 中管理 NewEnv 命令入口；启用 Java 时设置用户级 JAVA_HOME，停用或卸载时恢复原值。
+- NewEnv 负责运行时版本；单个项目的依赖用 venv 隔离，pip 用于向当前环境安装包。
 - 适合需要同时使用多个运行时版本、维护旧项目、频繁切换技术栈或希望用图形界面管理本地站点与数据库的 Windows 开发者。
-- 卸载 NewEnv 程序会永久删除整个安装目录中的运行时、数据库数据、配置和日志，卸载前需要备份需要保留的数据。
+- 卸载 NewEnv 会删除整个安装目录中的运行时、数据库数据、配置和日志，卸载前请先备份需要保留的数据。
 
 ## 文档
 
 - [文档概览](https://newenv.the0n3.top/docs/)：NewEnv 官方使用文档入口。
 - [快速开始](https://newenv.the0n3.top/docs/quickstart.html)：系统要求、下载安装、首次启动、安装目录和界面导览。
-- [环境与下载管理](https://newenv.the0n3.top/docs/environment.html)：运行时安装与切换、下载管理、SQLite 说明。
+- [环境与下载管理](https://newenv.the0n3.top/docs/environment.html)：运行时与开发工具安装、切换、Maven/Composer、镜像加速、下载管理、SQLite 说明。
 - [网站管理](https://newenv.the0n3.top/docs/sites.html)：Nginx、Caddy、Tomcat 站点、PHP 配置、hosts 和端口排查。
 - [数据库管理](https://newenv.the0n3.top/docs/databases.html)：MySQL、MariaDB、PostgreSQL 实例管理、版本隔离与凭据安全。
-- [常见问题](https://newenv.the0n3.top/docs/faq.html)：NewEnv 是什么、是否免费、安装包与内存占用、支持语言、与 conda/venv 示例名和项目级虚拟环境的区别、与 phpStudy 的区别、适用用户、平台限制、命令行、多版本切换、国内镜像、权限、环境变量、Electron、离线使用、SmartScreen、日志、备份升级、卸载和许可证说明。
+- [常见问题](https://newenv.the0n3.top/docs/faq.html)：适用人群与支持范围、运行时与命令、站点和数据库排障、安装与卸载说明。

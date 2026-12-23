@@ -1,6 +1,7 @@
 use crate::error::{NewEnvError, Result};
+use serde::{Deserialize, Serialize};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -221,6 +222,221 @@ pub fn ensure_shims(install_root: &Path, runtime: &str, source: &Path) -> Result
     Ok(shims)
 }
 
+const PYTHON_SCRIPT_SHIMS_SCHEMA: u32 = 1;
+const PYTHON_SCRIPT_SHIMS_FILE: &str = "python-script-shims.json";
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+struct PythonScriptShimRegistry {
+    #[serde(default)]
+    schema_version: u32,
+    #[serde(default)]
+    commands: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PythonScriptRefresh {
+    pub commands: Vec<String>,
+    pub added: Vec<String>,
+    pub removed: Vec<String>,
+    pub skipped_conflicts: Vec<String>,
+}
+
+pub fn python_script_shims_path(install_root: &Path) -> PathBuf {
+    install_root
+        .join("config")
+        .join(PYTHON_SCRIPT_SHIMS_FILE)
+}
+
+fn valid_script_command_name(name: &str) -> bool {
+    !name.is_empty()
+        && name != "."
+        && name != ".."
+        && name.len() <= 120
+        && !name.starts_with('.')
+        && !name
+            .chars()
+            .any(|ch| ch.is_control() || ch.is_whitespace() || matches!(ch, '/' | '\\' | ':'))
+}
+
+fn normalize_script_command_name(stem: &str) -> Option<String> {
+    let lowered = stem.to_lowercase();
+    valid_script_command_name(&lowered).then_some(lowered)
+}
+
+fn reserved_shim_names() -> BTreeSet<String> {
+    let mut names = BTreeSet::from(["newenv".to_string()]);
+    for capabilities in crate::capabilities::RUNTIMES {
+        for command in capabilities.shim_names {
+            names.insert((*command).to_string());
+        }
+    }
+    names
+}
+
+fn load_python_script_shims(install_root: &Path) -> Result<Vec<String>> {
+    let path = python_script_shims_path(install_root);
+    let Some(registry) =
+        crate::util::optional(crate::util::read_protected::<PythonScriptShimRegistry>(
+            &path,
+            PYTHON_SCRIPT_SHIMS_SCHEMA,
+        ))?
+    else {
+        return Ok(Vec::new());
+    };
+    let mut commands = registry
+        .commands
+        .into_iter()
+        .filter(|name| valid_script_command_name(name))
+        .collect::<Vec<_>>();
+    commands.sort();
+    commands.dedup();
+    Ok(commands)
+}
+
+pub fn is_python_script_shim(install_root: &Path, command_name: &str) -> bool {
+    let name = command_name.to_lowercase();
+    if !valid_script_command_name(&name) || reserved_shim_names().contains(&name) {
+        return false;
+    }
+    load_python_script_shims(install_root)
+        .map(|commands| commands.iter().any(|command| command == &name))
+        .unwrap_or(false)
+}
+
+fn python_script_commands(install_root: &Path) -> Result<BTreeSet<String>> {
+    let state = crate::state::State::load(install_root)?;
+    let reserved = reserved_shim_names();
+    let mut commands = BTreeSet::new();
+
+    for entry in state
+        .installed
+        .iter()
+        .filter(|entry| entry.runtime == "python")
+    {
+        let scripts = entry.path.join("Scripts");
+        let Ok(entries) = fs::read_dir(&scripts) else {
+            continue;
+        };
+        for item in entries.flatten() {
+            let path = item.path();
+            if !path.is_file() {
+                continue;
+            }
+            let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+            if file_name.len() <= 4
+                || !file_name[file_name.len() - 4..].eq_ignore_ascii_case(".exe")
+            {
+                continue;
+            }
+            let stem = &file_name[..file_name.len() - 4];
+            let Some(command) = normalize_script_command_name(stem) else {
+                continue;
+            };
+            if !reserved.contains(&command) {
+                commands.insert(command);
+            }
+        }
+    }
+
+    Ok(commands)
+}
+
+/// Reconcile `<install_root>\bin` with third-party `.exe` console scripts
+/// installed into every Python runtime's `Scripts` directory.
+///
+/// Only names recorded in `config/python-script-shims.json` are treated as
+/// NewEnv-owned dynamic shims. Static runtime commands and unknown files in
+/// `bin` are never overwritten or removed.
+pub fn refresh_python_script_shims(install_root: &Path) -> Result<PythonScriptRefresh> {
+    let registry_path = python_script_shims_path(install_root);
+    let _guard = crate::util::lock(&registry_path)?;
+    let previous = load_python_script_shims(install_root)?.into_iter().collect::<BTreeSet<_>>();
+    let desired = python_script_commands(install_root)?;
+    let reserved = reserved_shim_names();
+    let bin = install_root.join("bin");
+    fs::create_dir_all(&bin)?;
+
+    let mut source: Option<PathBuf> = None;
+    let mut managed = BTreeSet::new();
+    let mut added = Vec::new();
+    let mut skipped_conflicts = Vec::new();
+
+    for command in &desired {
+        if reserved.contains(command) {
+            continue;
+        }
+        let target = bin.join(format!("{command}.exe"));
+        if previous.contains(command) {
+            if !target.is_file() {
+                let shim_source = match source.as_ref() {
+                    Some(path) => path.clone(),
+                    None => {
+                        let found = find_shim_source(install_root).ok_or_else(|| {
+                            NewEnvError::NotFound(
+                                "NewEnv shim source (bin\\newenv.exe) is missing".into(),
+                            )
+                        })?;
+                        source = Some(found.clone());
+                        found
+                    }
+                };
+                link_or_copy(&shim_source, &target)?;
+                added.push(command.clone());
+            }
+            managed.insert(command.clone());
+            continue;
+        }
+        if target.exists() {
+            skipped_conflicts.push(command.clone());
+            continue;
+        }
+        let shim_source = match source.as_ref() {
+            Some(path) => path.clone(),
+            None => {
+                let found = find_shim_source(install_root).ok_or_else(|| {
+                    NewEnvError::NotFound("NewEnv shim source (bin\\newenv.exe) is missing".into())
+                })?;
+                source = Some(found.clone());
+                found
+            }
+        };
+        link_or_copy(&shim_source, &target)?;
+        managed.insert(command.clone());
+        added.push(command.clone());
+    }
+
+    let mut removed = Vec::new();
+    for command in &previous {
+        if reserved.contains(command) || desired.contains(command) {
+            continue;
+        }
+        let target = bin.join(format!("{command}.exe"));
+        if target.is_file() {
+            fs::remove_file(&target)?;
+            removed.push(command.clone());
+        }
+    }
+
+    let registry = PythonScriptShimRegistry {
+        schema_version: PYTHON_SCRIPT_SHIMS_SCHEMA,
+        commands: managed.iter().cloned().collect(),
+    };
+    crate::util::write_protected(&registry_path, &registry, PYTHON_SCRIPT_SHIMS_SCHEMA)?;
+
+    added.sort();
+    removed.sort();
+    skipped_conflicts.sort();
+    Ok(PythonScriptRefresh {
+        commands: managed.into_iter().collect(),
+        added,
+        removed,
+        skipped_conflicts,
+    })
+}
+
 fn copy_if_different(source: &Path, target: &Path) -> Result<()> {
     if source
         .to_string_lossy()
@@ -430,6 +646,61 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), names.len());
+    }
+
+    #[test]
+    fn python_script_shims_are_reconciled_without_overwriting_user_files() {
+        let root = std::env::temp_dir().join(format!(
+            "newenv-python-script-shims-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let bin = root.join("bin");
+        let python_root = root.join("versions/python/3.15.3-standalone-x64");
+        let scripts = python_root.join("Scripts");
+        fs::create_dir_all(&bin).unwrap();
+        fs::create_dir_all(&scripts).unwrap();
+        fs::write(bin.join("newenv.exe"), b"newenv-shim").unwrap();
+        fs::write(bin.join("conflicting.exe"), b"user-file").unwrap();
+        fs::write(scripts.join("pytest.exe"), b"pytest-launcher").unwrap();
+        fs::write(scripts.join("conflicting.exe"), b"package-launcher").unwrap();
+        fs::write(scripts.join("PIP.exe"), b"reserved-launcher").unwrap();
+        fs::write(scripts.join("my tool.exe"), b"spaced-launcher").unwrap();
+
+        let mut state = crate::state::State::empty();
+        state.installed.push(crate::state::InstalledRuntime {
+            runtime: "python".into(),
+            version: "3.15.3".into(),
+            variant: "standalone-x64".into(),
+            path: python_root.clone(),
+            source_url: "local".into(),
+            sha256: "0".repeat(64),
+            installed_at: "2026-12-23T00:00:00Z".into(),
+            status: "ok".into(),
+            commands: BTreeMap::new(),
+        });
+        state.save(&root).unwrap();
+
+        let report = refresh_python_script_shims(&root).unwrap();
+        assert_eq!(report.commands, vec!["pytest"]);
+        assert_eq!(report.added, vec!["pytest"]);
+        assert_eq!(report.skipped_conflicts, vec!["conflicting"]);
+        assert!(bin.join("pytest.exe").is_file());
+        assert!(!bin.join("pip.exe").exists());
+        assert!(!bin.join("my tool.exe").exists());
+        assert_eq!(fs::read(bin.join("conflicting.exe")).unwrap(), b"user-file");
+        assert!(is_python_script_shim(&root, "pytest"));
+        assert!(!is_python_script_shim(&root, "pip"));
+        assert!(!is_python_script_shim(&root, "conflicting"));
+
+        fs::remove_file(scripts.join("pytest.exe")).unwrap();
+        let report = refresh_python_script_shims(&root).unwrap();
+        assert!(report.commands.is_empty());
+        assert_eq!(report.removed, vec!["pytest"]);
+        assert!(!bin.join("pytest.exe").exists());
+        assert_eq!(fs::read(bin.join("conflicting.exe")).unwrap(), b"user-file");
+
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

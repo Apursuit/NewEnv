@@ -3,6 +3,7 @@ use gpui_kit::{
     component::{
         Disableable,
         button::{Button, ButtonVariants},
+        menu::{DropdownMenu as _, PopupMenuItem},
         scroll::ScrollableElement,
     },
     div, px,
@@ -22,6 +23,7 @@ pub fn content(data: &AppData, palette: Palette, cx: &mut Context<AppView>) -> i
         .flex()
         .flex_col()
         .flex_1()
+        .w_full()
         .min_w_0()
         .min_h_0()
         .h_full()
@@ -185,7 +187,157 @@ pub fn content(data: &AppData, palette: Palette, cx: &mut Context<AppView>) -> i
                 ),
             ],
         ))
+        .child(mirror_section(data, palette, cx))
         .child(runtime_libraries(data, palette, cx))
+}
+
+fn mirror_section(
+    data: &AppData,
+    palette: Palette,
+    cx: &mut Context<AppView>,
+) -> impl IntoElement {
+    let mut rows = vec![
+        div()
+            .w_full()
+            .min_w(px(0.0))
+            .flex()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .text_xs()
+                    .text_color(palette.muted)
+                    .whitespace_normal()
+                    .child("镜像仅对通过 NewEnv 命令运行的工具生效；项目级配置和私有仓库认证由用户管理。")
+            )
+            .into_any_element(),
+    ];
+
+    for manager in newenv_core::MIRROR_MANAGERS {
+        let manager_id = manager.id;
+        let selected = data.mirrors.active_preset(manager_id);
+        let selected_label = selected.map(|preset| preset.label).unwrap_or("官方源（未启用）");
+        let selected_id = data.mirrors.selection(manager_id).map(str::to_string);
+        let entity = cx.entity().downgrade();
+        let menu_entity = entity.clone();
+        let menu_selected = selected_id.clone();
+        let status = mirror_runtime_status(manager_id, data);
+        let dropdown = Button::new(format!("mirror-{}-select", manager.id))
+            .compact()
+            .secondary()
+            .label(selected_label)
+            .dropdown_caret(true)
+            .dropdown_menu(move |mut menu, _, _| {
+                let entity_none = menu_entity.clone();
+                menu = menu.item(
+                    PopupMenuItem::new("官方源（未启用）")
+                        .checked(menu_selected.is_none())
+                        .on_click(move |_, _, cx| {
+                            let _ = entity_none.update(cx, |this, cx| {
+                                this.set_mirror_preset(manager_id, None, cx);
+                            });
+                        }),
+                );
+                for preset in manager.presets {
+                    let checked = menu_selected.as_deref() == Some(preset.id);
+                    let entity = menu_entity.clone();
+                    let preset_id = preset.id.to_string();
+                    menu = menu.item(
+                        PopupMenuItem::new(preset.label)
+                            .checked(checked)
+                            .on_click(move |_, _, cx| {
+                                let _ = entity.update(cx, |this, cx| {
+                                    this.set_mirror_preset(manager_id, Some(preset_id.clone()), cx);
+                                });
+                            }),
+                    );
+                }
+                menu
+            });
+
+        let left = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w(px(0.0))
+            .gap_1()
+            .child(
+                div()
+                    .text_sm()
+                    .whitespace_normal()
+                    .child(manager.label),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(palette.muted)
+                    .whitespace_normal()
+                    .child(status),
+            );
+        rows.push(
+            div()
+                .w_full()
+                .min_w(px(0.0))
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap_4()
+                .child(left)
+                .child(div().flex_shrink_0().child(dropdown))
+                .into_any_element(),
+        );
+    }
+
+    rows.push(path_row(
+        "mirrors-config",
+        "配置目录",
+        newenv_core::mirrors_dir(&data.install_root).display().to_string(),
+        palette,
+        cx,
+    ));
+
+    section_box("包管理器加速", palette, rows)
+}
+
+fn mirror_runtime_status(manager: &str, data: &AppData) -> String {
+    let has_runtime = |id: &str, predicate: &dyn Fn(&str) -> bool| {
+        data.state
+            .installed
+            .iter()
+            .any(|entry| entry.runtime == id && predicate(&entry.version))
+    };
+    match manager {
+        "pip" => {
+            if has_runtime("python", &|_| true) {
+                "由 Python 提供".to_string()
+            } else {
+                "未安装 Python（环境 → 编程语言 → Python）".to_string()
+            }
+        }
+        "npm" => {
+            if has_runtime("nodejs", &|_| true) {
+                "由 Node.js 提供".to_string()
+            } else {
+                "未安装 Node.js（环境 → 编程语言 → Node.js）".to_string()
+            }
+        }
+        "maven" => {
+            if has_runtime("maven", &|_| true) {
+                "已安装（运行需要启用 Java）".to_string()
+            } else {
+                "未安装（环境 → 开发工具 → Maven）".to_string()
+            }
+        }
+        "composer" => {
+            if has_runtime("composer", &|_| true) {
+                "已安装（运行需要启用 PHP）".to_string()
+            } else {
+                "未安装（环境 → 开发工具 → Composer）".to_string()
+            }
+        }
+        _ => String::new(),
+    }
 }
 
 /// Section with a muted title above the surface box.
@@ -195,6 +347,8 @@ fn section_box(
     rows: Vec<AnyElement>,
 ) -> impl IntoElement {
     div()
+        .w_full()
+        .min_w(px(0.0))
         .flex()
         .flex_col()
         .gap_2()
@@ -206,6 +360,8 @@ fn section_box(
         )
         .child(
             div()
+                .w_full()
+                .min_w(px(0.0))
                 .flex()
                 .flex_col()
                 .gap_2()
@@ -239,8 +395,10 @@ fn path_row(
     palette: Palette,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
-    let copy_path = path.clone();
+    let open_path = std::path::PathBuf::from(&path);
     div()
+        .w_full()
+        .min_w(px(0.0))
         .flex()
         .flex_row()
         .items_center()
@@ -266,12 +424,12 @@ fn path_row(
                 .child(path),
         )
         .child(
-            Button::new(format!("copy-{id}"))
+            Button::new(format!("open-{id}"))
                 .compact()
                 .ghost()
-                .label("复制")
+                .label("打开")
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    this.copy_text(copy_path.clone(), label, cx);
+                    this.open_database_path(&open_path, cx);
                 })),
         )
         .into_any_element()
@@ -304,6 +462,7 @@ fn runtime_libraries(
                     .min_w(px(0.0))
                     .text_xs()
                     .text_color(palette.muted)
+                    .whitespace_normal()
                     .child(summary),
             )
             .child(

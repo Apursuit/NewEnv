@@ -419,8 +419,7 @@ html[data-theme="dark"] .icon-moon {
   letter-spacing: 0.02em;
 }
 
-.eyebrow-dot,
-.pulse-dot {
+.eyebrow-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -547,29 +546,6 @@ html[data-theme="dark"] .icon-moon {
   z-index: 2;
 }
 
-.floating-pill {
-  position: absolute;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 13px;
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  background: var(--glass);
-  color: var(--text-soft);
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: var(--shadow-md);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.pill-top {
-  top: 8px;
-  left: -10px;
-}
-
 /* Lightweight metrics */
 
 .lightweight {
@@ -613,7 +589,7 @@ html[data-theme="dark"] .icon-moon {
 
 .lightweight-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
 }
@@ -1366,16 +1342,6 @@ html[data-theme="dark"] .icon-moon {
     transform: none;
   }
 
-  .pill-top {
-    top: -14px;
-    left: 12px;
-  }
-
-  .floating-pill {
-    font-size: 11px;
-    padding: 7px 10px;
-  }
-
   .lightweight-panel {
     padding: 20px;
     border-radius: 20px;
@@ -1384,6 +1350,10 @@ html[data-theme="dark"] .icon-moon {
   .lightweight-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 9px;
+  }
+
+  .lightweight-metrics .metric:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .metric {

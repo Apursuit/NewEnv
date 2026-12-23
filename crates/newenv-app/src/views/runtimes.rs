@@ -53,6 +53,8 @@ pub enum RuntimeTab {
     Node,
     MySql,
     LlvmMingw,
+    Maven,
+    Composer,
 }
 
 impl RuntimeTab {
@@ -60,13 +62,15 @@ impl RuntimeTab {
         matches!(self, Self::MariaDb | Self::MySql | Self::Postgres)
     }
 
-    pub const ALL: [RuntimeTab; 13] = [
+    pub const ALL: [RuntimeTab; 15] = [
         RuntimeTab::Python,
         RuntimeTab::Node,
         RuntimeTab::Java,
         RuntimeTab::Go,
         RuntimeTab::LlvmMingw,
         RuntimeTab::Php,
+        RuntimeTab::Maven,
+        RuntimeTab::Composer,
         RuntimeTab::MySql,
         RuntimeTab::MariaDb,
         RuntimeTab::Postgres,
@@ -91,6 +95,8 @@ impl RuntimeTab {
             RuntimeTab::Node => "nodejs",
             RuntimeTab::MySql => "mysql",
             RuntimeTab::LlvmMingw => "llvm-mingw",
+            RuntimeTab::Maven => "maven",
+            RuntimeTab::Composer => "composer",
         }
     }
 
@@ -109,6 +115,8 @@ impl RuntimeTab {
             RuntimeTab::Node => "Node.js",
             RuntimeTab::MySql => "MySQL",
             RuntimeTab::LlvmMingw => "LLVM MinGW",
+            RuntimeTab::Maven => "Maven",
+            RuntimeTab::Composer => "Composer",
         }
     }
 
@@ -127,6 +135,8 @@ impl RuntimeTab {
             RuntimeTab::Node => "logos/nodejs.png",
             RuntimeTab::MySql => "logos/mysql.png",
             RuntimeTab::LlvmMingw => "logos/llvm-mingw.png",
+            RuntimeTab::Maven => "logos/maven.png",
+            RuntimeTab::Composer => "logos/composer.png",
         }
     }
 
@@ -143,13 +153,15 @@ impl RuntimeTab {
 pub enum RuntimeCategory {
     All,
     Languages,
+    Tools,
     Databases,
     Websites,
 }
 
 impl RuntimeCategory {
-    pub const SECTIONS: [RuntimeCategory; 3] = [
+    pub const SECTIONS: [RuntimeCategory; 4] = [
         RuntimeCategory::Languages,
+        RuntimeCategory::Tools,
         RuntimeCategory::Databases,
         RuntimeCategory::Websites,
     ];
@@ -158,6 +170,7 @@ impl RuntimeCategory {
         match self {
             RuntimeCategory::All => "环境",
             RuntimeCategory::Languages => "编程语言",
+            RuntimeCategory::Tools => "开发工具",
             RuntimeCategory::Databases => "数据库",
             RuntimeCategory::Websites => "网站",
         }
@@ -174,6 +187,7 @@ impl RuntimeCategory {
                 RuntimeTab::LlvmMingw,
                 RuntimeTab::Php,
             ],
+            RuntimeCategory::Tools => &[RuntimeTab::Maven, RuntimeTab::Composer],
             RuntimeCategory::Databases => &[
                 RuntimeTab::MySql,
                 RuntimeTab::MariaDb,
@@ -205,7 +219,7 @@ impl RuntimeCategory {
 pub fn default_variant(tab: RuntimeTab) -> &'static str {
     match tab {
         RuntimeTab::Php => "nts-x64",
-        RuntimeTab::Python => "embeddable-x64",
+        RuntimeTab::Python => "standalone-x64",
         RuntimeTab::Go => "amd64",
         RuntimeTab::Java => "temurin-x64",
         RuntimeTab::Nginx => "windows-x64",
@@ -217,6 +231,8 @@ pub fn default_variant(tab: RuntimeTab) -> &'static str {
         RuntimeTab::Node => "windows-x64",
         RuntimeTab::MySql => "windows-x64",
         RuntimeTab::LlvmMingw => "windows-x64",
+        RuntimeTab::Maven => "windows-x64",
+        RuntimeTab::Composer => "phar",
     }
 }
 
@@ -540,6 +556,54 @@ fn versions_section(
     .into_any_element()
 }
 
+fn tool_prerequisite_hint(
+    tab: RuntimeTab,
+    data: &AppData,
+    palette: Palette,
+) -> Option<AnyElement> {
+    let (runtime_id, runtime_label, tool_label, minimum) = match tab {
+        RuntimeTab::Maven => ("java", "Java", "Maven", "Java 8+"),
+        RuntimeTab::Composer => ("php", "PHP", "Composer", "PHP"),
+        _ => return None,
+    };
+    let has_active = data.state.active.get(runtime_id).is_some_and(|key| {
+        data.state.installed.iter().any(|entry| {
+            entry.runtime == runtime_id
+                && entry.version == key.version
+                && entry.variant == key.variant
+        })
+    });
+    if has_active {
+        return None;
+    }
+    let has_installed = data
+        .state
+        .installed
+        .iter()
+        .any(|entry| entry.runtime == runtime_id);
+    let text = if has_installed {
+        format!(
+            "{tool_label} 需要启用 {minimum}：请先到左侧「编程语言 → {runtime_label}」启用一个版本，否则对应命令无法运行。"
+        )
+    } else {
+        format!(
+            "{tool_label} 需要 {minimum}：请先到左侧「编程语言 → {runtime_label}」安装并启用一个版本，再使用 {tool_label}。"
+        )
+    };
+    Some(
+        div()
+            .rounded_md()
+            .border_1()
+            .border_color(palette.warning)
+            .bg(palette.warning.opacity(0.08))
+            .p_3()
+            .text_sm()
+            .text_color(palette.warning)
+            .child(text)
+            .into_any_element(),
+    )
+}
+
 fn detail_content(
     tab: RuntimeTab,
     data: &AppData,
@@ -558,6 +622,7 @@ fn detail_content(
         .p_6()
         .gap_5()
         .child(runtime_header(tab))
+        .children(tool_prerequisite_hint(tab, data, palette))
         .child(versions_section(
             tab,
             data,
@@ -1806,7 +1871,6 @@ fn versions_block(
                                 .flatten()
                                 .unwrap_or_else(|| default_variant(tab).to_string())
                         });
-
                     let can_install = entry.is_none() && !is_installing && !busy;
                     let can_activate = entry.is_some() && !is_active && !is_installing && !busy;
                     let can_deactivate = entry.is_some() && is_active && !is_installing && !busy;
@@ -2159,6 +2223,7 @@ mod tests {
     fn categories_cover_all_runtimes_in_order() {
         let grouped = [
             RuntimeCategory::Languages,
+            RuntimeCategory::Tools,
             RuntimeCategory::Databases,
             RuntimeCategory::Websites,
         ]
@@ -2169,6 +2234,7 @@ mod tests {
         assert_eq!(RuntimeCategory::All.runtimes(), &RuntimeTab::ALL);
         assert_eq!(RuntimeCategory::All.first(), RuntimeTab::Python);
         assert_eq!(RuntimeCategory::Languages.first(), RuntimeTab::Python);
+        assert_eq!(RuntimeCategory::Tools.first(), RuntimeTab::Maven);
         assert_eq!(RuntimeCategory::Databases.first(), RuntimeTab::MySql);
         assert_eq!(RuntimeCategory::Websites.first(), RuntimeTab::Nginx);
     }

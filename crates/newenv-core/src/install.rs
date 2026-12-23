@@ -2,9 +2,10 @@ use crate::{
     config::Config,
     error::{NewEnvError, Result},
     manifest::{
-        ArtifactSpec, SourceSpec, caddy_artifact, go_artifact, java_artifact, llvm_mingw_artifact,
-        mariadb_artifact, mysql_artifact, nginx_artifact, nodejs_artifact, php_artifact,
-        postgresql_artifact, python_artifact, sqlite_artifact, tomcat_artifact,
+        ArtifactSpec, SourceSpec, caddy_artifact, composer_artifact, go_artifact, java_artifact,
+        llvm_mingw_artifact, mariadb_artifact, maven_artifact, mysql_artifact, nginx_artifact,
+        nodejs_artifact, php_artifact, postgresql_artifact, python_artifact, sqlite_artifact,
+        tomcat_artifact,
     },
     settings::Settings,
     source::{self, SourceProbe},
@@ -95,6 +96,8 @@ struct SQLiteAdapter;
 struct NodeAdapter;
 struct MySqlAdapter;
 struct LlvmMingwAdapter;
+struct MavenAdapter;
+struct ComposerAdapter;
 
 impl RuntimeAdapter for PhpAdapter {
     fn id(&self) -> &'static str {
@@ -114,7 +117,10 @@ impl RuntimeAdapter for PhpAdapter {
             let template = staging.join("php.ini-development");
             let target = staging.join("php.ini");
             if template.exists() && !target.exists() {
-                fs::copy(template, target)?;
+                fs::copy(template, &target)?;
+            }
+            if target.is_file() {
+                enable_php_cli_extensions(&target)?;
             }
         }
         Ok(())
@@ -137,24 +143,125 @@ impl RuntimeAdapter for PythonAdapter {
 
     fn commands(&self, root: &Path) -> BTreeMap<String, String> {
         let mut commands = BTreeMap::from([("python".into(), "python.exe".into())]);
-        if root.join("python3.dll").is_file() {
+        let is_python3 = root.join("python3.dll").is_file();
+        if is_python3 {
             commands.insert("python3".into(), "python.exe".into());
+        }
+        if has_python_pip(root) {
+            commands.insert("pip".into(), "python.exe".into());
+            if is_python3 {
+                commands.insert("pip3".into(), "python.exe".into());
+            }
         }
         commands
     }
 
-    fn post_install(&self, _staging: &Path, _actions: &[String]) -> Result<()> {
+    fn post_install(&self, staging: &Path, _actions: &[String]) -> Result<()> {
+        if has_python_pip(staging) {
+            fs::create_dir_all(staging.join("Scripts"))?;
+        }
         Ok(())
     }
 
     fn smoke_check(&self, staging: &Path, version: &str) -> Result<()> {
-        run_smoke(
-            "python",
-            &staging.join("python.exe"),
-            "-V",
-            python_runtime_hint(version),
-        )
+        let python = staging.join("python.exe");
+        run_smoke("python", &python, "-V", python_runtime_hint(version))?;
+        if has_python_pip(staging) {
+            run_smoke_args(
+                "python -m pip",
+                &python,
+                &["-m", "pip", "--version"],
+                None,
+            )?;
+            if staging.join("python3.dll").is_file() {
+                run_smoke_args(
+                    "python -m venv",
+                    &python,
+                    &["-m", "venv", "--help"],
+                    None,
+                )?;
+            }
+        }
+        Ok(())
     }
+}
+
+/// Enable the extensions required by Composer and common PHP CLI tooling in
+/// the generated `php.ini`. Only uncomment template directives (or append
+/// missing ones) so an existing user-maintained file is not overwritten.
+fn enable_php_cli_extensions(path: &Path) -> Result<()> {
+    let content = fs::read_to_string(path)?;
+    let newline = if content.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut lines: Vec<String> = content.lines().map(str::to_string).collect();
+
+    enable_php_setting(&mut lines, "extension_dir", "\"ext\"");
+    for extension in ["openssl", "mbstring", "zip", "fileinfo"] {
+        enable_php_extension(&mut lines, extension);
+    }
+
+    let mut updated = lines.join(newline);
+    if content.ends_with('\n') {
+        updated.push_str(newline);
+    }
+    fs::write(path, updated)?;
+    Ok(())
+}
+
+fn parse_php_setting(line: &str) -> (bool, String, String) {
+    let trimmed = line.trim();
+    let active = !trimmed.starts_with(';');
+    let body = trimmed.trim_start_matches(';').trim();
+    match body.split_once('=') {
+        Some((name, value)) => (
+            active,
+            name.trim().to_ascii_lowercase(),
+            value.trim().to_ascii_lowercase(),
+        ),
+        None => (active, String::new(), String::new()),
+    }
+}
+
+fn enable_php_setting(lines: &mut Vec<String>, name: &str, value: &str) {
+    let name_lower = name.to_ascii_lowercase();
+    if lines
+        .iter()
+        .any(|line| parse_php_setting(line).0 && parse_php_setting(line).1 == name_lower)
+    {
+        return;
+    }
+    if let Some(position) = lines
+        .iter()
+        .position(|line| parse_php_setting(line).1 == name_lower)
+    {
+        lines[position] = format!("{name} = {value}");
+    } else {
+        lines.push(format!("{name} = {value}"));
+    }
+}
+
+fn enable_php_extension(lines: &mut Vec<String>, extension: &str) {
+    let extension = extension.to_ascii_lowercase();
+    if lines.iter().any(|line| {
+        let (active, name, value) = parse_php_setting(line);
+        active && name == "extension" && value == extension
+    }) {
+        return;
+    }
+    if let Some(position) = lines.iter().position(|line| {
+        let (active, name, value) = parse_php_setting(line);
+        !active && name == "extension" && value == extension
+    }) {
+        lines[position] = format!("extension={extension}");
+        return;
+    }
+    lines.push(format!("extension={extension}"));
+}
+
+fn has_python_pip(root: &Path) -> bool {
+    root.join("Lib")
+        .join("site-packages")
+        .join("pip")
+        .is_dir()
 }
 
 impl RuntimeAdapter for GoAdapter {
@@ -472,6 +579,85 @@ impl RuntimeAdapter for LlvmMingwAdapter {
     }
 }
 
+impl RuntimeAdapter for MavenAdapter {
+    fn id(&self) -> &'static str {
+        "maven"
+    }
+
+    fn artifact(&self, version: &str, variant: &str) -> Result<ArtifactSpec> {
+        maven_artifact(version, variant)
+    }
+
+    fn commands(&self, _root: &Path) -> BTreeMap<String, String> {
+        BTreeMap::from([("mvn".into(), "bin\\mvn.cmd".into())])
+    }
+
+    fn post_install(&self, _staging: &Path, _actions: &[String]) -> Result<()> {
+        Ok(())
+    }
+
+    fn smoke_check(&self, staging: &Path, _version: &str) -> Result<()> {
+        if !staging.join("bin").join("mvn.cmd").is_file() {
+            return Err(NewEnvError::SmokeCheck(
+                "Maven layout is incomplete: missing bin\\mvn.cmd".into(),
+            ));
+        }
+        let lib = staging.join("lib");
+        let has_jar = fs::read_dir(&lib)
+            .ok()
+            .is_some_and(|entries| entries.flatten().any(|entry| {
+                entry
+                    .path()
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("jar"))
+            }));
+        if !has_jar {
+            return Err(NewEnvError::SmokeCheck(
+                "Maven layout is incomplete: no jars found in lib\\".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl RuntimeAdapter for ComposerAdapter {
+    fn id(&self) -> &'static str {
+        "composer"
+    }
+
+    fn artifact(&self, version: &str, variant: &str) -> Result<ArtifactSpec> {
+        composer_artifact(version, variant)
+    }
+
+    fn commands(&self, _root: &Path) -> BTreeMap<String, String> {
+        BTreeMap::from([("composer".into(), "composer.phar".into())])
+    }
+
+    fn post_install(&self, _staging: &Path, _actions: &[String]) -> Result<()> {
+        Ok(())
+    }
+
+    fn smoke_check(&self, staging: &Path, _version: &str) -> Result<()> {
+        let phar = staging.join("composer.phar");
+        let mut file = File::open(&phar).map_err(|_| {
+            NewEnvError::SmokeCheck("Composer layout is incomplete: missing composer.phar".into())
+        })?;
+        let mut header = [0_u8; 64];
+        let read = file.read(&mut header).map_err(|_| {
+            NewEnvError::SmokeCheck("Composer archive is not a valid phar file".into())
+        })?;
+        let header = &header[..read];
+        let valid = header.starts_with(b"<?php")
+            || (header.starts_with(b"#!") && header.windows(5).any(|part| part == b"<?php"));
+        if !valid {
+            return Err(NewEnvError::SmokeCheck(
+                "Composer archive is not a valid phar file".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 pub fn install_php(version: &str, variant: &str) -> Result<InstallResult> {
     install_php_with_progress(version, variant, &mut SilentObserver)
 }
@@ -628,6 +814,30 @@ pub fn install_llvm_mingw_with_progress(
     install_runtime(&LlvmMingwAdapter, version, variant, observer)
 }
 
+pub fn install_maven(version: &str, variant: &str) -> Result<InstallResult> {
+    install_maven_with_progress(version, variant, &mut SilentObserver)
+}
+
+pub fn install_maven_with_progress(
+    version: &str,
+    variant: &str,
+    observer: &mut dyn InstallObserver,
+) -> Result<InstallResult> {
+    install_runtime(&MavenAdapter, version, variant, observer)
+}
+
+pub fn install_composer(version: &str, variant: &str) -> Result<InstallResult> {
+    install_composer_with_progress(version, variant, &mut SilentObserver)
+}
+
+pub fn install_composer_with_progress(
+    version: &str,
+    variant: &str,
+    observer: &mut dyn InstallObserver,
+) -> Result<InstallResult> {
+    install_runtime(&ComposerAdapter, version, variant, observer)
+}
+
 fn install_runtime(
     adapter: &dyn RuntimeAdapter,
     version: &str,
@@ -698,7 +908,14 @@ fn install_runtime(
     fs::create_dir_all(&staging)?;
 
     observer.phase("extracting archive (large runtimes can take a while)");
-    extract_zip(&archive_path, &staging, &artifact.strip_prefix)?;
+    extract_archive(
+        &archive_path,
+        &staging,
+        &artifact.archive,
+        &artifact.strip_prefix,
+        artifact.target.as_deref(),
+        &artifact.file_name,
+    )?;
     adapter.post_install(&staging, &artifact.post_install)?;
 
     observer.phase("verifying runtime");
@@ -892,6 +1109,14 @@ pub fn use_llvm_mingw(version: &str, variant: &str) -> Result<Config> {
     select_runtime("llvm-mingw", version, variant)
 }
 
+pub fn use_maven(version: &str, variant: &str) -> Result<Config> {
+    select_runtime("maven", version, variant)
+}
+
+pub fn use_composer(version: &str, variant: &str) -> Result<Config> {
+    select_runtime("composer", version, variant)
+}
+
 /// Stop using a runtime's active version without uninstalling anything.
 ///
 /// Shims are deliberately left in place: running `php -v` afterwards reports
@@ -1021,6 +1246,14 @@ pub fn uninstall_llvm_mingw(
     deactivate: bool,
 ) -> Result<UninstallResult> {
     uninstall_runtime("llvm-mingw", version, variant, deactivate)
+}
+
+pub fn uninstall_maven(version: &str, variant: &str, deactivate: bool) -> Result<UninstallResult> {
+    uninstall_runtime("maven", version, variant, deactivate)
+}
+
+pub fn uninstall_composer(version: &str, variant: &str, deactivate: bool) -> Result<UninstallResult> {
+    uninstall_runtime("composer", version, variant, deactivate)
 }
 
 fn uninstall_runtime(
@@ -1268,9 +1501,18 @@ fn suppress_child_error_dialog() {
 fn suppress_child_error_dialog() {}
 
 fn run_smoke(command: &str, executable: &Path, argument: &str, hint: Option<&str>) -> Result<()> {
+    run_smoke_args(command, executable, &[argument], hint)
+}
+
+fn run_smoke_args(
+    command: &str,
+    executable: &Path,
+    arguments: &[&str],
+    hint: Option<&str>,
+) -> Result<()> {
     suppress_child_error_dialog();
     let mut child = Command::new(executable);
-    child.arg(argument);
+    child.args(arguments);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -1293,8 +1535,9 @@ fn run_smoke(command: &str, executable: &Path, argument: &str, hint: Option<&str
         "no output".into()
     };
     let hint = hint.map(|value| format!(" {value}")).unwrap_or_default();
+    let args = arguments.join(" ");
     Err(NewEnvError::SmokeCheck(format!(
-        "{command} {argument} failed ({status}): {details}.{hint}",
+        "{command} {args} failed ({status}): {details}.{hint}",
         status = output.status
     )))
 }
@@ -1669,6 +1912,111 @@ fn parse_content_range(value: &str) -> Option<(u64, Option<u64>)> {
     Some((start, total))
 }
 
+fn extract_archive(
+    archive_path: &Path,
+    destination: &Path,
+    archive_kind: &str,
+    strip_prefix: &str,
+    target: Option<&str>,
+    file_name: &str,
+) -> Result<()> {
+    match archive_kind {
+        "zip" => extract_zip(archive_path, destination, strip_prefix),
+        "tar.gz" => extract_tar_gz(archive_path, destination, strip_prefix),
+        "file" => extract_file(archive_path, destination, target.unwrap_or(file_name)),
+        other => Err(NewEnvError::Unsupported(format!(
+            "unsupported archive format: {other}"
+        ))),
+    }
+}
+
+fn extract_file(archive_path: &Path, destination: &Path, target: &str) -> Result<()> {
+    let name = Path::new(target);
+    if name.components().count() != 1
+        || target.is_empty()
+        || target == "."
+        || target == ".."
+    {
+        return Err(NewEnvError::Archive(format!(
+            "invalid file target name: {target}"
+        )));
+    }
+    fs::create_dir_all(destination)?;
+    fs::copy(archive_path, destination.join(name))?;
+    Ok(())
+}
+
+fn sanitize_tar_entry_path(path: &Path) -> Result<PathBuf> {
+    use std::path::Component;
+
+    let mut clean = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::Normal(part) => clean.push(part),
+            Component::CurDir => {}
+            _ => {
+                return Err(NewEnvError::Archive(format!(
+                    "tar entry has an unsafe path: {}",
+                    path.display()
+                )));
+            }
+        }
+    }
+    Ok(clean)
+}
+
+fn extract_tar_gz(archive_path: &Path, destination: &Path, strip_prefix: &str) -> Result<()> {
+    let file = File::open(archive_path)?;
+    let decoder = flate2::read::GzDecoder::new(file);
+    let mut archive = tar::Archive::new(decoder);
+    let strip = Path::new(strip_prefix);
+
+    let entries = archive
+        .entries()
+        .map_err(|err| NewEnvError::Archive(err.to_string()))?;
+    for entry in entries {
+        let mut entry = entry.map_err(|err| NewEnvError::Archive(err.to_string()))?;
+        let raw_path = entry
+            .path()
+            .map_err(|err| NewEnvError::Archive(err.to_string()))?
+            .to_path_buf();
+        let enclosed = sanitize_tar_entry_path(&raw_path)?;
+        let relative = if strip_prefix.is_empty() {
+            enclosed.clone()
+        } else if let Ok(relative) = enclosed.strip_prefix(strip) {
+            relative.to_path_buf()
+        } else {
+            return Err(NewEnvError::Archive(format!(
+                "tar entry {} does not match stripPrefix {strip_prefix}",
+                enclosed.display()
+            )));
+        };
+        if relative.as_os_str().is_empty() {
+            continue;
+        }
+
+        let output = destination.join(relative);
+        let entry_type = entry.header().entry_type();
+        if entry_type.is_dir() {
+            fs::create_dir_all(&output)?;
+            continue;
+        }
+        if !entry_type.is_file() {
+            return Err(NewEnvError::Archive(format!(
+                "tar entry {} is not a regular file or directory",
+                enclosed.display()
+            )));
+        }
+        if let Some(parent) = output.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let mut output_file = File::create(&output)?;
+        std::io::copy(&mut entry, &mut output_file)?;
+    }
+
+    Ok(())
+}
+
 fn extract_zip(archive_path: &Path, destination: &Path, strip_prefix: &str) -> Result<()> {
     let file = File::open(archive_path)?;
     let mut archive = zip::ZipArchive::new(file)?;
@@ -1718,6 +2066,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn php_default_ini_enables_composer_extensions() {
+        let root = std::env::temp_dir().join(format!("newenv-php-ini-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        fs::write(
+            root.join("php.ini-development"),
+            ";extension_dir = \"ext\"\r\n;extension=openssl\r\n;extension=mbstring\r\n;extension=zip\r\n;extension=fileinfo\r\nmemory_limit = 128M\r\n",
+        )
+        .unwrap();
+
+        PhpAdapter
+            .post_install(&root, &["php-ini-development".to_string()])
+            .unwrap();
+        let php_ini = fs::read_to_string(root.join("php.ini")).unwrap();
+        assert!(php_ini.contains("extension_dir = \"ext\""));
+        assert!(php_ini.contains("extension=openssl"));
+        assert!(php_ini.contains("extension=mbstring"));
+        assert!(php_ini.contains("extension=zip"));
+        assert!(php_ini.contains("extension=fileinfo"));
+        assert!(php_ini.contains("memory_limit = 128M"));
+
+        PhpAdapter
+            .post_install(&root, &["php-ini-development".to_string()])
+            .unwrap();
+        let php_ini_again = fs::read_to_string(root.join("php.ini")).unwrap();
+        assert_eq!(php_ini_again.matches("extension=openssl").count(), 1);
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
     fn python_commands_include_python3_only_for_python3_runtime() {
         let root = std::env::temp_dir().join(format!(
             "newenv-python-commands-{}",
@@ -1735,6 +2114,17 @@ mod tests {
         assert_eq!(py2_commands.len(), 1);
         assert_eq!(py2_commands.get("python").map(String::as_str), Some("python.exe"));
         assert!(!py2_commands.contains_key("python3"));
+        assert!(!py2_commands.contains_key("pip"));
+
+        fs::create_dir_all(py2.join("Lib").join("site-packages").join("pip")).unwrap();
+        let py2_pip_commands = PythonAdapter.commands(&py2);
+        assert_eq!(py2_pip_commands.len(), 2);
+        assert_eq!(
+            py2_pip_commands.get("pip").map(String::as_str),
+            Some("python.exe")
+        );
+        assert!(!py2_pip_commands.contains_key("python3"));
+        assert!(!py2_pip_commands.contains_key("pip3"));
 
         let py3_commands = PythonAdapter.commands(&py3);
         assert_eq!(py3_commands.len(), 2);
@@ -1742,6 +2132,122 @@ mod tests {
             py3_commands.get("python3").map(String::as_str),
             Some("python.exe")
         );
+        assert!(!py3_commands.contains_key("pip"));
+
+        fs::create_dir_all(py3.join("Lib").join("site-packages").join("pip")).unwrap();
+        let standalone_commands = PythonAdapter.commands(&py3);
+        assert_eq!(standalone_commands.len(), 4);
+        assert_eq!(
+            standalone_commands.get("pip").map(String::as_str),
+            Some("python.exe")
+        );
+        assert_eq!(
+            standalone_commands.get("pip3").map(String::as_str),
+            Some("python.exe")
+        );
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn extract_file_copies_named_target_and_rejects_unsafe_names() {
+        let root = std::env::temp_dir().join(format!(
+            "newenv-python-file-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("composer-download.phar");
+        let payload = b"#!/usr/bin/env php\n<?php\n";
+        fs::write(&source, payload).unwrap();
+        let destination = root.join("staging");
+
+        extract_archive(
+            &source,
+            &destination,
+            "file",
+            "",
+            Some("composer.phar"),
+            "composer-download.phar",
+        )
+        .unwrap();
+        assert_eq!(
+            fs::read(destination.join("composer.phar")).unwrap(),
+            payload
+        );
+        assert!(extract_archive(
+            &source,
+            &destination,
+            "file",
+            "",
+            Some("../escape.phar"),
+            "composer-download.phar",
+        )
+        .is_err());
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn extract_tar_gz_applies_strip_prefix_and_rejects_unsafe_entries() {
+        let root = std::env::temp_dir().join(format!(
+            "newenv-python-tar-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let archive_path = root.join("sample.tar.gz");
+
+        {
+            let file = File::create(&archive_path).unwrap();
+            let encoder = flate2::write::GzEncoder::new(file, flate2::Compression::default());
+            let mut builder = tar::Builder::new(encoder);
+            let mut header = tar::Header::new_gnu();
+            header.set_size(5);
+            header.set_mode(0o644);
+            header.set_cksum();
+            builder
+                .append_data(&mut header, "python/Scripts/tool.txt", &b"hello"[..])
+                .unwrap();
+            let encoder = builder.into_inner().unwrap();
+            encoder.finish().unwrap();
+        }
+
+        let destination = root.join("out");
+        fs::create_dir_all(&destination).unwrap();
+        extract_tar_gz(&archive_path, &destination, "python/").unwrap();
+        assert_eq!(
+            fs::read_to_string(destination.join("Scripts").join("tool.txt")).unwrap(),
+            "hello"
+        );
+
+        assert!(sanitize_tar_entry_path(Path::new("python/../escape.txt")).is_err());
+        assert!(sanitize_tar_entry_path(Path::new("/absolute/escape.txt")).is_err());
+        assert!(sanitize_tar_entry_path(Path::new("python/Scripts/../tool.txt")).is_err());
+        assert_eq!(
+            sanitize_tar_entry_path(Path::new("python/Scripts/tool.txt")).unwrap(),
+            PathBuf::from("python").join("Scripts").join("tool.txt")
+        );
+
+        let bad_path = root.join("bad.tar.gz");
+        {
+            let file = File::create(&bad_path).unwrap();
+            let encoder = flate2::write::GzEncoder::new(file, flate2::Compression::default());
+            let mut builder = tar::Builder::new(encoder);
+            let mut header = tar::Header::new_gnu();
+            header.set_size(4);
+            header.set_mode(0o644);
+            header.set_cksum();
+            builder
+                .append_data(&mut header, "other/escape.txt", &b"evil"[..])
+                .unwrap();
+            let encoder = builder.into_inner().unwrap();
+            encoder.finish().unwrap();
+        }
+        let bad_destination = root.join("bad-out");
+        fs::create_dir_all(&bad_destination).unwrap();
+        assert!(extract_tar_gz(&bad_path, &bad_destination, "python/").is_err());
+        assert!(!bad_destination.join("escape.txt").exists());
 
         fs::remove_dir_all(&root).unwrap();
     }

@@ -79,6 +79,8 @@ pub const RUNTIME_IDS: &[&str] = &[
     "nodejs",
     "mysql",
     "llvm-mingw",
+    "maven",
+    "composer",
 ];
 
 pub const RUNTIMES: &[RuntimeCapabilities] = &[
@@ -95,8 +97,8 @@ pub const RUNTIMES: &[RuntimeCapabilities] = &[
     },
     RuntimeCapabilities {
         id: "python",
-        default_variant: "embeddable-x64",
-        shim_names: &["python", "python3"],
+        default_variant: "standalone-x64",
+        shim_names: &["python", "python3", "pip", "pip3"],
         use_command: Some("python"),
         use_command_path: "python.exe",
         shim_env: &[],
@@ -223,6 +225,28 @@ pub const RUNTIMES: &[RuntimeCapabilities] = &[
         shim_env: &[],
         user_env: &[],
         stage_dlls: true,
+        selectable: true,
+    },
+    RuntimeCapabilities {
+        id: "maven",
+        default_variant: "windows-x64",
+        shim_names: &["mvn"],
+        use_command: Some("mvn"),
+        use_command_path: "bin\\mvn.cmd",
+        shim_env: &[],
+        user_env: &[],
+        stage_dlls: false,
+        selectable: true,
+    },
+    RuntimeCapabilities {
+        id: "composer",
+        default_variant: "phar",
+        shim_names: &["composer"],
+        use_command: Some("composer"),
+        use_command_path: "composer.phar",
+        shim_env: &[],
+        user_env: &[],
+        stage_dlls: false,
         selectable: true,
     },
 ];

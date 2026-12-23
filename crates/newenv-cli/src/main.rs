@@ -3,17 +3,22 @@ use newenv_core::{
     config::{Config, InitOptions, PathMode, init},
     format_bytes,
     install::{
-        InstallObserver, JavaHomeChange, install_go_with_progress, install_java_with_progress,
-        install_llvm_mingw_with_progress, install_mariadb_with_progress,
+        InstallObserver, JavaHomeChange, install_composer_with_progress, install_go_with_progress,
+        install_java_with_progress,
+        install_llvm_mingw_with_progress, install_mariadb_with_progress, install_maven_with_progress,
         install_mysql_with_progress, install_nginx_with_progress, install_nodejs_with_progress,
         install_caddy_with_progress, install_php_with_progress, install_postgresql_with_progress,
         install_python_with_progress, install_sqlite_with_progress, install_tomcat_with_progress,
-        uninstall_caddy, uninstall_go, uninstall_java, uninstall_llvm_mingw, uninstall_mariadb,
+        uninstall_caddy, uninstall_composer, uninstall_go, uninstall_java, uninstall_llvm_mingw,
+        uninstall_mariadb, uninstall_maven,
         uninstall_mysql, uninstall_nginx, uninstall_nodejs, uninstall_php, uninstall_postgresql,
-        uninstall_python, uninstall_sqlite, uninstall_tomcat, use_caddy, use_go, use_java,
-        use_llvm_mingw, use_mariadb, use_mysql, use_nginx, use_nodejs, use_php, use_postgresql,
+        uninstall_python, uninstall_sqlite, uninstall_tomcat, use_caddy, use_composer, use_go,
+        use_java,
+        use_llvm_mingw, use_mariadb, use_maven, use_mysql, use_nginx, use_nodejs, use_php,
+        use_postgresql,
         use_python, use_sqlite, use_tomcat,
     },
+    MirrorSettings,
     read_java_home, remove_path_entry,
     state::State,
 };
@@ -26,8 +31,15 @@ use std::{
 };
 
 fn main() {
-    if let Some((runtime, command_name)) = shim_target() {
-        process::exit(run_shim(runtime, command_name));
+    if let Some(target) = shim_target() {
+        let code = match target {
+            ShimTarget::Static {
+                runtime,
+                command_name,
+            } => run_shim(runtime, command_name, false),
+            ShimTarget::PythonScript(command_name) => run_shim("python", &command_name, true),
+        };
+        process::exit(code);
     }
 
     let args: Vec<String> = env::args().skip(1).collect();
@@ -54,6 +66,7 @@ fn run(args: Vec<String>) -> i32 {
                 for runtime in state.active.keys() {
                     newenv_core::ensure_shims(&root, runtime, &source)?;
                 }
+                newenv_core::refresh_python_script_shims(&root)?;
                 Ok(())
             })();
             match result { Ok(()) => 0, Err(e) => { eprintln!("{e}"); 1 } }
@@ -193,15 +206,15 @@ fn cmd_uninstall_cleanup() -> i32 {
 
 fn cmd_install(args: &[String]) -> i32 {
     if args.first().map(String::as_str) == Some("--help") {
-        println!("usage: newenv install <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
+        println!("usage: newenv install <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw|maven|composer> <version> [--variant <id>]");
         return 0;
     }
     let Some(runtime) = args.first().map(String::as_str) else {
-        eprintln!("usage: newenv install <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
+        eprintln!("usage: newenv install <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw|maven|composer> <version> [--variant <id>]");
         return 2;
     };
     let Some(fallback_variant) = default_variant(runtime) else {
-        eprintln!("MVP only supports: php, python, go, java, nginx, tomcat, caddy, mariadb, postgresql, sqlite, nodejs, mysql, llvm-mingw");
+        eprintln!("MVP only supports: php, python, go, java, nginx, tomcat, caddy, mariadb, postgresql, sqlite, nodejs, mysql, llvm-mingw, maven, composer");
         return 2;
     };
     let Some(version) = args.get(1) else {
@@ -241,14 +254,10 @@ fn cmd_install(args: &[String]) -> i32 {
         if runtime == "php" && matches!(version.as_str(), "7.0.33" | "7.1.33") {
             print_warning("PHP 7.0/7.1 requires the VC++ 2015 x64 runtime");
         }
-        if runtime == "python" {
-            if version.starts_with("2.7") {
-                print_warning(
-                    "Python 2.7 is EOL and requires the VC++ 2008 x64 runtime (MSVCR90.dll); it does not include pip/venv",
-                );
-            } else {
-                print_warning("Python legacy builds are EOL and do not include pip/venv");
-            }
+        if runtime == "python" && version.starts_with("2.7") {
+            print_warning(
+                "Python 2.7 requires the Microsoft Visual C++ 2008 x64 runtime (MSVCR90.dll)",
+            );
         }
     }
 
@@ -269,6 +278,8 @@ fn cmd_install(args: &[String]) -> i32 {
         "nodejs" => install_nodejs_with_progress(version, &variant, &mut observer),
         "mysql" => install_mysql_with_progress(version, &variant, &mut observer),
         "llvm-mingw" => install_llvm_mingw_with_progress(version, &variant, &mut observer),
+        "maven" => install_maven_with_progress(version, &variant, &mut observer),
+        "composer" => install_composer_with_progress(version, &variant, &mut observer),
         _ => unreachable!("runtime was checked above"),
     };
     observer.bar.finish();
@@ -308,15 +319,15 @@ fn cmd_install(args: &[String]) -> i32 {
 
 fn cmd_use(args: &[String]) -> i32 {
     if args.first().map(String::as_str) == Some("--help") {
-        println!("usage: newenv use <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
+        println!("usage: newenv use <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw|maven|composer> <version> [--variant <id>]");
         return 0;
     }
     let Some(runtime) = args.first().map(String::as_str) else {
-        eprintln!("usage: newenv use <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>]");
+        eprintln!("usage: newenv use <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw|maven|composer> <version> [--variant <id>]");
         return 2;
     };
     let Some(fallback_variant) = default_variant(runtime) else {
-        eprintln!("MVP only supports: php, python, go, java, nginx, tomcat, caddy, mariadb, postgresql, sqlite, nodejs, mysql, llvm-mingw");
+        eprintln!("MVP only supports: php, python, go, java, nginx, tomcat, caddy, mariadb, postgresql, sqlite, nodejs, mysql, llvm-mingw, maven, composer");
         return 2;
     };
     let Some(version) = args.get(1) else {
@@ -360,6 +371,8 @@ fn cmd_use(args: &[String]) -> i32 {
         "nodejs" => use_nodejs(version, &variant),
         "mysql" => use_mysql(version, &variant),
         "llvm-mingw" => use_llvm_mingw(version, &variant),
+        "maven" => use_maven(version, &variant),
+        "composer" => use_composer(version, &variant),
         _ => unreachable!("runtime was checked above"),
     };
 
@@ -443,18 +456,18 @@ fn print_use_success(    runtime: &str,
 fn cmd_uninstall(args: &[String]) -> i32 {
     if args.first().map(String::as_str) == Some("--help") {
         println!(
-            "usage: newenv uninstall <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>] [--deactivate]"
+            "usage: newenv uninstall <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw|maven|composer> <version> [--variant <id>] [--deactivate]"
         );
         return 0;
     }
     let Some(runtime) = args.first().map(String::as_str) else {
         eprintln!(
-            "usage: newenv uninstall <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw> <version> [--variant <id>] [--deactivate]"
+            "usage: newenv uninstall <php|python|go|java|nginx|tomcat|caddy|mariadb|postgresql|sqlite|nodejs|mysql|llvm-mingw|maven|composer> <version> [--variant <id>] [--deactivate]"
         );
         return 2;
     };
     let Some(fallback_variant) = default_variant(runtime) else {
-        eprintln!("MVP only supports: php, python, go, java, nginx, tomcat, caddy, mariadb, postgresql, sqlite, nodejs, mysql, llvm-mingw");
+        eprintln!("MVP only supports: php, python, go, java, nginx, tomcat, caddy, mariadb, postgresql, sqlite, nodejs, mysql, llvm-mingw, maven, composer");
         return 2;
     };
     let Some(version) = args.get(1) else {
@@ -513,6 +526,8 @@ fn cmd_uninstall(args: &[String]) -> i32 {
         "nodejs" => uninstall_nodejs(version, &variant, deactivate),
         "mysql" => uninstall_mysql(version, &variant, deactivate),
         "llvm-mingw" => uninstall_llvm_mingw(version, &variant, deactivate),
+        "maven" => uninstall_maven(version, &variant, deactivate),
+        "composer" => uninstall_composer(version, &variant, deactivate),
         _ => unreachable!("runtime was checked above"),
     };
 
@@ -672,7 +687,7 @@ fn cmd_list() -> i32 {
 
     for runtime in [
         "php", "python", "go", "java", "nginx", "tomcat", "caddy", "mariadb", "postgresql",
-        "sqlite", "nodejs", "mysql", "llvm-mingw",
+        "sqlite", "nodejs", "mysql", "llvm-mingw", "maven", "composer",
     ] {
         let entries: Vec<_> = state
             .installed
@@ -714,7 +729,7 @@ fn cmd_list() -> i32 {
     print_available(
         "Python",
         newenv_core::python_version_channels().unwrap_or_default(),
-        "embeddable-x64",
+        "standalone-x64 / nuget-x64",
     );
     print_available(
         "Go",
@@ -755,6 +770,16 @@ fn cmd_list() -> i32 {
         "LLVM MinGW",
         newenv_core::llvm_mingw_version_channels().unwrap_or_default(),
         "windows-x64",
+    );
+    print_available(
+        "Maven",
+        newenv_core::maven_version_channels().unwrap_or_default(),
+        "windows-x64",
+    );
+    print_available(
+        "Composer",
+        newenv_core::composer_version_channels().unwrap_or_default(),
+        "phar",
     );
     0
 }
@@ -811,7 +836,7 @@ fn cmd_doctor() -> i32 {
             );
             for runtime in [
                 "php", "python", "go", "java", "nginx", "tomcat", "caddy", "mariadb",
-                "postgresql", "sqlite", "nodejs", "mysql", "llvm-mingw",
+                "postgresql", "sqlite", "nodejs", "mysql", "llvm-mingw", "maven", "composer",
             ] {
                 if let Some(key) = state.active.get(runtime) {
                     println!("active {runtime}:   {} ({})", key.version, key.variant);
@@ -828,6 +853,8 @@ fn cmd_doctor() -> i32 {
         "php.exe",
         "python.exe",
         "python3.exe",
+        "pip.exe",
+        "pip3.exe",
         "go.exe",
         "gofmt.exe",
         "nginx.exe",
@@ -843,6 +870,8 @@ fn cmd_doctor() -> i32 {
         "mysql.exe",
         "mysqldump.exe",
         "mysqladmin.exe",
+        "mvn.exe",
+        "composer.exe",
     ] {
         let path = config.bin_dir().join(shim);
         println!(
@@ -915,10 +944,25 @@ fn ensure_runtime_shims(runtime: &str) -> Result<Vec<PathBuf>, String> {
     let config = Config::load().map_err(|err| err.to_string())?;
     let current = env::current_exe().map_err(|err| err.to_string())?;
     let source = newenv_core::ensure_binary(&config.install_root, &current).unwrap_or(current);
-    newenv_core::ensure_shims(&config.install_root, runtime, &source).map_err(|err| err.to_string())
+    let shims = newenv_core::ensure_shims(&config.install_root, runtime, &source)
+        .map_err(|err| err.to_string())?;
+    if runtime == "python" {
+        if let Err(err) = newenv_core::refresh_python_script_shims(&config.install_root) {
+            eprintln!("warning: failed to refresh Python commands: {err}");
+        }
+    }
+    Ok(shims)
 }
 
-fn shim_target() -> Option<(&'static str, &'static str)> {
+enum ShimTarget {
+    Static {
+        runtime: &'static str,
+        command_name: &'static str,
+    },
+    PythonScript(String),
+}
+
+fn shim_target() -> Option<ShimTarget> {
     let exe = env::current_exe().ok()?;
     let name = exe
         .file_stem()
@@ -935,8 +979,18 @@ fn shim_target() -> Option<(&'static str, &'static str)> {
     }
 
     match candidates.len() {
-        0 => None,
-        1 => candidates.first().copied(),
+        0 => {
+            let install_root = exe.parent().and_then(Path::parent)?;
+            newenv_core::is_python_script_shim(install_root, &name)
+                .then_some(ShimTarget::PythonScript(name))
+        }
+        1 => {
+            let (runtime, command_name) = candidates[0];
+            Some(ShimTarget::Static {
+                runtime,
+                command_name,
+            })
+        }
         // `mysql` / `mysqldump` / `mysqladmin` are shipped by both MariaDB and
         // MySQL. Resolve by the declared owner table, not by list order: pick
         // the highest-ranked owner that is actually active. If neither is
@@ -953,22 +1007,38 @@ fn shim_target() -> Option<(&'static str, &'static str)> {
                         state.active.contains_key(runtime)
                     })
                 {
-                    if let Some(hit) = candidates.iter().find(|(runtime, _)| *runtime == owner) {
-                        return Some(*hit);
+                    if let Some((runtime, command_name)) =
+                        candidates.iter().find(|(runtime, _)| *runtime == owner)
+                    {
+                        return Some(ShimTarget::Static {
+                            runtime,
+                            command_name,
+                        });
                     }
                 }
             }
-            candidates
+            let (runtime, command_name) = candidates
                 .iter()
                 .min_by_key(|(runtime, command)| {
                     newenv_core::shim::command_owner_rank(command, runtime).unwrap_or(usize::MAX)
                 })
-                .copied()
+                .copied()?;
+            Some(ShimTarget::Static {
+                runtime,
+                command_name,
+            })
         }
     }
 }
 
-fn run_shim(runtime: &str, command_name: &str) -> i32 {
+fn python_args_use_pip(args: &[std::ffi::OsString]) -> bool {
+    args.windows(2).any(|pair| {
+        pair[0].to_str() == Some("-m")
+            && matches!(pair[1].to_str(), Some("pip") | Some("ensurepip"))
+    })
+}
+
+fn run_shim(runtime: &'static str, command_name: &str, dynamic_script: bool) -> i32 {
     let label = display_runtime(runtime);
     let exe = match env::current_exe() {
         Ok(path) => path,
@@ -1007,60 +1077,227 @@ fn run_shim(runtime: &str, command_name: &str) -> i32 {
         return 1;
     };
 
-    let relative = installed
-        .commands
-        .get(command_name)
-        .cloned()
-        .or_else(|| {
-            let candidate = format!("bin\\{command_name}.exe");
-            installed
-                .path
-                .join(&candidate)
-                .is_file()
-                .then_some(candidate)
-        })
-        .or_else(|| {
-            let candidate = format!("{command_name}.exe");
-            (runtime != "java" && installed.path.join(&candidate).is_file()).then_some(candidate)
-        });
-    let Some(relative) = relative else {
-        eprintln!(
-            "{label} {} ({}) does not provide command {command_name}.",
-            active.version, active.variant
-        );
-        return 1;
+    let executable = if dynamic_script {
+        let candidate = installed
+            .path
+            .join("Scripts")
+            .join(format!("{command_name}.exe"));
+        if !candidate.is_file() {
+            eprintln!(
+                "{label} {} ({}) does not provide command {command_name}. Install the package that provides it in the active Python version and retry.",
+                active.version, active.variant
+            );
+            return 1;
+        }
+        candidate
+    } else {
+        let relative = installed
+            .commands
+            .get(command_name)
+            .cloned()
+            .or_else(|| {
+                let candidate = format!("bin\\{command_name}.exe");
+                installed
+                    .path
+                    .join(&candidate)
+                    .is_file()
+                    .then_some(candidate)
+            })
+            .or_else(|| {
+                let candidate = format!("{command_name}.exe");
+                (runtime != "java" && installed.path.join(&candidate).is_file())
+                    .then_some(candidate)
+            });
+        let Some(relative) = relative else {
+            eprintln!(
+                "{label} {} ({}) does not provide command {command_name}.",
+                active.version, active.variant
+            );
+            return 1;
+        };
+        installed.path.join(relative)
     };
-    let executable = installed.path.join(relative);
 
     if !executable.exists() {
         eprintln!("{label} executable not found: {}", executable.display());
         return 1;
     }
 
-    // npm / npx 的入口是 JS 脚本，由同目录 node.exe 执行，避免依赖 .cmd。
-    let mut command = if executable
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("js"))
-    {
-        let mut command = Command::new(installed.path.join("node.exe"));
-        command.arg(&executable);
-        command
+    let forwarded: Vec<std::ffi::OsString> = env::args_os().skip(1).collect();
+    let refresh_after = runtime == "python"
+        && !dynamic_script
+        && (matches!(command_name, "pip" | "pip3")
+            || (matches!(command_name, "python" | "python3")
+                && python_args_use_pip(&forwarded)));
+
+    if matches!(runtime, "python" | "nodejs" | "maven" | "composer") {
+        if let Err(err) =
+            MirrorSettings::load(install_root).and_then(|settings| settings.sync_files(install_root))
+        {
+            eprintln!("warning: failed to prepare package mirror files: {err}");
+        }
+    }
+
+    let maven_java_home = if runtime == "maven" {
+        let Some(java) = active_installed(&state, "java") else {
+            eprintln!(
+                "Maven requires an active Java runtime. Run `newenv use java <version>` first."
+            );
+            return 1;
+        };
+        Some(java.path.clone())
     } else {
-        Command::new(&executable)
+        None
     };
-    command.args(env::args_os().skip(1));
+
+    let extension = executable.extension();
+    let is_js = extension.is_some_and(|ext| ext.eq_ignore_ascii_case("js"));
+    let is_phar = extension.is_some_and(|ext| ext.eq_ignore_ascii_case("phar"));
+    let is_batch = extension
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"));
+
+    let mut program = executable.clone();
+    let mut args: Vec<std::ffi::OsString> = Vec::new();
+    if is_js {
+        program = installed.path.join("node.exe");
+        args.push(executable.clone().into_os_string());
+    } else if is_phar {
+        let Some(php) = active_installed(&state, "php") else {
+            eprintln!(
+                "Composer requires an active PHP runtime. Run `newenv use php <version>` first."
+            );
+            return 1;
+        };
+        let php_exe = php.path.join("php.exe");
+        if !php_exe.is_file() {
+            eprintln!("PHP executable not found: {}", php_exe.display());
+            return 1;
+        }
+        program = php_exe;
+        args.push(executable.clone().into_os_string());
+    }
+
+    // python-build-standalone ships pip as a module and may not provide
+    // Scripts\pip.exe. Route pip/pip3 through the active interpreter so the
+    // wrapper keeps working after pip upgrades itself.
+    if runtime == "python" && !dynamic_script && matches!(command_name, "pip" | "pip3") {
+        args.push("-m".into());
+        args.push("pip".into());
+    }
+    if runtime == "maven" {
+        if let Ok(Some(_preset)) = MirrorSettings::active_preset_for(install_root, "maven") {
+            let settings = newenv_core::maven_settings_path(install_root);
+            if settings.is_file() {
+                args.push("-s".into());
+                args.push(settings.into_os_string());
+            }
+        }
+    }
+    args.extend(forwarded.iter().cloned());
+
+    let mut command = if is_batch {
+        batch_command(&executable, &args)
+    } else {
+        let mut command = Command::new(&program);
+        command.args(&args);
+        command
+    };
+    if runtime == "maven" {
+        if let Some(java_home) = &maven_java_home {
+            command.env("JAVA_HOME", java_home);
+        }
+    }
+    if runtime == "python" {
+        command.env_remove("PYTHONHOME");
+        let use_pip = !dynamic_script
+            && (matches!(command_name, "pip" | "pip3")
+                || (matches!(command_name, "python" | "python3")
+                    && python_args_use_pip(&forwarded)));
+        if use_pip {
+            if let Ok(Some(preset)) = MirrorSettings::active_preset_for(install_root, "pip") {
+                command.env("PIP_INDEX_URL", preset.url);
+            }
+        }
+    }
+    if runtime == "nodejs" && matches!(command_name, "npm" | "npx") {
+        if let Ok(Some(preset)) = MirrorSettings::active_preset_for(install_root, "npm") {
+            command.env("npm_config_registry", preset.url);
+        }
+    }
+    if runtime == "composer" {
+        if let Ok(Some(_preset)) = MirrorSettings::active_preset_for(install_root, "composer") {
+            let managed_home = newenv_core::composer_home_path(install_root);
+            if env::var_os("COMPOSER_AUTH").is_none() {
+                let original_home = env::var_os("COMPOSER_HOME")
+                    .map(PathBuf::from)
+                    .filter(|path| path != &managed_home)
+                    .or_else(|| env::var_os("APPDATA").map(|path| PathBuf::from(path).join("Composer")));
+                if let Some(home) = original_home {
+                    if let Ok(text) = std::fs::read_to_string(home.join("auth.json")) {
+                        let auth = text.trim();
+                        if !auth.is_empty() {
+                            command.env("COMPOSER_AUTH", auth);
+                        }
+                    }
+                }
+            }
+            command.env("COMPOSER_HOME", &managed_home);
+        }
+    }
     if let Some(capabilities) = newenv_core::runtime_capabilities(runtime) {
         for var in capabilities.shim_env {
             command.env(var, &installed.path);
         }
     }
-    match command.status() {
+    let status = command.status();
+    if refresh_after {
+        if let Err(err) = newenv_core::refresh_python_script_shims(install_root) {
+            eprintln!("warning: failed to refresh Python commands: {err}");
+        }
+    }
+    match status {
         Ok(status) => status.code().unwrap_or(1),
         Err(err) => {
             eprintln!("failed to start {}: {err}", executable.display());
             1
         }
     }
+}
+
+#[cfg(windows)]
+fn batch_command(executable: &Path, args: &[std::ffi::OsString]) -> Command {
+    use std::os::windows::process::CommandExt;
+
+    let comspec = env::var_os("ComSpec").unwrap_or_else(|| "cmd.exe".into());
+    let mut command = Command::new(comspec);
+    let mut line = String::from("\"");
+    line.push_str(&executable.to_string_lossy().replace('"', "\"\""));
+    line.push('"');
+    for arg in args {
+        line.push(' ');
+        line.push('"');
+        line.push_str(&arg.to_string_lossy().replace('"', "\"\""));
+        line.push('"');
+    }
+    command.raw_arg(format!("/D /S /C \"{line}\""));
+    command
+}
+
+#[cfg(not(windows))]
+fn batch_command(executable: &Path, args: &[std::ffi::OsString]) -> Command {
+    let mut command = Command::new("cmd.exe");
+    command.arg("/D").arg("/S").arg("/C").arg(executable).args(args);
+    command
+}
+
+fn active_installed<'a>(
+    state: &'a State,
+    runtime: &str,
+) -> Option<&'a newenv_core::InstalledRuntime> {
+    let key = state.active.get(runtime)?;
+    state.installed.iter().find(|entry| {
+        entry.runtime == runtime && entry.version == key.version && entry.variant == key.variant
+    })
 }
 
 fn display_runtime(runtime: &str) -> &'static str {
@@ -1078,6 +1315,8 @@ fn display_runtime(runtime: &str) -> &'static str {
         "nodejs" => "Node.js",
         "mysql" => "MySQL",
         "llvm-mingw" => "LLVM MinGW",
+        "maven" => "Maven",
+        "composer" => "Composer",
         _ => "Runtime",
     }
 }
@@ -1584,7 +1823,7 @@ fn print_help() {
     println!("Usage:");
     println!("  newenv init [--path=skip|add]");
     println!("  newenv install php <version> [--variant nts-x64]");
-    println!("  newenv install python <version> [--variant embeddable-x64]");
+    println!("  newenv install python <version> [--variant standalone-x64|nuget-x64]");
     println!("  newenv install go <version> [--variant amd64]");
     println!("  newenv install java <version> [--variant temurin-x64]");
     println!("  newenv install nginx <version> [--variant windows-x64]");
@@ -1596,8 +1835,10 @@ fn print_help() {
     println!("  newenv install nodejs <version> [--variant windows-x64]");
     println!("  newenv install mysql <version> [--variant windows-x64]");
     println!("  newenv install llvm-mingw <version> [--variant windows-x64]");
+    println!("  newenv install maven <version> [--variant windows-x64]");
+    println!("  newenv install composer <version> [--variant phar]");
     println!("  newenv use php <version> [--variant nts-x64]");
-    println!("  newenv use python <version> [--variant embeddable-x64]");
+    println!("  newenv use python <version> [--variant standalone-x64|nuget-x64]");
     println!("  newenv use go <version> [--variant amd64]");
     println!("  newenv use java <version> [--variant temurin-x64]");
     println!("  newenv use nginx <version> [--variant windows-x64]");
@@ -1609,8 +1850,10 @@ fn print_help() {
     println!("  newenv use nodejs <version> [--variant windows-x64]");
     println!("  newenv use mysql <version> [--variant windows-x64]");
     println!("  newenv use llvm-mingw <version> [--variant windows-x64]");
+    println!("  newenv use maven <version> [--variant windows-x64]");
+    println!("  newenv use composer <version> [--variant phar]");
     println!("  newenv uninstall php <version> [--variant nts-x64] [--deactivate]");
-    println!("  newenv uninstall python <version> [--variant embeddable-x64] [--deactivate]");
+    println!("  newenv uninstall python <version> [--variant standalone-x64|nuget-x64] [--deactivate]");
     println!("  newenv uninstall go <version> [--variant amd64] [--deactivate]");
     println!("  newenv uninstall java <version> [--variant temurin-x64] [--deactivate]");
     println!("  newenv uninstall nginx <version> [--variant windows-x64] [--deactivate]");
@@ -1622,6 +1865,8 @@ fn print_help() {
     println!("  newenv uninstall nodejs <version> [--variant windows-x64] [--deactivate]");
     println!("  newenv uninstall mysql <version> [--variant windows-x64] [--deactivate]");
     println!("  newenv uninstall llvm-mingw <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv uninstall maven <version> [--variant windows-x64] [--deactivate]");
+    println!("  newenv uninstall composer <version> [--variant phar] [--deactivate]");
     println!("  newenv unuse <runtime>");
     println!("  newenv caddy-site <list|add|edit|remove|enable|disable|start|reload|stop|status> [options]");
     println!("  newenv config show");
@@ -1631,6 +1876,6 @@ fn print_help() {
     println!("  newenv --version");
     println!();
     println!(
-        "Scope: runtime files only; pip/venv, Composer, npm, Maven/Gradle and service management are user-managed."
+        "Scope: Python 3 standalone includes pip/venv and exposes pip/pip3 shims; third-party Scripts .exe commands are shimmed automatically; project dependencies, Gradle and service management remain user-managed."
     );
 }

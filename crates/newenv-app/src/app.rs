@@ -77,6 +77,7 @@ pub struct AppData {
     pub path_contains_bin: bool,
     pub cache_bytes: u64,
     pub cache_enabled: bool,
+    pub mirrors: newenv_core::MirrorSettings,
     pub libraries: Vec<newenv_core::LibraryStatus>,
     pub state: State,
     pub available: BTreeMap<&'static str, Vec<(String, String)>>,
@@ -3280,6 +3281,41 @@ impl AppView {
 
     /// Open an official download page in the system browser. No install is
     /// attempted by NewEnv itself, so the user stays in control of UAC.
+    pub fn set_mirror_preset(
+        &mut self,
+        manager: &'static str,
+        preset: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(data) = self.data.as_ref().ok() else {
+            self.set_message(true, "NewEnv 尚未初始化".into(), cx);
+            return;
+        };
+        let install_root = data.install_root.clone();
+        match newenv_core::MirrorSettings::update_selection(
+            &install_root,
+            manager,
+            preset.as_deref(),
+        ) {
+            Ok(_) => {
+                let label = newenv_core::mirror_manager(manager)
+                    .map(|item| item.label)
+                    .unwrap_or(manager);
+                let text = match preset.as_deref().and_then(|id| newenv_core::mirror_preset(manager, id)) {
+                    Some(preset) => format!("已启用 {label} 镜像：{}", preset.label),
+                    None => format!("已关闭 {label} 镜像，使用官方源"),
+                };
+                self.log_info(&text);
+                self.data = load_data();
+                self.set_message(false, text, cx);
+            }
+            Err(err) => {
+                self.log_error(&format!("保存 {manager} 镜像设置失败：{err}"));
+                self.set_message(true, format!("保存镜像设置失败：{err}"), cx);
+            }
+        }
+    }
+
     pub fn open_external_url(&mut self, url: &str, cx: &mut Context<Self>) {
         self.log_info(&format!("打开外部链接：{url}"));
         cx.open_url(url);
@@ -3419,6 +3455,28 @@ impl AppView {
                 return;
             }
         }
+        if tab == RuntimeTab::Maven {
+            let has_java = self
+                .data
+                .as_ref()
+                .ok()
+                .is_some_and(|data| data.state.active.contains_key("java"));
+            if !has_java {
+                self.set_message(true, "Maven 需要先在「编程语言 → Java」启用一个 Java 版本".into(), cx);
+                return;
+            }
+        }
+        if tab == RuntimeTab::Composer {
+            let has_php = self
+                .data
+                .as_ref()
+                .ok()
+                .is_some_and(|data| data.state.active.contains_key("php"));
+            if !has_php {
+                self.set_message(true, "Composer 需要先在「编程语言 → PHP」启用一个 PHP 版本".into(), cx);
+                return;
+            }
+        }
 
         let mut nginx_switch = None;
         if tab == RuntimeTab::Nginx {
@@ -3474,6 +3532,8 @@ impl AppView {
             RuntimeTab::Node => newenv_core::use_nodejs(version, variant),
             RuntimeTab::MySql => newenv_core::use_mysql(version, variant),
             RuntimeTab::LlvmMingw => newenv_core::use_llvm_mingw(version, variant),
+            RuntimeTab::Maven => newenv_core::use_maven(version, variant),
+            RuntimeTab::Composer => newenv_core::use_composer(version, variant),
         };
 
         match result {
@@ -5476,6 +5536,7 @@ fn ensure_initialized() -> Result<(), String> {
                 newenv_core::ensure_shims(&config.install_root, runtime, &source)
                     .map_err(|e| format!("更新命令入口失败：{e}"))?;
             }
+            let _ = newenv_core::refresh_python_script_shims(&config.install_root);
             newenv_core::config::clear_installer_marker(&config.install_root);
             return Ok(());
         }
@@ -5559,6 +5620,14 @@ fn load_data() -> Result<AppData, String> {
             "llvm-mingw",
             newenv_core::llvm_mingw_version_channels().unwrap_or_default(),
         ),
+        (
+            "maven",
+            newenv_core::maven_version_channels().unwrap_or_default(),
+        ),
+        (
+            "composer",
+            newenv_core::composer_version_channels().unwrap_or_default(),
+        ),
     ]);
 
     let bin_dir = config.bin_dir();
@@ -5570,6 +5639,8 @@ fn load_data() -> Result<AppData, String> {
     let cache_enabled = newenv_core::Settings::load(&config.install_root)
         .map(|settings| settings.cache_enabled)
         .unwrap_or(true);
+    let mirrors = newenv_core::MirrorSettings::load(&config.install_root).unwrap_or_default();
+    let _ = mirrors.sync_files(&config.install_root);
 
     let pending_cleanup = cleanup_pending_partials(&config.install_root);
     let mut downloads = newenv_core::refresh_snapshot(&config.install_root).unwrap_or_default();
@@ -5592,6 +5663,7 @@ fn load_data() -> Result<AppData, String> {
         path_contains_bin,
         cache_bytes,
         cache_enabled,
+        mirrors,
         libraries: newenv_core::library_statuses(),
         state,
         available,

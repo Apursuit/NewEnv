@@ -793,12 +793,12 @@ mod tests {
 
     #[test]
     fn finished_job_shows_peak_speed() {
-        let mut finished = job("python", "3.15.3", "embeddable-x64");
+        let mut finished = job("python", "3.15.3", "standalone-x64");
         finished.status = JobStatus::Finished;
         finished.peak_speed = 3 * 1024 * 1024;
         assert!(job_speed_text(&finished).starts_with("峰值 "));
 
-        let mut running = job("python", "3.15.3", "embeddable-x64");
+        let mut running = job("python", "3.15.3", "standalone-x64");
         running.speed = 2 * 1024 * 1024;
         running.peak_speed = 3 * 1024 * 1024;
         assert_eq!(
@@ -806,7 +806,7 @@ mod tests {
             format!("{} /s", newenv_core::format_bytes(running.speed))
         );
 
-        let mut cached = job("python", "3.15.3", "embeddable-x64");
+        let mut cached = job("python", "3.15.3", "standalone-x64");
         cached.status = JobStatus::Finished;
         assert_eq!(job_speed_text(&cached), "—");
     }

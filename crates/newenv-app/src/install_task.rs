@@ -185,6 +185,10 @@ pub fn spawn(
             "llvm-mingw" => {
                 newenv_core::install_llvm_mingw_with_progress(&version, &variant, &mut sink)
             }
+            "maven" => newenv_core::install_maven_with_progress(&version, &variant, &mut sink),
+            "composer" => {
+                newenv_core::install_composer_with_progress(&version, &variant, &mut sink)
+            }
             _ => unreachable!("runtime is validated by RuntimeTab"),
         };
 
@@ -231,6 +235,8 @@ pub fn spawn_uninstall(
             "nodejs" => newenv_core::uninstall_nodejs(&version, &variant, active),
             "mysql" => newenv_core::uninstall_mysql(&version, &variant, active),
             "llvm-mingw" => newenv_core::uninstall_llvm_mingw(&version, &variant, active),
+            "maven" => newenv_core::uninstall_maven(&version, &variant, active),
+            "composer" => newenv_core::uninstall_composer(&version, &variant, active),
             _ => unreachable!("runtime is validated by RuntimeTab"),
         };
 
@@ -269,7 +275,14 @@ pub fn ensure_shims(runtime: &str, install_root: &Path) -> Vec<String> {
     let source = newenv_core::ensure_binary(install_root, &source).unwrap_or(source);
 
     match newenv_core::ensure_shims(install_root, runtime, &source) {
-        Ok(_) => Vec::new(),
+        Ok(_) => {
+            if runtime == "python" {
+                if let Err(err) = newenv_core::refresh_python_script_shims(install_root) {
+                    return vec![format!("Python 命令刷新失败：{err}")];
+                }
+            }
+            Vec::new()
+        }
         Err(err) => vec![format!("shim 创建失败：{err}")],
     }
 }

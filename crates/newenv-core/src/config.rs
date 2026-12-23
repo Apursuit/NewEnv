@@ -200,6 +200,9 @@ pub fn init(options: InitOptions) -> Result<Config> {
         crate::env::add_path_entry(&install_root.join("bin"))?;
     }
 
+    let mirror_settings = crate::mirrors::MirrorSettings::load(&install_root)?;
+    mirror_settings.sync_files(&install_root)?;
+
     Ok(Config {
         bootstrap_path,
         install_root,
@@ -242,6 +245,7 @@ fn ensure_layout(install_root: &Path) -> Result<()> {
         "cache/downloads",
         "cache/tmp",
         "config",
+        "config/mirrors",
         "logs",
     ] {
         fs::create_dir_all(install_root.join(directory))?;

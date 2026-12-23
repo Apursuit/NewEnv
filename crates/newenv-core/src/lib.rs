@@ -11,6 +11,7 @@ pub mod error;
 pub mod install;
 pub mod logging;
 pub mod manifest;
+pub mod mirrors;
 pub mod php_site;
 pub mod runtime_libs;
 pub mod settings;
@@ -60,26 +61,37 @@ pub use install::{
     InstallObserver, InstallResult, JavaHomeChange, UninstallResult, UseJavaResult,
     deactivate_runtime, install_go,
     install_go_with_progress, install_java, install_java_with_progress, install_llvm_mingw,
-    install_llvm_mingw_with_progress, install_mariadb, install_mariadb_with_progress, install_mysql,
+    install_llvm_mingw_with_progress, install_mariadb, install_mariadb_with_progress, install_maven,
+    install_maven_with_progress, install_mysql,
     install_mysql_with_progress, install_nginx,
     install_nginx_with_progress, install_nodejs, install_nodejs_with_progress, install_php,
     install_php_with_progress, install_postgresql, install_postgresql_with_progress,
     install_python, install_python_with_progress, install_caddy, install_caddy_with_progress,
     install_sqlite, install_sqlite_with_progress, install_tomcat, install_tomcat_with_progress,
+    install_composer, install_composer_with_progress,
     uninstall_caddy, uninstall_go, uninstall_java, uninstall_llvm_mingw, uninstall_mariadb,
+    uninstall_maven, uninstall_composer,
     uninstall_mysql, uninstall_nginx, uninstall_nodejs, uninstall_php, uninstall_postgresql,
     uninstall_python, uninstall_sqlite, uninstall_tomcat, use_caddy, use_go, use_java,
-    use_llvm_mingw, use_mariadb, use_mysql, use_nginx, use_nodejs, use_php, use_postgresql,
+    use_llvm_mingw, use_mariadb, use_maven, use_composer, use_mysql, use_nginx, use_nodejs, use_php, use_postgresql,
     use_python, use_sqlite, use_tomcat,
 };
 pub use logging::{Logs, clear_log, clear_logs, log_error, log_info, read_logs};
+pub use mirrors::{
+    MIRROR_MANAGERS, MirrorManager, MirrorPreset, MirrorSettings, composer_config_path,
+    composer_home_path, maven_settings_path, mirror_manager, mirror_preset, mirrors_dir,
+    mirrors_settings_path, npm_config_path, pip_config_path,
+};
 pub use runtime_libs::{
     LibraryStatus, RUNTIME_LIBRARIES, RuntimeLibrary, is_library_installed, library_statuses,
 };
 pub use php_site::SitePhpConfig;
 pub use manifest::{
     ArtifactSpec, SourceSpec, go_artifact, go_version_channels, java_artifact,
-    java_version_channels, llvm_mingw_artifact, llvm_mingw_version_channels, mariadb_artifact,
+    java_version_channels, llvm_mingw_artifact, llvm_mingw_version_channels,
+    composer_artifact, composer_version_channels,
+    maven_artifact, maven_version_channels,
+    mariadb_artifact,
     mariadb_version_channels, mysql_artifact,
     mysql_version_channels, nginx_artifact, nginx_version_channels, nodejs_artifact,
     nodejs_version_channels, php_artifact, php_version_channels, postgresql_artifact,
@@ -89,7 +101,10 @@ pub use manifest::{
     caddy_artifact, caddy_version_channels,
 };
 pub use settings::Settings;
-pub use shim::{command_names, ensure_binary, ensure_shims, find_shim_source};
+pub use shim::{
+    PythonScriptRefresh, command_names, ensure_binary, ensure_shims, find_shim_source,
+    is_python_script_shim, python_script_shims_path, refresh_python_script_shims,
+};
 pub use source::{
     SourceDescriptor, SourceDisplayParts, SourceProbe, format_source_label, source_descriptor,
     source_display_parts, source_host,

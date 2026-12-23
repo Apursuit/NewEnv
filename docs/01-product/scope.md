@@ -29,7 +29,9 @@
 - 下载过程展示进度、速度、当前来源；
 - 下载完成后自动校验 SHA-256，校验失败给出错误并允许重试/换源；
 - 解压成功后写入安装记录，版本出现在“已安装未激活”状态；
-- 只保证运行时本体可运行；pip/venv、Composer 等包管理器由用户自行准备，NewEnv 不检测、不安装、不生成对应 shim；
+- Python 3.11–3.15 的 `standalone-x64` 包含 pip/venv，并提供 `pip` / `pip3` shim；Python 2.7.18 保留 legacy `nuget-x64`（包含旧版 pip，不提供标准库 venv，仅提供 `pip`）；NewEnv 会为已安装 Python 版本 `Scripts` 目录中的第三方 `.exe` 命令生成动态 shim（按 active 版本解析，支持自动刷新/清理），但不管理项目依赖和项目 `.venv`；
+- 「环境 → 开发工具」支持 Maven 与 Composer 多版本安装、启用、停用和卸载：`mvn` shim 通过 `cmd.exe` 启动并依赖当前启用的 Java，`composer` shim 通过当前启用的 PHP 执行 `composer.phar`；
+- 「设置 → 包管理器加速」为 pip/npm/Maven/Composer 提供国内镜像预设，配置保存到 `config/mirrors.json` 并在 `config/mirrors/` 生成各工具配置，仅通过 NewEnv shim 生效；项目级 `.npmrc`、`composer.json`、Maven 私有仓库认证等仍由用户负责；
 - 安装不自动改变 active；用户可在安装完成后显式点击“启用此版本”或运行 `newenv use`；
 - 安装过程中取消，不留下半安装状态；
 - 安装完成后可打开版本目录。

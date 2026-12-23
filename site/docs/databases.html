@@ -60,7 +60,7 @@
         "mainEntityOfPage": "https://newenv.the0n3.top/docs/databases.html",
         "inLanguage": "zh-CN",
         "datePublished": "2026-12-20",
-        "dateModified": "2026-12-20",
+        "dateModified": "2026-12-23",
         "author": {
           "@id": "https://newenv.the0n3.top/#publisher"
         },
@@ -201,42 +201,14 @@
 
         <div class="docs-prose">
           <h2>支持的数据库</h2>
-
-          <div class="table-wrap" role="region" aria-label="支持的数据库" tabindex="0">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">引擎</th>
-                  <th scope="col">说明</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>MySQL</td>
-                  <td>初始化、启动/重启/停止、数据库与用户管理、端口和监听地址配置</td>
-                </tr>
-                <tr>
-                  <td>MariaDB</td>
-                  <td>初始化、启动/重启/停止、数据库与用户管理、端口和监听地址配置</td>
-                </tr>
-                <tr>
-                  <td>PostgreSQL</td>
-                  <td>初始化、启动/重启/停止、数据库与用户管理、端口和监听地址配置</td>
-                </tr>
-                <tr>
-                  <td>SQLite</td>
-                  <td>在「环境」页安装和管理，不在「数据库」页提供实例服务管理</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <p>支持 MySQL、MariaDB、PostgreSQL 本地实例的初始化、启停、数据库与用户管理、端口和监听地址配置；SQLite 在「环境」页安装和管理。</p>
 
           <h2>首次使用流程</h2>
           <ol>
-            <li>在「环境」页的<strong>数据库</strong>分类中安装需要使用的 MySQL、MariaDB 或 PostgreSQL 版本。</li>
-            <li>打开左侧的「数据库」页面，在顶部选择对应引擎，并从版本下拉框中选择已安装的版本。</li>
-            <li>点击「启动」。首次启动某个版本时，NewEnv 会自动完成该版本的数据目录和系统表初始化，期间版本状态会显示为「初始化中」，等待完成即可。</li>
-            <li>初始化并启动后，可以在「数据库」「用户」「配置」三个标签页中进行管理。</li>
+            <li>在「环境 → 数据库」安装需要的 MySQL、MariaDB 或 PostgreSQL 版本。</li>
+            <li>在「数据库」页选择引擎和已安装的版本。</li>
+            <li>点击「启动」，首次启动会自动初始化数据目录和系统表。</li>
+            <li>在「数据库」「用户」「配置」标签页中管理。</li>
           </ol>
 
           <div class="callout">
@@ -257,15 +229,15 @@
               <tbody>
                 <tr>
                   <td>数据库</td>
-                  <td>查看当前版本的数据库列表，点击「+ 新建数据库」创建新数据库，按界面提示填写数据库名称、所有者或绑定用户等信息；也可以删除不再需要的数据库。</td>
+                  <td>查看、新建和删除数据库；新建时按提示填写名称、所有者或绑定用户。</td>
                 </tr>
                 <tr>
                   <td>用户</td>
-                  <td>点击「+ 新建用户」创建数据库用户，按提示设置用户名和密码；已有用户可以修改密码或删除。</td>
+                  <td>新建、修改密码或删除数据库用户。</td>
                 </tr>
                 <tr>
                   <td>配置</td>
-                  <td>修改数据库端口和监听地址，点击「应用」保存配置；如果数据库正在运行，按提示重启或等待服务重启后使配置生效。</td>
+                  <td>修改端口和监听地址，点击「应用」保存；运行中的数据库按提示重启生效。</td>
                 </tr>
               </tbody>
             </table>
@@ -275,20 +247,20 @@
 
           <h2>版本隔离与数据位置</h2>
           <ul>
-            <li>每个数据库引擎会按<strong>完整版本</strong>隔离数据、配置、凭据和日志，不同版本的数据目录互不影响。</li>
-            <li>切换数据库版本<strong>不会自动迁移数据</strong>。切换后看到的是目标版本自己的数据库，请先停止当前实例再切换。</li>
-            <li>在应用内卸载某个数据库版本会保留该版本对应的数据文件，但不会把数据自动迁移到其他版本。</li>
+            <li>每个引擎按<strong>完整版本</strong>隔离数据、配置、凭据和日志。</li>
+            <li>切换版本<strong>不会自动迁移数据</strong>，请先停止当前实例再切换。</li>
+            <li>应用内卸载某个数据库版本会保留其数据文件。</li>
           </ul>
 
           <h2>监听地址与凭据安全</h2>
           <ul>
-            <li><code>127.0.0.1</code> 仅允许本机连接；<code>0.0.0.0</code> 会监听所有网卡，局域网内其他设备也可能访问，请设置足够强的密码并确认网络环境可信。</li>
-            <li>使用应用连接数据库时，主机填写 <code>127.0.0.1</code>，端口填写「配置」标签页中显示的端口，并使用在「用户」标签页创建或修改的账号密码。</li>
+            <li><code>127.0.0.1</code> 仅允许本机连接；需要局域网访问时选择 <code>0.0.0.0</code>，并设置用户密码。</li>
+            <li>连接时主机填 <code>127.0.0.1</code>，端口和账号密码分别在「配置」「用户」标签页查看。</li>
           </ul>
 
           <div class="callout callout-warn">
-            <span class="callout-title">本地配置包含明文凭据</span>
-            <p>NewEnv 的本地数据库配置包含明文保存的凭据。分享日志、截图、配置或整目录备份前，请先移除密码和令牌，并妥善保管数据库数据与备份文件。</p>
+            <span class="callout-title">配置中包含数据库密码</span>
+            <p>分享日志、截图或备份前，请先移除其中的数据库密码。</p>
           </div>
         </div>
 
@@ -303,7 +275,7 @@
           </a>
         </nav>
 
-        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-20</p>
+        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-23</p>
       </article>
     </div>
   </main>

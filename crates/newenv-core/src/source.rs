@@ -434,20 +434,20 @@ mod tests {
     fn live_probe_python_sources() {
         let sources = vec![
             SourceSpec {
-                id: "official".into(),
-                url: "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embeddable-amd64.zip"
+                id: "proxy".into(),
+                url: "https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download/20250529/cpython-3.12.10%2B20250529-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
                     .into(),
                 priority: 10,
             },
             SourceSpec {
-                id: "ustc".into(),
-                url: "https://mirrors.ustc.edu.cn/python/3.12.10/python-3.12.10-embeddable-amd64.zip"
+                id: "npmmirror".into(),
+                url: "https://cdn.npmmirror.com/binaries/python-build-standalone/20250529/cpython-3.12.10%2B20250529-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
                     .into(),
                 priority: 20,
             },
             SourceSpec {
-                id: "tuna".into(),
-                url: "https://mirrors.tuna.tsinghua.edu.cn/python/3.12.10/python-3.12.10-embeddable-amd64.zip".into(),
+                id: "official".into(),
+                url: "https://github.com/astral-sh/python-build-standalone/releases/download/20250529/cpython-3.12.10%2B20250529-x86_64-pc-windows-msvc-install_only_stripped.tar.gz".into(),
                 priority: 30,
             },
         ];

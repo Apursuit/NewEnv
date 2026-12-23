@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NewEnv — Windows 本地开发环境管理器</title>
   <meta name="description" content="NewEnv 是一个使用 Rust + GPUI 构建的轻量级 Windows 本地开发环境管理器。统一管理多版本运行时、Nginx / Caddy / Tomcat 站点和 MySQL / MariaDB / PostgreSQL 数据库。">
-  <meta name="keywords" content="NewEnv, Windows, 开发环境, Rust, GPUI, Python, Node.js, Java, Go, PHP, Nginx, Caddy, Tomcat, MySQL, MariaDB, PostgreSQL">
+  <meta name="keywords" content="NewEnv, Windows, 开发环境, Rust, GPUI, Python, Node.js, Java, Go, PHP, Maven, Composer, pip, npm, Nginx, Caddy, Tomcat, MySQL, MariaDB, PostgreSQL">
   <meta name="theme-color" content="#16a34a">
   <link rel="canonical" href="https://newenv.the0n3.top/">
   <link rel="icon" href="assets/newenv.ico" type="image/x-icon">
@@ -69,7 +69,7 @@
           "@id": "https://newenv.the0n3.top/#software"
         },
         "primaryImageOfPage": "https://newenv.the0n3.top/assets/img/light.png",
-        "dateModified": "2026-12-20"
+        "dateModified": "2026-12-23"
       },
       {
         "@type": "SoftwareApplication",
@@ -98,8 +98,9 @@
           "https://newenv.the0n3.top/assets/img/download.png"
         ],
         "featureList": [
-          "Rust + GPUI 原生 Windows 桌面应用，不依赖 Electron 或 WebView，安装包约 17.1 MB，启动后空载应用内存约 22 MB",
-          "Python、Node.js、Java、Go、PHP、LLVM MinGW（C/C++ 工具链）多版本共存与切换",
+          "Rust + GPUI 原生 Windows 桌面应用，安装包约 17.1 MB，启动后空载应用内存约 22 MB",
+          "Python、Node.js、Java、Go、PHP、LLVM MinGW（C/C++ 工具链）多版本共存与切换，支持 Maven 与 Composer 开发工具管理",
+          "pip、npm、Maven、Composer 国内镜像加速配置，通过 shim 自动应用",
           "Nginx、Caddy、Tomcat 本地站点管理",
           "Nginx 站点级 php.ini 与扩展配置",
           "MySQL、MariaDB、PostgreSQL 本地数据库实例管理与 SQLite 工具管理",
@@ -227,10 +228,6 @@
           <figure class="hero-shot hero-shot-front">
             <img src="assets/img/light.png" alt="NewEnv 浅色主题概览" width="1098" height="758">
           </figure>
-          <div class="floating-pill pill-top">
-            <span class="pulse-dot"></span>
-            无 Electron / WebView
-          </div>
         </div>
       </div>
     </section>
@@ -241,7 +238,7 @@
           <div class="lightweight-intro">
             <span class="section-kicker">LIGHTWEIGHT BY DESIGN</span>
             <h2>轻量低占用，用数字说话</h2>
-            <p>原生 Rust + GPUI 桌面应用，不依赖 Electron 或 WebView，也不捆绑运行时。</p>
+            <p>原生 Rust + GPUI 桌面应用，启动快、占用低，也不捆绑运行时。</p>
           </div>
           <dl class="lightweight-metrics">
             <div class="metric">
@@ -253,16 +250,12 @@
               <dd><strong>≈22</strong><span>MB</span></dd>
             </div>
             <div class="metric">
-              <dt>Windows 服务</dt>
-              <dd><strong>0</strong><span>个</span></dd>
-            </div>
-            <div class="metric">
               <dt>捆绑运行时</dt>
               <dd><strong>0</strong><span>个</span></dd>
             </div>
           </dl>
         </div>
-        <p class="lightweight-note">安装包大小以 v0.1.0 构建产物为准；内存为启动后空载时的应用内存读数，实际占用取决于系统环境以及正在运行的运行时、Web 站点和数据库服务。</p>
+        <p class="lightweight-note">数据为 v0.1.0 实测值，实际占用随已启用的运行时和服务变化。</p>
       </div>
     </section>
 
@@ -282,7 +275,7 @@
               </svg>
             </div>
             <h3>多版本运行时共存</h3>
-            <p>同时安装多个版本，按需启用和切换。安装完成后不会自动启用，也不会擅自改变当前环境。</p>
+            <p>同时安装多个版本，按需启用和切换。安装完成后点击「启用」即可切换当前版本。</p>
             <div class="runtime-grid" aria-label="支持的运行时">
               <span class="runtime-chip"><img src="assets/logos/python.png" alt="" width="22" height="22">Python</span>
               <span class="runtime-chip"><img src="assets/logos/nodejs.png" alt="" width="22" height="22">Node.js</span>
@@ -290,6 +283,8 @@
               <span class="runtime-chip"><img src="assets/logos/go.png" alt="" width="22" height="22">Go</span>
               <span class="runtime-chip"><img src="assets/logos/php.png" alt="" width="22" height="22">PHP</span>
               <span class="runtime-chip" title="LLVM MinGW（C/C++ 工具链）"><img src="assets/logos/llvm-mingw.png" alt="" width="22" height="22">LLVM MinGW</span>
+              <span class="runtime-chip"><img src="assets/logos/maven.png" alt="" width="22" height="22">Maven</span>
+              <span class="runtime-chip"><img src="assets/logos/composer.png" alt="" width="22" height="22">Composer</span>
             </div>
           </article>
 
@@ -333,7 +328,7 @@
               <div class="demo-top"><span class="demo-name">Python 3.15.3</span><span class="demo-id">#12</span></div>
               <div class="demo-progress"><span></span></div>
               <div class="demo-bottom">
-                <span>官网：Python（python.org）</span>
+                <span>下载源：npmmirror（cdn.npmmirror.com）</span>
                 <span class="demo-status">已完成</span>
                 <span class="demo-action">启用</span>
               </div>
@@ -358,7 +353,7 @@
               </svg>
             </div>
             <h3>可控、可恢复</h3>
-            <p>Nginx 配置保存前自动校验，失败时回滚；应用日志与错误日志分开记录，方便定位问题；卸载前会要求明确确认，并提示先备份需要保留的本地数据。</p>
+            <p>Nginx 配置保存前自动校验，失败时回滚；应用日志与错误日志分开记录，方便定位问题。</p>
           </article>
         </div>
       </div>
@@ -423,7 +418,7 @@
 
           <div class="release-note">
             <strong>说明</strong>
-            <p>安装包未签名，首次运行可能触发 SmartScreen 提示。卸载 NewEnv 会删除安装目录中的运行时、数据库、配置和日志，请在卸载前自行备份需要保留的数据。</p>
+            <p>安装包尚未进行代码签名，首次运行 Windows 可能显示 SmartScreen 提示：点击「更多信息 → 仍要运行」即可继续。SHA-256 校验值可复制，用于需要核对下载来源时。</p>
           </div>
         </div>
 

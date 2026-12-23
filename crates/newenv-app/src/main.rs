@@ -12,7 +12,7 @@ use gpui_kit::{
     *,
 };
 
-const LOGO_PATHS: [&str; 13] = [
+const LOGO_PATHS: [&str; 15] = [
     "logos/php.png",
     "logos/python.png",
     "logos/go.png",
@@ -26,6 +26,8 @@ const LOGO_PATHS: [&str; 13] = [
     "logos/nodejs.png",
     "logos/mysql.png",
     "logos/llvm-mingw.png",
+    "logos/maven.png",
+    "logos/composer.png",
 ];
 
 struct AppAssets;
@@ -74,6 +76,12 @@ impl AssetSource for AppAssets {
             )))),
             "logos/llvm-mingw.png" => Ok(Some(Cow::Borrowed(include_bytes!(
                 "../../../assets/logos/llvm-mingw.png"
+            )))),
+            "logos/maven.png" => Ok(Some(Cow::Borrowed(include_bytes!(
+                "../../../assets/logos/maven.png"
+            )))),
+            "logos/composer.png" => Ok(Some(Cow::Borrowed(include_bytes!(
+                "../../../assets/logos/composer.png"
             )))),
             _ => assets::AllAssets.load(path),
         }

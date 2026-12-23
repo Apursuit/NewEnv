@@ -63,8 +63,8 @@ php8ts.dll / php8.dll 等
 ### 3.4 安装后配置
 
 1. 若 `php.ini` 不存在，复制 `php.ini-development` 为 `php.ini`；
-2. 保持 `extension_dir = "ext"`；
-3. 默认不启用额外扩展；该版本目录下的 `php.ini` 继续作为 PHP CLI 和未启用站点独立配置时的共享默认配置；
+2. 取消注释或追加 `extension_dir = "ext"` 以及 Composer/PHP CLI 常用扩展 `openssl`、`mbstring`、`zip`、`fileinfo`；已有用户自定义配置不会被覆盖；
+3. 该版本目录下的 `php.ini` 继续作为 PHP CLI 和未启用站点独立配置时的共享默认配置；
 4. 不修改用户全局 `PHPRC`；PHP CLI 默认查找可执行文件同目录的 `php.ini`；
 5. 站点级配置（`newenv-core::php_site`）：站点 `php.config.managed=true` 时基于对应版本 `php.ini` 生成 `<install_root>\config\php\<site-id>\php.ini`，注释基础配置中被托管的扩展/常用项行并追加站点值，写入绝对 `extension_dir`、所选 `extension`/`zend_extension`；启动该站点 `php-cgi` 时将 `PHPRC` 指向站点配置目录；保存前执行字段校验和 `php.exe` 预检，失败回滚。
 
@@ -119,98 +119,91 @@ php -v
 
 ## 4. Python
 
-**MVP 决策**：Python 3 使用官方 Windows **embeddable zip**（manifest 含 stable 3.15.3 / 3.14.11 / 3.13.17 / 3.12.10 / 3.11.9，以及 legacy 3.10.11 / 3.9.13 / 3.8.10 / 3.7.9 / 3.6.8 / 3.5.4），符合“绿色、解压即用、不管理 pip/venv”的范围。Python 2.7.18 官方不提供 embeddable zip，采用 Python Software Foundation 发布的官方 NuGet 包 `python2`（`.nupkg` 即 zip，`nuget-x64`，legacy）。python-build-standalone / 官方 MSI 安装包保留为后续评估。
+**决策（2026-12-23 更新）**：Python 3 仅保留 **python-build-standalone** 提供 Windows x64 `install_only_stripped` 的版本：3.15.3 / 3.14.11 / 3.13.17 / 3.12.10 / 3.11.9（variant `standalone-x64`，`tar.gz`，`stripPrefix: "python/"`）。来源为 gh-proxy、npmmirror、南京大学镜像、兰州大学镜像与官方 GitHub Releases（覆盖见 4.1.1）。不再提供 `embeddable-x64` 与 Python 3.5–3.10 legacy 版本。Python 2.7.18 保留 PSF 官方 NuGet 包 `python2`（`nuget-x64`）。它提供 pip、venv、ensurepip、完整标准库、头文件、导入库与 Tcl/Tk，同时继续沿用归档解压、staging、smoke check 与原子重命名安装模型，不执行安装器、不写注册表。
 
-### 4.1 发行方式候选
+官方安装包仍不作为默认或首期选项：它会写注册表、开始菜单/卸载项，并破坏 NewEnv 单一目录、事务式安装和干净卸载的模型。
 
-| 方案 | 绿色 | 运行时本体 | 官方来源 | 国内镜像 | 首期结论 |
-|---|---|---|---|---|---|
-| 官方 embeddable zip | 是 | `python.exe` 可用；不含包管理器 | 是 | TUNA 实测可用（3.5–3.15） | **Python 3 已选** |
-| 官方 NuGet 包 | 是 | `python.exe` 可用；含标准库，不含包管理器 | 是（PSF 发布） | NuGet 官方 + nuget.azure.cn 实测可用 | **Python 2.7.18 已选** |
-| python-build-standalone | 是 | `python.exe` 可用 | 第三方构建（Astral） | GitHub，需代理/镜像 | 后续候选 |
-| 官方安装包 | 否 | 完整 | 是 | python.org | 首期排除 |
+### 4.1 发行方式
 
-**D-03 说明**：Python 3 使用官方 embeddable 3.5.4–3.15.3（3.5–3.10 legacy，3.11–3.15 stable），Python 2.7.18 使用官方 NuGet 包 `python2`（legacy）；**不验证 pip/venv/ssl/sqlite3**，包管理器由用户负责；Python 2.7 需要用户自行安装 VC++ 2008 x64 运行库（MSVCR90.dll）。
+| 方案 | 绿色/单目录 | 运行时本体 | 来源 | 结论 |
+|---|---|---|---|---|
+| python-build-standalone `install_only_stripped` | 是 | CPython：pip/venv/ensurepip/头文件/Tcl/Tk；仅移除 PDB 调试符号 | 第三方构建（Astral）；gh-proxy + npmmirror + NJU/LZU + GitHub 官方 | **Python 3 唯一发行方式（`standalone-x64`）** |
+| 官方 NuGet 包 | 是 | `python.exe` 可用；含标准库与旧版 pip，不含 venv | 是（PSF 发布） | **Python 2.7.18（`nuget-x64`，legacy）** |
+| 官方安装包 | 否 | 完整 | 是 | 不采用（写注册表/卸载项，破坏单目录与事务安装） |
 
-### 4.1.1 下载来源
+**D-03 说明**：Python 3 使用 python-build-standalone `install_only_stripped`；Python 2.7.18 使用官方 NuGet，需要用户自行安装 VC++ 2008 x64 运行库（MSVCR90.dll）。Python 3 的 smoke check 验证 `python -V`、`python -m pip --version` 与 `python -m venv --help`；Python 2.7.18 验证 `python -V` 与 `python -m pip --version`，不检查 venv。
 
-| 来源 ID | 地址 | 状态（2026-12-15 抽查） |
+### 4.1.1 stable standalone 资源（2026-12-23 WSL 下载核对）
+
+| Python | Release tag | 字节数 | SHA-256 |
+|---|---|---|---:|
+| 3.15.3 | 20261215 | 24,898,044 | `54093039080d089b12c3f769ce81cbe7f5b1508de1b228acd9f336d5d41d01ae` |
+| 3.14.11 | 20261215 | 23,771,439 | `2f672c11688b2da2978d8cdad544ae6b8260e015a913f0890b57855da0d7a69d` |
+| 3.13.17 | 20261021 | 21,986,637 | `56cde3b1a1dcc36576753cb408ee0c3568d211baafa0eee40423adc147c480f2` |
+| 3.12.10 | 20250529 | 21,172,386 | `ca22a9a9e64ecab6d0b5de7cdf8b679ccaa41e9def6aaa2b4aaa6bb23ec7aaba` |
+| 3.11.9 | 20240814 | 25,072,044 | `8ac54a8d711ef0d49b62a2c3521c2d0403f1b221dc9d84c5f85fe48903e82523` |
+
+- 文件名格式：`cpython-<version>+<tag>-x86_64-pc-windows-msvc-install_only_stripped.tar.gz`；
+- 来源：`proxy`（`https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download/...`，priority 10，cn）、`npmmirror`（`https://cdn.npmmirror.com/binaries/python-build-standalone/...`，priority 20，cn，全部 5 个版本）、`nju`（`https://mirror.nju.edu.cn/github-release/astral-sh/python-build-standalone/...`，priority 30，cn，3.15.3 / 3.14.11 / 3.13.17）、`lzu`（`https://mirror.lzu.edu.cn/github-release/astral-sh/python-build-standalone/...`，priority 40，cn，3.15.3 / 3.14.11 / 3.13.17）与 `official`（GitHub Releases，priority 50，global）；
+- 全部 5 个归档经 WSL 从 gh-proxy 下载并核对 SHA-256 与字节数；npmmirror 全部 5 个、NJU/LZU 对应 3 个版本也已逐一核对 SHA-256 与字节数一致；解压清单确认顶层 `python/`，仅普通文件、无符号链接、无 PDB、无 `._pth`，包含 `python.exe`、`python3.dll`、`Lib/site-packages/pip`、`Lib/venv`、`Lib/ensurepip`、`include/Python.h`、`libs/`、`tcl/`、`DLLs/_ssl.pyd`、`DLLs/_sqlite3.pyd` 和 `vcruntime140.dll`；
+- 归档内 `Scripts/` 仅有占位文件 `.empty`，不包含 `Scripts\pip.exe`；pip 以模块形式存在。
+
+### 4.1.2 Python 2.7.18 下载来源
+
+| 来源 ID | 地址 | 状态 |
 |---|---|---|
-| `official` | `https://www.python.org/ftp/python/` | 可用（3.5.4–3.15.3 均有对应 embed zip；3.11.10+/3.12.11+/3.13.18 无 Windows 二进制） |
-| `ustc` | `https://mirrors.ustc.edu.cn/python/` | 存量 Python 条目使用；本次验证环境返回 403，新增条目暂只用官方 + TUNA |
-| `tuna` | `https://mirrors.tuna.tsinghua.edu.cn/python/` | 可用，支持 Range；3.5.4–3.15.3 全部存在（含 `embed-amd64` 与 `embeddable-amd64`） |
 | `nuget` | `https://api.nuget.org/v3-flatcontainer/` | 官方 NuGet；`python2` 2.7.18 可用（实际跳转到 nuget.azure.cn） |
 | `nuget-cn` | `https://nuget.azure.cn/v3-flatcontainer/` | 可用；`python2.2.7.18.nupkg` 与官方跳转结果逐字节一致 |
-| `huaweicloud` | `https://mirrors.huaweicloud.com/python/` | 3.15.3 / 3.14.11 / 3.13.17 / 3.10.11 / 3.9.13 / 3.8.10 / 3.7.9 / 3.6.8 / 3.5.4 逐字节一致；3.12.10 / 3.11.9 字节不一致，未收录 |
-| `bfsu` | `https://mirrors.bfsu.edu.cn/python/` | 可用，支持 Range；3.5.4–3.15.3 全部逐字节一致 |
-| `nju` | `https://mirror.nju.edu.cn/python/` | 可用，支持 Range；3.5.4–3.15.3 全部逐字节一致 |
-| `aliyun` | `https://mirrors.aliyun.com/python-release/windows/` | 3.5.4–3.10.11 逐字节一致；3.11+ 只提供 `embed-amd64` 旧别名且字节与 `embeddable-amd64` 不一致，未收录 |
 
-> 其他云商/门户：腾讯云 `https://mirrors.cloud.tencent.com/python/` 为空目录，网易 `mirrors.163.com/python/` 404，搜狐 `mirrors.sohu.com/python/` 403；均未收录。浙大 `mirrors.zju.edu.cn/python/` 目录存在但下载超时不稳定，暂未收录。USTC 存量条目保留，本次验证环境返回 403，新增条目未加 USTC。
-
-文件名以 manifest 为准（3.5.4–3.10.11 是 `embed-amd64`，3.11.9+ 是 `embeddable-amd64`）；Python 2.7.18 是 `python2.2.7.18.nupkg`。
-
-镜像分配（所有收录源均已用 WSL 下载并逐字节核对 SHA-256 与大小）：
-
-- 3.15.3：`official` + `tuna` + `huaweicloud` + `bfsu` + `nju`
-- 3.14.11 / 3.13.17：`official` + `ustc` + `tuna` + `huaweicloud` + `bfsu` + `nju`
-- 3.12.10 / 3.11.9：`official` + `ustc` + `tuna` + `bfsu` + `nju`（华为云字节不一致，不含华为云）
-- 3.10.11：`official` + `ustc` + `tuna` + `huaweicloud` + `bfsu` + `nju` + `aliyun`
-- 3.5.4–3.9.13（legacy）：`official` + `tuna` + `huaweicloud` + `bfsu` + `nju` + `aliyun`
-- 2.7.18：`nuget` + `nuget-cn`（Python 2 无官方 embeddable zip，也没有对应的 python.org 镜像文件）
-
-> 注意：npmmirror 的 Python zip 与官方**字节不一致**（重新打包，大小相差几十字节），未收录。镜像必须与官方文件逐字节一致才能进入 manifest。
+文件名：`python2.2.7.18.nupkg`（`stripPrefix: tools/`）。
 
 ### 4.2 压缩包布局
 
 - NuGet `.nupkg` 本质是 zip，Python 位于 `tools/`，`stripPrefix: "tools/"`；解压时忽略 `tools/` 之外的包元数据（`_rels/`、`package/`、`*.nuspec`、`[Content_Types].xml`、`.signature.p7s`），其余条目仍严格要求匹配 `stripPrefix`；
-- python-build-standalone `install_only` 包通常有顶层 `python/`，`stripPrefix: "python/"`；
-- embeddable zip 文件直接位于根目录，不含包管理器；pip/venv 由用户负责。
+- python-build-standalone `install_only_stripped` 为 `tar.gz`，顶层目录 `python/`，`stripPrefix: "python/"`；解压器拒绝绝对路径、`..`、符号链接/硬链接和非普通文件；
+- 所有归档继续使用统一下载缓存、`.part` 断点续传、大小与 SHA-256 校验、staging 解压和原子重命名。
 
-实际布局以 M0 验证为准，manifest 的 `stripPrefix` 必须与之匹配。
+### 4.3 安装后配置与验证
 
-### 4.3 安装后配置
-
-1. 确认 `python.exe` 可运行；
-2. 不检测、不安装 pip/venv；发行包自带则按原样保留，不承诺可用；
-3. 不修改用户全局 `PYTHONHOME` / `PYTHONPATH`；
-4. 若检测到用户已设置 `PYTHONHOME`，给出警告（可能导致版本错乱），但不擅自删除。
+1. 所有 Python 版本都执行 `python.exe -V`；
+2. Python 3 还执行 `python.exe -m pip --version` 与 `python.exe -m venv --help`，并确保 `Scripts/` 目录存在；
+3. Python 2.7.18 还执行 `python.exe -m pip --version`，不执行 venv 验证；
+4. 不修改用户全局 `PYTHONHOME` / `PYTHONPATH`；Python shim 启动子进程时移除继承的 `PYTHONHOME`，避免宿主环境影响私有 standalone 运行时；`PYTHONPATH` 保持用户设置；
+5. Python 2.7.18 仍需要 VC++ 2008 x64 运行库（MSVCR90.dll）；缺失时 smoke check 失败并给出提示。
 
 ### 4.4 shim
 
 | shim | 目标 | 环境变量 |
 |---|---|---|
-| `python.exe` | `python.exe` | 无 |
-| `python3.exe` | `python.exe` | 无（如平台/包支持） |
+| `python.exe` | 当前 active 版本的 `python.exe` | 无（移除 `PYTHONHOME`） |
+| `python3.exe` | `python.exe` | Python 3 提供命令映射 |
+| `pip.exe` | `python.exe -m pip` | Python 3 与 Python 2.7.18 提供命令映射 |
+| `pip3.exe` | `python.exe -m pip` | 仅 Python 3 提供命令映射 |
 
-注意：不创建 `pip.exe`/`pip3.exe` 等包管理器 shim；用户需要使用 pip 时自行处理。Python 3 版本安装时按目录内 `python3.dll` 生成 `python` 与 `python3` 两条命令映射；Python 2.7.18 只有 `python` 映射，active 为 Python 2 时 `python3.exe` shim 提示当前版本不提供该命令。
+- Python 3 版本按目录内 `python3.dll` 生成 `python` / `python3` 命令映射；Python 2.7.18 只有 `python` 映射；
+- Python 版本（存在 `Lib/site-packages/pip`）在安装记录的 `commands` 中增加 `pip`，Python 3 额外增加 `pip3`，都指向 `python.exe`；shim 检测到命令名为 `pip`/`pip3` 时追加 `-m pip` 参数，因此升级 pip 后仍有效，也不需要生成 `.cmd` 包装器；
+- active 版本不提供对应命令时给出通用提示，不再按发行方式区分提示文案；
+- 第三方 `Scripts` 动态 shim：`refresh_python_script_shims()` 扫描所有已安装 Python 版本 `Scripts` 下的 `.exe`（归一化为小写命令名，跳过空白/非法名、静态保留命令与用户已有同名文件），在 `bin` 生成 `newenv.exe` 硬链接/副本，并把托管命令列表写入 `config/python-script-shims.json`（由 `util::lock`/`read_protected`/`write_protected` 保护）。动态命令是所有已安装 Python 版本的并集；执行时按 active 版本查找 `Scripts\<command>.exe`，active 版本没有对应包时给出明确错误。当前只支持 `.exe`，不处理 `.cmd`/`.bat`、`.ps1` 或项目 `.venv`；
+- 刷新触发：NewEnv `pip`/`pip3` shim 退出后自动刷新；`python`/`python3` 检测到 `-m pip` / `-m ensurepip` 后自动刷新；`apply::reconcile`（启用/停用/卸载）、应用启动与安装 Python 后同步；不提供手动刷新入口，外部 IDE/`uv` 安装的包在下次启动 NewEnv 时同步。
 
-### 4.5 验证
-
-```text
-python -V
-```
-
-预期：版本正确。pip/venv、ssl/sqlite3 等由发行版和用户自行负责，不纳入 NewEnv 验证。
-
-### 4.6 已知坑
+### 4.5 已知坑
 
 - Windows 自带“应用执行别名” `python.exe`（位于 `%LOCALAPPDATA%\Microsoft\WindowsApps`），PATH 顺序会导致运行到 Store 安装器；
 - `py.exe` 启动器可能绕过 NewEnv 的 active 版本；
-- `python3.exe` 并非所有发行方式都有；
-- 用户全局 `PYTHONHOME` / `PYTHONPATH` 会干扰；
+- Python 2.7.18 不提供 `python3` / `pip3`；
+- 用户全局 `PYTHONHOME` / `PYTHONPATH` 会干扰；shim 已移除 `PYTHONHOME`，但用户显式设置的 `PYTHONPATH` 仍会生效；
 - 安装路径过长可能触发路径限制；
-- 部分安全软件会拦截新出现的 `python.exe`。
-- Python 2.7.18（官方 NuGet 包）需要 VC++ 2008 x64 运行库（`MSVCR90.dll`）；缺失时 smoke check 失败并给出安装提示，NewEnv 不自动安装运行库。
-- embeddable 包的 `python310._pth` 默认禁用 `site`，所以 Python 3.10.11 的交互式 REPL 中 `exit`/`quit` 不可用；用 `Ctrl+Z` + 回车，或 `import sys; sys.exit()` 退出。Python 3.13 的新 REPL 直接支持 `help`/`exit`/`quit` 命令，不同版本行为不完全一致。
+- 部分安全软件会拦截新出现的 `python.exe`；
+- Python 2.7.18（官方 NuGet 包）需要 VC++ 2008 x64 运行库（`MSVCR90.dll`）；缺失时 smoke check 失败并给出安装提示，NewEnv 不自动安装运行库；
+- standalone Windows 归档不提供 `Scripts\pip.exe`，必须通过 `pip` shim 或 `python -m pip` 调用 pip；
+- 第三方 pip 安装的 `Scripts` `.exe` 命令通过 `refresh_python_script_shims()` 动态接管；`.cmd`/`.bat` 等非 `.exe` 脚本不在范围内，可使用 `python -m ...` 或对应 `Scripts` 路径。
 
-### 4.7 Legacy Python 3.5–3.10 与 Python 2.7.18
+### 4.6 Python 2.7.18（legacy）
 
-- manifest 的 Python 3 stable：3.15.3 / 3.14.11 / 3.13.17 / 3.12.10 / 3.11.9；3.11.9 / 3.12.10 / 3.13.17 是各系列最后一个带 Windows 二进制的版本，3.14.11 / 3.15.3 为当前稳定 Windows embeddable 版本；3.16.0 为预发布，默认不收录。
-- legacy Python 3：3.10.11 / 3.9.13 / 3.8.10 / 3.7.9 / 3.6.8 / 3.5.4，均为对应系列最后一个提供 Windows embeddable zip 的版本（`embed-amd64`），标记 `channel: legacy`。
-- Python 2.7.18：官方 python.org 不提供 embeddable zip，使用 PSF 官方 NuGet 包 `python2` 2.7.18（`python2.2.7.18.nupkg`，11,528,291 bytes，SHA-256 `c8df5bd4c103f37a946e94f942a5625cdd84665ee160bbcc57af93857c892e22`，`stripPrefix: tools/`），标记 `channel: legacy`；需要 VC++ 2008 x64 运行库。
-- 3.10.11 官方文件 `python-3.10.11-embed-amd64.zip`，8,629,277 bytes；新增 legacy 3.5–3.9 与 3.15.3 文件大小与 SHA-256 已从 TUNA 镜像下载核对，并与官方 `Content-Length` 比对一致。
-- embeddable 包不包含 pip/venv；`_pth` 中被注释的只有 `#import site` 一行，`site.pyc` 本身存在，只是默认不自动导入。`exit`/`quit`/`help` 等由 `site` 提供，所以默认不可用。
+- manifest 的 Python 3：3.15.3 / 3.14.11 / 3.13.17 / 3.12.10 / 3.11.9，均只有 `standalone-x64`（channel stable）；
+- Python 2.7.18：官方 NuGet 包 `python2` 2.7.18（`python2.2.7.18.nupkg`，11,528,291 bytes，SHA-256 `c8df5bd4c103f37a946e94f942a5625cdd84665ee160bbcc57af93857c892e22`，`stripPrefix: tools/`），标记 `channel: legacy`，包含旧版 pip 19.2.3 与 setuptools，不包含标准库 venv；提供 `python` 与 `pip` 命令映射，不提供 `python3` / `pip3`；
+- Python 2.7.18 需要 VC++ 2008 x64 运行库（MSVCR90.dll）；缺失时 smoke check 失败并提示；
+- Python 3.5–3.10 与 `embeddable-x64` 变体已从清单移除，仅保留可提供 `install_only_stripped` 的 Python 3 版本。
 
 <a id="adapter-5"></a>
 
@@ -368,7 +361,8 @@ jdk-27.0.1.1+4/
 | `PATH` | 不添加 JDK `bin`；`java`、`javac` 等命令通过 `<install_root>\bin` 的 shim 调用 |
 | shim 启动环境 | 每次转发都显式设置 `JAVA_HOME=<版本根目录>`，避免用户会话中的旧值干扰 |
 | `JDK_JAVA_OPTIONS` / `CLASSPATH` | 不修改，由用户控制 |
-| Maven/Gradle | 不安装、不管理 |
+| Maven | 作为「环境 → 开发工具」独立管理；`mvn` shim 依赖已启用的 Java（见第 13 节） |
+| Gradle | 不安装、不管理，由用户自行准备 |
 
 若用户在本程序之外修改了 `JAVA_HOME`，后续停用/卸载不会强行覆盖，界面与 CLI 提示“未改动（已被外部修改）”。
 
@@ -381,7 +375,7 @@ jdk-27.0.1.1+4/
 - 共 21 个 shim；shim 优先硬链接 `newenv.exe`，避免复制约 20 份。硬链接失败时回退为复制。
 - 安装时按 `bin` 目录实际存在的文件生成该版本的 `commands`。JDK 8 只有 18 个命令，缺少 `jshell`、`jlink`、`jmod`；这些 shim 仍统一存在，但运行时会提示“当前版本不提供该命令”，不再报文件不存在。
 - `javaw.exe` 需要 GUI-subsystem shim，首期不生成；需要时直接使用完整路径。
-- 不创建 `mvn`、`gradle` 等生态工具 shim。
+- 不创建 `gradle` 等生态工具 shim；`mvn` 由「环境 → 开发工具 → Maven」独立安装和生成，不在 JDK 安装流程中创建。
 
 ### 6.6 验证
 
@@ -390,7 +384,7 @@ java -version
 javac -version
 ```
 
-`java -version` 输出到 stderr，属于正常行为；预期版本包含所选版本号（例如 `17.0.21.1` 或 `1.8.0_514`），`JAVA_HOME` 等于 NewEnv 的版本目录。安装时的 smoke check 只验证运行时本体，不验证 Maven/Gradle。
+`java -version` 输出到 stderr，属于正常行为；预期版本包含所选版本号（例如 `17.0.21.1` 或 `1.8.0_514`），`JAVA_HOME` 等于 NewEnv 的版本目录。安装时的 smoke check 只验证 JDK 运行时本体；Maven 的 smoke check 与 shim 启动验证见第 13 节。
 
 ### 6.7 已知坑
 
@@ -798,10 +792,10 @@ smoke check 用 `clang --version`，输出到 stdout、退出码 0。UCRT 版本
 
 ### 12.7 包管理器与生态工具
 
-- NewEnv **只提供运行时本体**；
-- 不管理 pip/venv、Composer、Go 工具链策略、Maven 或 Gradle。Node.js 随包的 npm 和 npx 提供 shim，用户自行管理全局包；
-- 运行时发行包自带这些工具时，按原样保留，不承诺其可用性；
-- 包管理器、虚拟环境、第三方库和模块代理由用户自行负责。
+- NewEnv 核心仍以运行时为本体；项目级 pip/venv 依赖、Go 工具链策略、Gradle 等由用户负责；
+- Python 3 standalone 自带 pip/venv，NewEnv 提供 `python`/`python3`/`pip`/`pip3` shim，并自动接管第三方 `Scripts` 下的 `.exe` 命令；Node.js 随包的 npm 和 npx 提供 shim，用户自行管理全局包；
+- 「环境 → 开发工具」提供 Maven 与 Composer 的安装、启用、停用、卸载与 shim；「设置 → 包管理器加速」提供 pip/npm/Maven/Composer 的镜像配置；
+- 运行时或开发工具发行包自带其他工具时，按原样保留；项目依赖、虚拟环境和第三方库由用户自行负责。
 
 ### 12.8 下载注意事项
 
@@ -809,6 +803,40 @@ smoke check 用 `clang --version`，输出到 stdout、退出码 0。UCRT 版本
 
 - 探测结果只代表当前连接的前几百 KB，不代表整包稳定速度；
 - 阿里云镜像对空 `User-Agent` 返回 403（`denied by UA ACL`），HTTP 客户端统一发送 `newenv/<version>`；
-- 华为云和 npmmirror 的 Python zip 与官方字节不一致，校验会失败，因此只收录 USTC 和清华镜像；
+- 官方 embeddable zip 的 npmmirror 镜像曾与官方字节不一致；python-build-standalone 的 npmmirror/NJU/LZU 镜像已逐个核对 SHA-256 与大小一致；
 - `go.dev` 对 Range 的支持不稳定，实现会退回整包下载；
 - 不做并发分片下载，也不自动记忆历史测速结果。
+
+## 13. Maven / Composer 开发工具
+
+### 13.1 Maven
+
+- 版本：3.10.3 / 3.9.16 / 3.9.15 / 3.9.13 / 3.8.8；variant `windows-x64`，Apache 官方 zip，`stripPrefix: "apache-maven-<version>/"`；
+- 下载源：3.10.3 与 3.9.16 提供阿里云、腾讯云、华为云、清华 TUNA、南京大学、北外 BFSU、Apache dlcdn 与 archive；其余版本提供华为云与 Apache archive；
+- 命令映射：`mvn` → `bin\mvn.cmd`；`run_shim` 通过 `cmd.exe /D /C` 启动，并设置 `JAVA_HOME` 为当前启用的 Java 版本根目录；未启用 Java 时返回明确错误；
+- smoke check 检查 `bin\mvn.cmd` 与 `lib\*.jar` 布局，不要求安装阶段已有 Java；
+- 支持独立启用/切换/卸载，卸载最后一个版本时清理 `mvn.exe` shim。
+
+### 13.2 Composer
+
+- 版本：2.11.4 / 2.9.8 / 2.9.7 / 2.9.6 / 2.9.5 / 2.9.4 / 2.8.6 / 2.8.1 / 2.8.0，以及 legacy 2.2.9（供旧 PHP 项目使用）；variant `phar`；
+- 归档类型 `file`：`target: "composer.phar"`，下载缓存文件名为 `composer-<version>.phar`，避免不同版本缓存冲突；
+- 下载源：`proxy`（gh-proxy GitHub release）与 `official`（getcomposer.org）；2.11.4 额外提供腾讯云镜像（已核对 SHA-256 一致）；
+- 命令映射：`composer` → `composer.phar`；`run_shim` 由当前启用的 PHP 执行 `php.exe composer.phar ...`；未启用 PHP 时返回明确错误；
+- smoke check 校验 `composer.phar` 存在且以 `<?php` 或 shebang 开头。
+
+### 13.3 包管理器镜像加速
+
+- 用户选择保存于 `<install_root>/config/mirrors.json`；设置页「包管理器加速」仅展示并修改该文件；
+- 生成文件位于 `<install_root>/config/mirrors/`：`pip.ini`、`npmrc`、`maven-settings.xml`、`composer/config.json`；关闭镜像时移除对应生成文件；
+- 预设：
+  - pip：清华 TUNA、中科大 USTC、阿里云、腾讯云、华为云、北外 BFSU、南京大学；
+  - npm：npmmirror、腾讯云、华为云；
+  - Maven：阿里云、腾讯云、华为云（`mirrorOf: central`）；
+  - Composer：阿里云、腾讯云、华为云；
+- shim 应用：
+  - pip/pip3 及 `python -m pip`：注入 `PIP_INDEX_URL`（不覆盖用户其他 pip 配置）；
+  - npm/npx：注入 `npm_config_registry`（不替换用户 `~/.npmrc`，保留认证配置）；
+  - Maven：`mvn` shim 自动追加 `-s <config/mirrors/maven-settings.xml>`；
+  - Composer：设置独立 `COMPOSER_HOME=<config/mirrors/composer>`；若用户已有 `COMPOSER_AUTH` 则保留，否则尝试读取原 `COMPOSER_HOME/auth.json` 或 `%APPDATA%/Composer/auth.json` 并通过 `COMPOSER_AUTH` 传入；
+- 范围限制：仅对通过 NewEnv shim 调用的命令生效；直接调用版本目录内可执行文件、IDE 自有终端或已激活的项目虚拟环境不会自动继承这些环境变量；项目级 `.npmrc`、`composer.json` 和私有仓库认证仍由用户管理。

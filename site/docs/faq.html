@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>常见问题 — NewEnv 文档</title>
-  <meta name="description" content="NewEnv 常见问题：是什么、是否免费、安装包与内存占用、支持语言、与 venv/conda 和 phpStudy 的区别、适用用户、平台限制、命令行、多版本切换、镜像下载、权限、Electron、离线使用与卸载说明。">
+  <meta name="description" content="NewEnv 常见问题：适用人群与支持范围、运行时与命令、站点和数据库排障、安装与卸载说明。">
   <meta name="theme-color" content="#f5f8f5">
   <link rel="canonical" href="https://newenv.the0n3.top/docs/faq.html">
   <link rel="icon" href="../assets/newenv.ico" type="image/x-icon">
@@ -15,7 +15,7 @@
   <meta property="og:site_name" content="NewEnv">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="常见问题 — NewEnv 文档">
-  <meta property="og:description" content="了解 NewEnv 是什么、是否免费、安装包大小与内存占用、与 venv/conda 和 phpStudy 的区别，以及平台支持、权限、多版本切换和卸载说明。">
+  <meta property="og:description" content="了解 NewEnv 的适用人群、Python 的 pip/venv、第三方命令、镜像加速、站点与数据库排障，以及安装、升级和卸载说明。">
   <meta property="og:url" content="https://newenv.the0n3.top/docs/faq.html">
 
   <script type="application/ld+json">
@@ -55,12 +55,12 @@
         "@id": "https://newenv.the0n3.top/docs/faq.html#article",
         "headline": "常见问题",
         "name": "常见问题 — NewEnv 文档",
-        "description": "NewEnv 常见问题：是什么、是否免费、安装包与内存占用、支持语言、与 venv/conda 和 phpStudy 的区别、适用用户、平台限制、命令行、多版本切换、镜像下载、权限、Electron、离线使用与卸载说明。",
+        "description": "NewEnv 常见问题：适用人群与支持范围、运行时与命令、站点和数据库排障、安装与卸载说明。",
         "url": "https://newenv.the0n3.top/docs/faq.html",
         "mainEntityOfPage": "https://newenv.the0n3.top/docs/faq.html",
         "inLanguage": "zh-CN",
         "datePublished": "2026-12-20",
-        "dateModified": "2026-12-20",
+        "dateModified": "2026-12-23",
         "author": {
           "@id": "https://newenv.the0n3.top/#publisher"
         },
@@ -104,7 +104,7 @@
         "@id": "https://newenv.the0n3.top/docs/faq.html#faq",
         "url": "https://newenv.the0n3.top/docs/faq.html",
         "name": "NewEnv 常见问题",
-        "description": "NewEnv 常见问题：是什么、是否免费、安装包与内存占用、支持语言、与 venv/conda 和 phpStudy 的区别、适用用户、平台限制、命令行、多版本切换、镜像下载、权限、Electron、离线使用与卸载说明。",
+        "description": "NewEnv 常见问题：适用人群与支持范围、运行时与命令、站点和数据库排障、安装与卸载说明。",
         "inLanguage": "zh-CN",
         "isPartOf": {
           "@id": "https://newenv.the0n3.top/#website"
@@ -118,7 +118,7 @@
             "name": "NewEnv 是什么？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "NewEnv 是一款使用 Rust + GPUI 原生构建的 Windows 本地开发环境管理器。它可以在同一个安装目录中安装、启用和切换多个运行时版本，并通过图形界面管理 Nginx、Caddy、Tomcat 本地站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。当前支持 Python、Node.js、Java、Go、PHP、LLVM MinGW（C/C++ 工具链）等开发运行时，以及 SQLite 的安装和管理。"
+              "text": "NewEnv 是一款使用 Rust + GPUI 原生构建的 Windows 本地开发环境管理器。它可以在同一个安装目录中安装、启用和切换多个运行时版本，并通过图形界面管理 Nginx、Caddy、Tomcat 本地站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。"
             }
           },
           {
@@ -131,42 +131,10 @@
           },
           {
             "@type": "Question",
-            "name": "NewEnv 安装包多大，占用多少内存？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "当前 v0.1.0 安装包约 17.1 MB。NewEnv 使用 Rust + GPUI 原生构建，不依赖 Electron 或 WebView，启动后空载时应用内存约为 22 MB。实际资源占用取决于系统环境，以及正在运行的运行时、Web 站点和数据库服务。"
-            }
-          },
-          {
-            "@type": "Question",
             "name": "NewEnv 支持哪些开发语言？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "NewEnv 目前支持 Python、Node.js（含 npm 和 npx）、Java（Temurin）、Go、PHP 和 LLVM MinGW（C/C++ 工具链）。同一个运行时可以同时安装多个版本，并按需启用和切换；具体可安装版本以应用内的内置版本清单为准。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "NewEnv 和 conda/venv 里的 new_env 是同一个东西吗？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "不是。在 conda、venv 等教程或命令中，new_env、newenv 通常只是随手起的示例环境名，用来代表“即将创建的新虚拟环境”，并不特指 NewEnv 这款软件。NewEnv 是独立的 Windows 本地开发环境管理器，名称固定写作 NewEnv。如果你是在命令示例中看到小写的 new_env，它一般只是虚拟环境名称，与 NewEnv 无关。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "NewEnv 和项目级虚拟环境（venv/conda）有什么区别？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "两者解决的问题不同：NewEnv 管理的是多版本运行时环境，例如 Python、Node.js、Java、Go、PHP 等不同版本的安装、启用和切换；venv、conda 等项目级虚拟环境用于隔离单个项目的依赖包和 Python 环境。使用 Python 开发项目时，可以把 NewEnv 当作运行时版本管理器，同时继续使用 venv 或 conda 管理项目依赖；NewEnv 不会替代项目级依赖隔离。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "NewEnv 和 phpStudy 有什么区别？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "两者的定位不同：phpStudy 主要面向 PHP 本地建站，集成 PHP、Web 服务和数据库环境；NewEnv 是面向多语言开发者的 Windows 本地开发环境管理器，除 PHP 外还支持 Python、Node.js、Java、Go、LLVM MinGW 等多个运行时版本管理，以及 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。NewEnv 使用 Rust + GPUI 原生构建，强调多版本共存、按完整版本隔离数据库数据、站点级 php.ini 配置、普通权限和单一安装目录。两者功能有交集，具体功能以各自官方说明为准。"
+              "text": "支持 Python、Node.js、Java（Temurin）、Go、PHP、LLVM MinGW（C/C++ 工具链），以及开发工具 Maven 和 Composer。同一运行时或工具可安装多个版本并按需切换；具体版本以应用内列表为准。"
             }
           },
           {
@@ -174,7 +142,39 @@
             "name": "NewEnv 适合哪些用户？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "NewEnv 适合需要在 Windows 上同时使用多个运行时版本、维护旧项目或频繁切换技术栈的开发者，也适合希望用图形界面统一管理本地站点和数据库的用户，例如同时开发多个项目的开发者、维护历史项目的开发者、学习多种语言的学生和初学者，以及需要本地搭建 Web 站点和管理数据库实例的全栈或独立开发者。如果你只需要管理单个项目的依赖包，项目级 venv 或 conda 仍然更适合；NewEnv 目前仅支持 Windows。"
+              "text": "适合需要多版本并存、维护旧项目、频繁切换技术栈，或用图形界面管理本地站点和数据库的 Windows 开发者。如果只管理单个项目的依赖包，venv 更合适。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 和项目级虚拟环境（venv）有什么区别？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "NewEnv 负责运行时版本（Python、Node.js、Java、Go、PHP 等多版本安装与切换）；单个项目的依赖用 venv 隔离，pip 用于向当前环境安装包。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 和 phpStudy 有什么区别？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "phpStudy 主要面向 PHP 本地建站；NewEnv 管理多种语言运行时、站点和数据库实例，强调多版本共存、按完整版本隔离数据库数据、站点级 php.ini 配置、普通权限和单一安装目录。只做 PHP 本地建站可以继续使用 phpStudy；需要多语言和多版本管理时，NewEnv 更合适。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "多个版本可以同时安装和切换吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "可以。同一个运行时同一时间只启用一个版本，在「环境」页启用另一版本即可切换；已打开的相关程序需重新打开。数据库按完整版本隔离数据，切换不会自动迁移。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "使用 NewEnv 需要会命令行吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不需要。安装、切换版本、建站和管理数据库都能在界面中完成。终端用于运行 python、npm 等开发命令；启用对应版本后会通过 NewEnv 的 bin 入口生效。"
             }
           },
           {
@@ -187,26 +187,34 @@
           },
           {
             "@type": "Question",
-            "name": "使用 NewEnv 需要会命令行吗？",
+            "name": "NewEnv 安装包多大，占用多少内存？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "不需要。日常安装、启用和切换运行时、创建与管理站点、管理数据库等操作都可以在桌面图形界面中完成，不需要命令行基础。对于有高级需求的用户，NewEnv 也提供命令行能力；普通用户不需要掌握命令即可开始使用。"
+              "text": "当前 v0.1.0 安装包约 17.1 MB。NewEnv 使用 Rust + GPUI 原生界面实现，不依赖 Electron 或 WebView，启动后空载内存约 22 MB。"
             }
           },
           {
             "@type": "Question",
-            "name": "多个版本可以同时安装和切换吗？",
+            "name": "安装时提示“Windows 已保护你的电脑”怎么办？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "可以。同一个运行时可以同时安装多个版本，但同一时间只会启用一个版本。需要切换时，在「环境」页启用另一个已安装版本即可；安装新版本不会自动启用，也不会擅自改变当前环境。切换版本后，已经打开的相关程序需要重新打开才会使用新版本。对于数据库，不同完整版本的数据、配置和日志相互隔离，切换版本不会自动迁移数据。"
+              "text": "NewEnv 当前安装包尚未进行代码签名，首次运行时 Windows SmartScreen 可能提示“未知发布者”，这是未签名程序的常见提示。点击「更多信息 → 仍要运行」即可继续。如果对下载来源有疑问，可以用官网下载区提供的 SHA-256 校验值核对。详细说明见快速开始文档。"
             }
           },
           {
             "@type": "Question",
-            "name": "NewEnv 下载支持国内镜像吗？",
+            "name": "NewEnv 是否需要管理员权限？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "支持。下载源来自内置清单，包含官方源和国内镜像源。NewEnv 会进行多源测速，某个来源失败时会自动回退，并支持断点续传、本地缓存以及文件大小和 SHA-256 校验。"
+              "text": "日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。修改系统 hosts 文件时，Windows 可能提示需要管理员权限。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 会修改系统环境变量吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "NewEnv 只在当前用户 PATH 中管理自己的命令入口，不修改系统 PATH。启用 Java 时会设置用户级 JAVA_HOME，停用或卸载时恢复原值。"
             }
           },
           {
@@ -219,34 +227,74 @@
           },
           {
             "@type": "Question",
-            "name": "NewEnv 是否需要管理员权限？",
+            "name": "提示缺少 VC++ 运行库怎么办？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。只有当你主动执行需要系统权限的操作时，例如在站点配置中打开 hosts 编辑器修改系统 hosts 文件，Windows 才可能提示需要管理员权限。"
+              "text": "NewEnv 在「设置」中提供 VC++ 2012、2013、2015–2026 x64 运行库的检测。如果检测到缺失或版本过旧，可以按照界面提供的官方下载或更新入口完成安装，然后重新打开 NewEnv。"
             }
           },
           {
             "@type": "Question",
-            "name": "NewEnv 会修改系统环境变量吗？",
+            "name": "如何备份和升级？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "不会修改系统级环境变量。NewEnv 只在当前用户的用户级 PATH 中添加或移除属于自己的入口，不会改动系统 PATH。启用 Java 时，NewEnv 会在用户级接管 JAVA_HOME 并保留原始值；停用 Java 或卸载 NewEnv 时，会按接管记录恢复。"
+              "text": "覆盖安装新版本安装包即可升级。升级会更新程序文件，并保留安装目录中的运行时、数据库数据、配置和日志。备份时，可以关闭正在运行的服务后备份整个安装目录，或者至少备份 data、config 以及需要保留的其他数据。升级前建议先做一次备份。"
             }
           },
           {
             "@type": "Question",
-            "name": "NewEnv 是否使用 Electron？",
+            "name": "卸载 NewEnv 会删除哪些内容？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "不使用。NewEnv 使用 Rust + GPUI 原生构建，不依赖 Electron 或 WebView，也不引入浏览器内核作为桌面界面运行环境。安装包本身也不捆绑运行时，所需版本按需下载。"
+              "text": "卸载 NewEnv 程序会删除整个安装目录中的运行时、数据库数据、配置和日志。卸载前请先备份需要保留的数据。在应用内卸载某个数据库版本会保留该版本的数据文件，与卸载 NewEnv 程序不同。"
             }
           },
           {
             "@type": "Question",
-            "name": "安装时提示“Windows 已保护你的电脑”怎么办？",
+            "name": "Python 包含 pip 和 venv 吗？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "NewEnv 当前安装包尚未进行代码签名，首次运行时 Windows SmartScreen 可能提示“未知发布者”。请确认安装包来自官网下载区，并可与下载区提供的 SHA-256 校验值核对，确认无误后再选择继续运行。"
+              "text": "NewEnv 提供的 Python 3.11–3.15 是完整的 Python 3 开发环境，自带 pip、pip3、venv 和 ensurepip，可以直接安装依赖并使用 python -m venv 创建项目虚拟环境。Python 2.7.18 作为旧版本保留，包含 pip 19.2.3，没有标准库 venv，也只提供 pip 命令而没有 pip3；旧项目需要隔离依赖时可以使用 virtualenv，首次使用还需安装 Microsoft Visual C++ 2008 x64 运行库。更多说明见环境与下载管理文档。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "用 pip 安装的 pytest、black 等命令如何直接使用？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "通过 NewEnv 的 pip 安装带命令的包后，NewEnv 会把这些命令加入 bin 目录，在终端直接运行即可。例如安装 pytest 后可以直接执行 pytest。命令会跟随当前启用的 Python 版本；切换到一个没有安装该包的版本时，会提示命令不可用。项目 .venv 里的命令由项目自己管理，不经过 NewEnv。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 的 bin 目录里的命令是如何工作的？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "bin 目录中的 python、pip、node、npm、npx、mvn、composer 都是命令入口，执行时自动指向当前启用的版本。pip 相当于 python -m pip，mvn 使用当前 Maven 和 Java，composer 使用当前 PHP；通过 pip 安装的第三方命令也会加入这些入口。直接运行版本目录或项目 .venv 中的程序不经过 shim。详细说明见环境与下载管理文档。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Maven、Composer 和包管理器镜像加速怎么使用？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在「环境 → 开发工具」可以安装并启用 Maven 和 Composer；Maven 需要先启用 Java 8 或更高版本，Composer 需要先启用 PHP，旧 PHP 项目可以选择 Composer 2.2.9。安装后在「设置 → 包管理器加速」选择国内镜像，通过 NewEnv 运行 pip、npm、npx、mvn 和 composer 时会自动使用镜像；项目自己的配置文件和私有仓库认证保持原有方式。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "NewEnv 下载支持国内镜像吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "支持。运行时和开发工具内置官方源、国内镜像和 GitHub 加速代理，会自动测速并回退；下载完成后校验文件大小和 SHA-256。设置页还提供 pip、npm、Maven、Composer 的国内镜像预设。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "PHP 扩展如何配置？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "新安装的 PHP 默认启用 openssl、mbstring、zip 和 fileinfo，命令行和 Composer 可以直接使用；curl、gd、mysqli、pdo_mysql 等扩展默认关闭，需要时在版本目录的 php.ini 中添加 extension=curl（或其他扩展）即可。PHP 配置分为两层：版本级 versions\\php\\<版本>\\php.ini 供命令行 php、Composer 和未启用站点级配置的站点使用；站点级 config\\php\\<站点>\\php.ini 只影响启用站点级配置的对应 Nginx / Caddy 站点，不会影响命令行和 Composer。站点扩展可以在「网站」页的「PHP配置」中单独设置。详细说明见环境与下载管理（https://newenv.the0n3.top/docs/environment.html#php-ini）和网站管理（https://newenv.the0n3.top/docs/sites.html#php-ini）。"
             }
           },
           {
@@ -270,31 +318,7 @@
             "name": "日志在哪里查看？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "在应用内的「日志」页查看，应用日志和错误日志分开显示，支持关键字搜索、复制、清空和刷新，并显示最近 300 行内容。日志文件也保存在安装目录的 logs 目录下，包括应用日志、错误日志以及各个服务的独立日志。分享日志前请先检查并移除其中的密码、令牌等敏感信息。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "如何备份和升级？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "覆盖安装新版本安装包即可升级，升级会更新程序文件，并保留安装目录中的运行时、数据库数据、配置和日志。备份时可以关闭正在运行的服务后备份整个安装目录，或者至少备份 data、config 以及需要保留的其他数据。升级前仍建议先做一次备份。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "卸载 NewEnv 会删除哪些内容？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "卸载 NewEnv 程序会永久删除整个安装目录中的运行时、数据库数据、配置和日志，且无法恢复。为避免误删数据，卸载器会拒绝静默卸载，并要求在界面中明确确认；卸载前请先备份需要保留的数据。在应用内卸载某个数据库版本会保留该版本对应的数据文件，但卸载 NewEnv 程序本身会删除整个安装目录。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "提示缺少 VC++ 运行库怎么办？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "NewEnv 在「设置」中提供 VC++ 2012、2013、2015–2026 x64 运行库的检测。如果检测到缺失或版本过旧，可以按照界面提供的官方下载或更新入口完成安装，然后重新打开 NewEnv。"
+              "text": "在应用内的「日志」页查看，应用日志和错误日志分开显示，支持关键字搜索、复制、清空和刷新。日志文件也保存在安装目录的 logs 目录下，包括应用日志、错误日志以及各个服务的独立日志。"
             }
           }
         ]
@@ -396,21 +420,19 @@
         <header class="docs-hero">
           <span class="section-kicker">FAQ</span>
           <h1>常见问题</h1>
-          <p class="docs-lead">汇总 NewEnv 的常见问题：产品定义、适用人群、与虚拟环境的区别、资源占用、平台限制、日常使用和安装排查。</p>
+          <p class="docs-lead">按使用阶段汇总 NewEnv 的常见问题：开始使用、安装与卸载、运行时与命令、站点与数据库，以及日志与反馈。</p>
         </header>
 
         <div class="docs-prose">
-          <h2>常见问题</h2>
+          <h2 id="getting-started">开始使用</h2>
 
           <div class="faq-list">
             <details class="faq-item" open>
               <summary>NewEnv 是什么？</summary>
               <div class="faq-body">
                 <p><strong>NewEnv</strong> 是一款使用 Rust + GPUI 原生构建的 Windows 本地开发环境管理器。它可以在同一个安装目录中安装、启用和切换多个运行时版本，并通过图形界面管理 Nginx、Caddy、Tomcat 本地站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。</p>
-                <p>NewEnv 当前支持 Python、Node.js、Java、Go、PHP、LLVM MinGW（C/C++ 工具链）等开发运行时，以及 SQLite 的安装和管理。</p>
               </div>
             </details>
-
             <details class="faq-item">
               <summary>NewEnv 是免费的吗？</summary>
               <div class="faq-body">
@@ -418,98 +440,83 @@
                 <p>运行时、Web 服务和数据库程序不会随安装包捆绑，而是在需要时按需下载，并继续适用各自的许可证。</p>
               </div>
             </details>
-
-            <details class="faq-item">
-              <summary>NewEnv 安装包多大，占用多少内存？</summary>
-              <div class="faq-body">
-                <p>当前 v0.1.0 安装包约 17.1 MB。NewEnv 使用 Rust + GPUI 原生构建，不依赖 Electron 或 WebView，启动后空载时应用内存约为 22 MB。实际资源占用取决于系统环境，以及正在运行的运行时、Web 站点和数据库服务。</p>
-              </div>
-            </details>
-
             <details class="faq-item">
               <summary>NewEnv 支持哪些开发语言？</summary>
               <div class="faq-body">
-                <p>NewEnv 目前支持以下编程语言与工具链运行时：</p>
-                <ul>
-                  <li><strong>Python</strong></li>
-                  <li><strong>Node.js</strong>（含 npm 和 npx）</li>
-                  <li><strong>Java</strong>（Temurin）</li>
-                  <li><strong>Go</strong></li>
-                  <li><strong>PHP</strong></li>
-                  <li><strong>LLVM MinGW</strong>（C/C++ 工具链）</li>
-                </ul>
-                <p>同一个运行时可以同时安装多个版本，并按需启用和切换。具体可安装版本以应用内的内置版本清单为准。</p>
+                <p>支持 Python、Node.js、Java（Temurin）、Go、PHP、LLVM MinGW（C/C++ 工具链），以及开发工具 Maven 和 Composer。同一运行时或工具可安装多个版本并按需切换；具体版本以应用内列表为准。</p>
               </div>
             </details>
-
-            <details class="faq-item">
-              <summary>NewEnv 和 conda/venv 里的 new_env 是同一个东西吗？</summary>
-              <div class="faq-body">
-                <p>不是。在 conda、venv 等教程或命令中，<code>new_env</code>、<code>newenv</code> 通常只是随手起的示例环境名，用来代表“即将创建的新虚拟环境”，并不特指 NewEnv 这款软件。</p>
-                <p>NewEnv 是独立的 Windows 本地开发环境管理器，名称固定写作 <strong>NewEnv</strong>。如果你是在命令示例中看到小写的 <code>new_env</code>，它一般只是虚拟环境名称，与 NewEnv 无关。</p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>NewEnv 和项目级虚拟环境（venv/conda）有什么区别？</summary>
-              <div class="faq-body">
-                <p>两者解决的问题不同：NewEnv 管理的是<strong>多版本运行时环境</strong>，例如 Python、Node.js、Java、Go、PHP 等不同版本的安装、启用和切换；venv、conda 等项目级虚拟环境用于隔离单个项目的依赖包和 Python 环境。</p>
-                <p>使用 Python 开发项目时，可以把 NewEnv 当作运行时版本管理器，同时继续使用 venv 或 conda 管理项目依赖；NewEnv 不会替代项目级依赖隔离。</p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>NewEnv 和 phpStudy 有什么区别？</summary>
-              <div class="faq-body">
-                <p>两者的定位不同：phpStudy 主要面向 PHP 本地建站，集成 PHP、Web 服务和数据库环境；NewEnv 是面向多语言开发者的 Windows 本地开发环境管理器，除 PHP 外还支持 Python、Node.js、Java、Go、LLVM MinGW 等多个运行时版本管理，以及 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。</p>
-                <p>NewEnv 使用 Rust + GPUI 原生构建，强调多版本共存、按完整版本隔离数据库数据、站点级 <code>php.ini</code> 配置、普通权限和单一安装目录。两者功能有交集，如果你的需求主要是 PHP 本地建站，可以按实际体验选择；如果还需要管理多种语言运行时和多个版本，NewEnv 会更合适。具体功能以各自官方说明为准。</p>
-              </div>
-            </details>
-
             <details class="faq-item">
               <summary>NewEnv 适合哪些用户？</summary>
               <div class="faq-body">
-                <p>NewEnv 适合需要在 Windows 上同时使用多个运行时版本、维护旧项目或频繁切换技术栈的开发者，也适合希望用图形界面统一管理本地站点和数据库的用户，例如：</p>
-                <ul>
-                  <li>同时开发多个项目，不同项目依赖不同版本运行时的开发者</li>
-                  <li>需要保留旧版本环境来维护历史项目的开发者</li>
-                  <li>学习多种语言、希望减少反复卸载重装环境的学生和初学者</li>
-                  <li>需要本地搭建 PHP 或其他 Web 站点、管理数据库实例的全栈或独立开发者</li>
-                </ul>
-                <p>如果你只需要管理单个项目的依赖包，项目级 venv 或 conda 仍然更适合；如果你使用 macOS 或 Linux，NewEnv 目前无法运行。</p>
+                <p>适合需要多版本并存、维护旧项目、频繁切换技术栈，或用图形界面管理本地站点和数据库的 Windows 开发者。</p>
+                <p>如果只管理单个项目的依赖包，venv 更合适。</p>
               </div>
             </details>
-
+            <details class="faq-item">
+              <summary>NewEnv 和项目级虚拟环境（venv）有什么区别？</summary>
+              <div class="faq-body">
+                <p>NewEnv 负责运行时版本（Python、Node.js、Java、Go、PHP 等多版本安装与切换）；单个项目的依赖用 venv 隔离，<code>pip</code> 用于向当前环境安装包。</p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary>NewEnv 和 phpStudy 有什么区别？</summary>
+              <div class="faq-body">
+                <p>phpStudy 主要面向 PHP 本地建站；NewEnv 管理多种语言运行时、站点和数据库实例，强调多版本共存、按完整版本隔离数据库数据、站点级 <code>php.ini</code> 配置、普通权限和单一安装目录。</p>
+                <p>只做 PHP 本地建站可以继续使用 phpStudy；需要多语言和多版本管理时，NewEnv 更合适。</p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary>多个版本可以同时安装和切换吗？</summary>
+              <div class="faq-body">
+                <p>可以。同一个运行时同一时间只启用一个版本，在「环境」页启用另一版本即可切换；已打开的相关程序需重新打开。数据库按完整版本隔离数据，切换不会自动迁移。</p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary>使用 NewEnv 需要会命令行吗？</summary>
+              <div class="faq-body">
+                <p>不需要。安装、切换版本、建站和管理数据库都能在界面中完成。</p>
+                <p>终端用于运行 <code>python</code>、<code>npm</code> 等开发命令；启用对应版本后会通过 NewEnv 的 <code>bin</code> 入口生效。</p>
+              </div>
+            </details>
             <details class="faq-item">
               <summary>NewEnv 支持 macOS 或 Linux 吗？</summary>
               <div class="faq-body">
                 <p>目前不支持。NewEnv 仅支持 Windows 10 22H2 及以上和 Windows 11 的 x64 系统，不提供 macOS 或 Linux 版本。</p>
               </div>
             </details>
-
             <details class="faq-item">
-              <summary>使用 NewEnv 需要会命令行吗？</summary>
+              <summary>NewEnv 安装包多大，占用多少内存？</summary>
               <div class="faq-body">
-                <p>不需要。日常安装、启用和切换运行时、创建与管理站点、管理数据库等操作都可以在桌面图形界面中完成，不需要命令行基础。</p>
-                <p>对于有高级需求的用户，NewEnv 也提供命令行能力；但官网以桌面界面操作为主，普通用户不需要掌握命令即可开始使用。</p>
+                <p>当前 v0.1.0 安装包约 17.1 MB。NewEnv 使用 Rust + GPUI 原生界面实现，不依赖 Electron 或 WebView，启动后空载内存约 22 MB。</p>
               </div>
             </details>
+          </div>
 
+          <h2 id="install-uninstall">安装与卸载</h2>
+
+          <div class="faq-list">
             <details class="faq-item">
-              <summary>多个版本可以同时安装和切换吗？</summary>
+              <summary>安装时提示“Windows 已保护你的电脑”怎么办？</summary>
               <div class="faq-body">
-                <p>可以。同一个运行时可以同时安装多个版本，但同一时间只会启用一个版本。需要切换时，在「环境」页启用另一个已安装版本即可；安装新版本不会自动启用，也不会擅自改变当前环境。</p>
-                <p>切换版本后，已经打开的相关程序需要重新打开才会使用新版本。对于数据库，不同完整版本的数据、配置和日志相互隔离，切换版本不会自动迁移数据。</p>
+                <p>NewEnv 当前安装包尚未进行代码签名，首次运行时 Windows SmartScreen 可能提示“未知发布者”，这是未签名程序的常见提示。点击「更多信息 → 仍要运行」即可继续。</p>
+                <p>如果对下载来源有疑问，可以用官网下载区提供的 SHA-256 校验值核对。详细说明见 <a href="./quickstart.html">快速开始</a>。</p>
               </div>
             </details>
-
             <details class="faq-item">
-              <summary>NewEnv 下载支持国内镜像吗？</summary>
+              <summary>NewEnv 是否需要管理员权限？</summary>
               <div class="faq-body">
-                <p>支持。下载源来自内置清单，包含官方源和国内镜像源。NewEnv 会进行多源测速，某个来源失败时会自动回退，并支持断点续传、本地缓存以及文件大小和 SHA-256 校验。</p>
+                <p>日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。</p>
+                <p>修改系统 hosts 文件时，Windows 可能提示需要管理员权限。</p>
               </div>
             </details>
-
+            <details class="faq-item">
+              <summary>NewEnv 会修改系统环境变量吗？</summary>
+              <div class="faq-body">
+                <p>NewEnv 只在当前用户 PATH 中管理自己的命令入口，不修改系统 PATH。</p>
+                <p>启用 Java 时会设置用户级 <code>JAVA_HOME</code>，停用或卸载时恢复原值。</p>
+              </div>
+            </details>
             <details class="faq-item">
               <summary>NewEnv 支持离线使用吗？</summary>
               <div class="faq-body">
@@ -517,39 +524,80 @@
                 <p>下载或安装新的运行时、Web 服务和数据库版本需要联网。离线时仍然可以在「环境」页查看已安装版本和内置版本清单中的可用版本。</p>
               </div>
             </details>
-
             <details class="faq-item">
-              <summary>NewEnv 是否需要管理员权限？</summary>
+              <summary>提示缺少 VC++ 运行库怎么办？</summary>
               <div class="faq-body">
-                <p>日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。</p>
-                <p>只有当你主动执行需要系统权限的操作时，例如在站点配置中打开 hosts 编辑器修改系统 hosts 文件，Windows 才可能提示需要管理员权限。</p>
+                <p>NewEnv 在「设置」中提供 VC++ 2012、2013、2015–2026 x64 运行库的检测。如果检测到缺失或版本过旧，可以按照界面提供的官方下载或更新入口完成安装，然后重新打开 NewEnv。</p>
               </div>
             </details>
-
             <details class="faq-item">
-              <summary>NewEnv 会修改系统环境变量吗？</summary>
+              <summary>如何备份和升级？</summary>
               <div class="faq-body">
-                <p>不会修改系统级环境变量。NewEnv 只在当前用户的用户级 PATH 中添加或移除属于自己的入口，不会改动系统 PATH。</p>
-                <p>启用 Java 时，NewEnv 会在用户级接管 <code>JAVA_HOME</code> 并保留原始值；停用 Java 或卸载 NewEnv 时，会按接管记录恢复。</p>
+                <p>覆盖安装新版本安装包即可升级。升级会更新程序文件，并保留安装目录中的运行时、数据库数据、配置和日志。</p>
+                <p>备份时，可以关闭正在运行的服务后备份整个安装目录，或者至少备份 <code>data\</code>、<code>config\</code> 以及需要保留的其他数据。</p>
+                <p>升级前建议先做一次备份。</p>
               </div>
             </details>
-
             <details class="faq-item">
-              <summary>NewEnv 是否使用 Electron？</summary>
+              <summary>卸载 NewEnv 会删除哪些内容？</summary>
               <div class="faq-body">
-                <p>不使用。NewEnv 使用 <strong>Rust + GPUI</strong> 原生构建，不依赖 Electron 或 WebView，也不引入浏览器内核作为桌面界面运行环境。</p>
-                <p>安装包本身也不捆绑运行时，所需版本按需下载。</p>
+                <p><strong>卸载 NewEnv 程序会删除整个安装目录中的运行时、数据库数据、配置和日志。</strong></p>
+                <p>卸载前请先备份需要保留的数据。在应用内卸载某个数据库版本会保留该版本的数据文件，与卸载 NewEnv 程序不同。</p>
               </div>
             </details>
+          </div>
 
+          <h2 id="runtimes-commands">运行时与命令</h2>
+
+          <div class="faq-list">
             <details class="faq-item">
-              <summary>安装时提示“Windows 已保护你的电脑”怎么办？</summary>
+              <summary>Python 包含 pip 和 venv 吗？</summary>
               <div class="faq-body">
-                <p>NewEnv 当前安装包尚未进行代码签名，首次运行时 Windows SmartScreen 可能提示“未知发布者”，这是未签名程序的常见提示。</p>
-                <p>请先确认安装包来自官网下载区，并可与下载区提供的 SHA-256 校验值核对。确认文件来源和校验值无误后，再选择继续运行。</p>
+                <p>NewEnv 提供的 Python 3.11–3.15 是完整的 Python 3 开发环境，自带 <code>pip</code>、<code>pip3</code>、<code>venv</code> 和 <code>ensurepip</code>，可以直接安装依赖并使用 <code>python -m venv</code> 创建项目虚拟环境。</p>
+                <p>Python 2.7.18 作为旧版本保留，包含 <code>pip</code> 19.2.3，没有标准库 <code>venv</code>，也只提供 <code>pip</code> 命令而没有 <code>pip3</code>；旧项目需要隔离依赖时可以使用 <code>virtualenv</code>，首次使用还需安装 Microsoft Visual C++ 2008 x64 运行库。</p>
+                <p>更多说明见 <a href="./environment.html">环境与下载管理</a>。</p>
               </div>
             </details>
+            <details class="faq-item">
+              <summary>用 pip 安装的 pytest、black 等命令如何直接使用？</summary>
+              <div class="faq-body">
+                <p>通过 NewEnv 的 pip 安装带命令的包后，NewEnv 会把这些命令加入 <code>bin</code> 目录，在终端直接运行即可。例如安装 <code>pytest</code> 后可以直接执行 <code>pytest</code>。</p>
+                <p>命令会跟随当前启用的 Python 版本；切换到一个没有安装该包的版本时，会提示命令不可用。项目 <code>.venv</code> 里的命令由项目自己管理，不经过 NewEnv。</p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary>NewEnv 的 bin 目录里的命令是如何工作的？</summary>
+              <div class="faq-body">
+                <p><code>bin</code> 目录中的 <code>python</code>、<code>pip</code>、<code>node</code>、<code>npm</code>、<code>npx</code>、<code>mvn</code>、<code>composer</code> 都是命令入口，执行时自动指向当前启用的版本。<code>pip</code> 相当于 <code>python -m pip</code>，<code>mvn</code> 使用当前 Maven 和 Java，<code>composer</code> 使用当前 PHP；通过 pip 安装的第三方命令也会加入这些入口。</p>
+                <p>直接运行版本目录或项目 <code>.venv</code> 中的程序不经过 shim。详细说明见 <a href="./environment.html#commands">环境与下载管理</a>。</p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary>Maven、Composer 和包管理器镜像加速怎么使用？</summary>
+              <div class="faq-body">
+                <p>在「环境 → 开发工具」可以安装并启用 Maven 和 Composer；Maven 需要先启用 Java 8 或更高版本，Composer 需要先启用 PHP，旧 PHP 项目可以选择 Composer 2.2.9。</p>
+                <p>安装后在「设置 → 包管理器加速」选择国内镜像，通过 NewEnv 运行 pip、npm、npx、mvn 和 composer 时会自动使用镜像；项目自己的配置文件和私有仓库认证保持原有方式。</p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary>NewEnv 下载支持国内镜像吗？</summary>
+              <div class="faq-body">
+                <p>支持。运行时和开发工具内置官方源、国内镜像和 GitHub 加速代理，会自动测速并回退；下载完成后校验文件大小和 SHA-256。设置页还提供 pip、npm、Maven、Composer 的国内镜像预设。</p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary>PHP 扩展如何配置？</summary>
+              <div class="faq-body">
+                <p>新安装的 PHP 默认启用 <code>openssl</code>、<code>mbstring</code>、<code>zip</code> 和 <code>fileinfo</code>，命令行和 Composer 可以直接使用；<code>curl</code>、<code>gd</code>、<code>mysqli</code>、<code>pdo_mysql</code> 等扩展默认关闭，需要时在版本目录的 <code>php.ini</code> 中添加 <code>extension=curl</code>（或其他扩展）即可。</p>
+                <p>PHP 配置分为两层：版本级 <code>versions\php\&lt;版本&gt;\php.ini</code> 供命令行 <code>php</code>、Composer 和未启用站点级配置的站点使用；站点级 <code>config\php\&lt;站点&gt;\php.ini</code> 只影响启用站点级配置的对应 Nginx / Caddy 站点，不会影响命令行和 Composer。站点扩展可以在「网站」页的「PHP配置」中单独设置。</p>
+                <p>详细说明见 <a href="./environment.html#php-ini">环境与下载管理 · PHP 版本与默认扩展</a> 和 <a href="./sites.html#php-ini">网站管理 · PHP 站点与两层 php.ini</a>。</p>
+              </div>
+            </details>
+          </div>
 
+          <h2 id="sites-databases">站点与数据库</h2>
+
+          <div class="faq-list">
             <details class="faq-item">
               <summary>网站打不开，或提示端口被占用怎么办？</summary>
               <div class="faq-body">
@@ -557,7 +605,6 @@
                 <p>完整排查步骤见 <a href="./sites.html#troubleshooting">网站管理 · 端口冲突与访问排查</a>，具体错误可在「日志」页查看。</p>
               </div>
             </details>
-
             <details class="faq-item">
               <summary>数据库启动失败或无法连接怎么办？</summary>
               <div class="faq-body">
@@ -569,38 +616,16 @@
                 <p>如果仍然无法启动，请在「日志」页查看错误信息。</p>
               </div>
             </details>
+          </div>
 
+          <h2 id="logs-feedback">日志与反馈</h2>
+
+          <div class="faq-list">
             <details class="faq-item">
               <summary>日志在哪里查看？</summary>
               <div class="faq-body">
-                <p>应用内的「日志」页会分开显示应用日志和错误日志，支持关键字搜索、复制、清空和刷新，并显示最近 300 行内容。</p>
+                <p>应用内的「日志」页会分开显示应用日志和错误日志，支持关键字搜索、复制、清空和刷新。</p>
                 <p>日志文件也保存在安装目录的 <code>logs\</code> 下，包括应用日志、错误日志以及各个服务的独立日志。</p>
-                <p>分享日志前请先检查并移除其中的密码、令牌等敏感信息。</p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>如何备份和升级？</summary>
-              <div class="faq-body">
-                <p>覆盖安装新版本安装包即可升级。升级会更新程序文件，并保留安装目录中的运行时、数据库数据、配置和日志。</p>
-                <p>备份时，可以关闭正在运行的服务后备份整个安装目录，或者至少备份 <code>data\</code>、<code>config\</code> 以及需要保留的其他数据。数据库配置中包含明文凭据，请妥善保管备份文件。</p>
-                <p>升级前仍建议先做一次备份，避免意外情况导致数据丢失。</p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>卸载 NewEnv 会删除哪些内容？</summary>
-              <div class="faq-body">
-                <p><strong>卸载 NewEnv 程序会永久删除整个安装目录中的运行时、数据库数据、配置和日志，且无法恢复。</strong></p>
-                <p>为避免误删数据，卸载器会拒绝静默卸载，并要求你在界面中明确确认。卸载前请先备份需要保留的数据。</p>
-                <p>注意区分两种操作：在应用内卸载某个数据库版本会保留该版本对应的数据文件；但卸载 NewEnv 程序本身会删除整个安装目录。</p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>提示缺少 VC++ 运行库怎么办？</summary>
-              <div class="faq-body">
-                <p>NewEnv 在「设置」中提供 VC++ 2012、2013、2015–2026 x64 运行库的检测。如果检测到缺失或版本过旧，可以按照界面提供的官方下载或更新入口完成安装，然后重新打开 NewEnv。</p>
               </div>
             </details>
           </div>
@@ -613,7 +638,7 @@
           </ul>
 
           <h2>还没有解决你的问题？</h2>
-          <p>可以在 GitHub 仓库的 Issues 中反馈问题，并附上 NewEnv 版本、操作步骤、错误提示和相关日志。提交前请务必移除日志、截图或配置中的密码和令牌等敏感信息。</p>
+          <p>可以在 GitHub 仓库的 Issues 中反馈问题，并附上 NewEnv 版本、操作步骤、错误提示和相关日志。提交前请移除日志、截图或配置中的数据库密码、令牌等敏感信息。</p>
           <p><a href="https://github.com/Apursuit/NewEnv/issues" target="_blank" rel="noopener noreferrer">前往 GitHub Issues 反馈</a></p>
         </div>
 
@@ -628,7 +653,7 @@
           </a>
         </nav>
 
-        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-20</p>
+        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-23</p>
       </article>
     </div>
   </main>

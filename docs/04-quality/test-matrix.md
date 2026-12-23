@@ -65,10 +65,15 @@ ARM64 首期不支持，只验证“明确拒绝”的提示。
 | T-INSTALL-PHP-01 | P-01 | 安装 PHP 8.4.28 NTS x64（当前 manifest） | 下载、校验、解压、记录成功；状态为“已安装未激活”；`<install_root>\bin\php.exe -v` 返回未激活提示 | P0 |
 | T-INSTALL-PHP-02 | P-02 | 安装 PHP 另一个 minor | 两版本共存；目录/记录正确；新版本未激活；active 不变 | P0 |
 | T-INSTALL-PHP-LEGACY-01 | P-01 | 分批安装 PHP 5.5.38 / 5.6.40 / 7.0.33 / 7.1.33 / 7.2.34 / 7.3.33 / 7.4.33 / 8.0.30 / 8.1.34 / 8.2.36 / 8.3.37 | 提示 legacy/EOL；5.5/5.6 需要 VC11（`msvcr110.dll`），7.0/7.1 需要 VC14，7.2+ 需要 VC15+；缺少运行库时 smoke check 失败并回滚；不静默安装运行库 | P1 |
-| T-INSTALL-PY-01 | P-01 | 安装 Python 3.10.11 embeddable（legacy） | 安装成功，状态为“已安装未激活”；`<install_root>\bin\python.exe -V` 返回未激活提示；不验证 pip/venv | P0 |
-| T-INSTALL-PY-02 | P-01 | 安装 Python 3.11.9 / 3.12.10 / 3.13.17 / 3.14.11 / 3.15.3 embeddable | 下载/校验/解压/记录成功；`python -V` 版本正确；5 个 stable 版本可共存，列表按 3.15 > 3.14 > 3.13 > 3.12 > 3.11 排序；官方/TUNA/BFSU/NJU 镜像均可用，3.13.17 / 3.14.11 / 3.15.3 另含华为云（3.12.10/3.11.9 不含华为云） | P1 |
-| T-INSTALL-PY-03 | P-02 | 依次安装 legacy Python 3.9.13 / 3.8.10 / 3.7.9 / 3.6.8 / 3.5.4 embeddable | 安装成功并提示 legacy/EOL；每个版本 `python -V` 正确；`python3.exe` shim 指向对应 `python.exe`；官方/TUNA/华为云/BFSU/NJU/阿里云镜像均可用 | P1 |
-| T-INSTALL-PY-04 | P-02 | 安装 Python 2.7.18（`nuget-x64`，legacy） | 通过 NuGet 官方或 nuget.azure.cn 下载 `python2.2.7.18.nupkg` 并校验 SHA-256；解压时忽略包元数据并只提取 `tools/`；安装成功并提示 legacy/EOL；缺少 MSVCR90.dll 时 smoke check 失败并提示安装 VC++ 2008 x64 运行库；`commands` 只包含 `python`，不包含 `python3` | P0 |
+| T-INSTALL-PY-01 | P-01 | 安装 Python 3.11.9 / 3.12.10 / 3.13.17 / 3.14.11 / 3.15.3 `standalone-x64` | 经 gh-proxy、npmmirror、NJU/LZU（3.13.17 及更新版本）或官方 GitHub 下载 `tar.gz`，校验 SHA-256 与大小；安全解压 `python/`；smoke check `python -V`、`python -m pip --version`、`python -m venv --help` 通过；`commands` 包含 `python`、`python3`、`pip`、`pip3`；启用后 `pip --version`、`python -m venv <dir>` 正常；5 个版本可共存，列表按 3.15 > 3.14 > 3.13 > 3.12 > 3.11 排序 | P0 |
+| T-INSTALL-PY-02 | P-02 | 确认 Python 3 清单不再提供已移除版本与 embeddable 变体 | 清单只包含 3.15.3 / 3.14.11 / 3.13.17 / 3.12.10 / 3.11.9 的 `standalone-x64` 与 2.7.18 的 `nuget-x64`；3.10.11 及更早 Python 3 与 `embeddable-x64` 不可安装 | P1 |
+| T-INSTALL-PY-03 | P-02 | 安装 Python 2.7.18（`nuget-x64`，legacy） | 通过 NuGet 官方或 nuget.azure.cn 下载 `python2.2.7.18.nupkg` 并校验 SHA-256；解压时忽略包元数据并只提取 `tools/`；安装成功并提示 legacy/EOL；缺少 MSVCR90.dll 时 smoke check 失败并提示安装 VC++ 2008 x64 运行库；`commands` 包含 `python`、`pip`，不包含 `python3`/`pip3`；需要安装 VC++ 2008 x64 运行库 | P0 |
+| T-INSTALL-PY-04 | P-02 | 安装 Python 2.7.18 后执行 `pip --version` 与 `python -m pip --version` | 包含旧版 pip（19.2.3），`pip` shim 通过 `python -m pip` 运行；不提供标准库 `venv`；`pip3` 提示当前版本不提供该命令 | P1 |
+| T-INSTALL-PY-05 | P-01 | 安装 standalone Python 后执行 `pip install pytest`（或 `black`）并运行命令 | `pip`/`pip3` 通过当前 active 的 `python -m pip` 执行；安装包进入当前版本 `Lib/site-packages`；pip 结束后自动刷新并在 `bin` 生成 `pytest.exe` 等动态 shim；新终端可直接运行命令；配置写入 `config/python-script-shims.json` | P1 |
+| T-SHIM-07 | P-03 | 安装/切换/卸载含第三方 `Scripts\*.exe` 的 Python 版本，并通过 pip 安装/卸载包后检查 | 动态 shim 为所有已安装 Python 版本 `Scripts` 中 `.exe` 的并集；执行时解析 active 版本，active 无该命令时给出明确错误；不覆盖 `python`/`pip` 等静态命令及用户已有文件；删除包或 Python 版本后 shim 被清理；只处理 `.exe`，不处理 `.cmd`/`.bat` 与项目 `.venv` | P1 |
+| T-INSTALL-MAVEN-01 | P-01 | 在「环境 → 开发工具 → Maven」安装 3.10.3 / 3.9.16 / 3.9.15 / 3.9.13 / 3.8.8 | 从国内镜像（阿里云/腾讯云/华为云/TUNA/NJU/BFSU）或 Apache 官方下载 zip，校验 SHA-256 与大小，安全解压并验证 `bin\mvn.cmd` 与 `lib\*.jar`；生成 `mvn.exe` shim；未启用 Java 时启用/执行给出明确提示；启用 Java 8+ 后 `mvn -v` 正常；卸载最后一个版本清理 shim | P0 |
+| T-INSTALL-COMPOSER-01 | P-02 | 在「环境 → 开发工具 → Composer」安装 2.11.4 / 2.9.8 / 2.2.9 等版本 | 从 gh-proxy、getcomposer.org 官方或腾讯云（2.11.4）下载，缓存文件按版本命名且校验 SHA-256；安装目录包含 `composer.phar`；生成 `composer.exe` shim；未启用 PHP 时启用/执行给出明确提示；启用 PHP 后 `composer --version` 正常；2.2.9 可作为 legacy 版本识别并用于旧 PHP | P0 |
+| T-MIRROR-01 | P-02 | 在「设置 → 包管理器加速」依次为 pip/npm/Maven/Composer 选择不同国内预设，再关闭镜像 | 生成/更新 `config/mirrors.json` 与 `config/mirrors/{pip.ini,npmrc,maven-settings.xml,composer/config.json}`；通过 NewEnv 运行 `pip`、`npm`、`mvn`、`composer` 时分别注入 PIP_INDEX_URL、npm_config_registry、`-s` 与独立 COMPOSER_HOME；关闭后移除生成文件并恢复官方源；用户已有 pip/npm 配置和 Composer 认证不因镜像文件被永久覆盖 | P1 |
 | T-INSTALL-GO-01 | P-01 | 安装 Go 1.27.5 amd64 | 安装成功，状态为“已安装未激活”；`<install_root>\bin\go.exe version` 返回未激活提示 | P0 |
 | T-INSTALL-GO-02 | P-02 | 再安装 Go 1.26.12、legacy 1.25.14 / 1.25.9 / 1.24.13 / 1.23.12 / 1.22.12 / 1.21.13 / 1.20.14 | 所有版本共存；新版本未激活；active 不变；legacy 提示 EOL；官方/阿里云/南京大学镜像可用，NJU 下载校验 SHA-256 与官方 JSON 一致 | P0 |
 | T-SWITCH-GO-01 | P-03 | 依次激活 Go 1.27.5 → 1.26.12 → 1.25.14 → 1.25.9 → 1.24.13 → 1.20.14 | `go version` 与 `gofmt` 随 active 变化；`GOROOT` 指向对应版本目录；shim 不重复创建 | P0 |
@@ -130,7 +135,7 @@ ARM64 首期不支持，只验证“明确拒绝”的提示。
 | T-SWITCH-04 | P-01 | 激活未安装版本（构造） | 拒绝并提示先安装 | P1 |
 | T-SWITCH-05 | P-10 | 未激活时运行命令 | 返回 `NotActive`，提示运行 `newenv use` 或选择版本 | P0 |
 | T-SWITCH-JAVA-01 | P-03 | 依次激活 Java 8u482 → 8u492 → 8u502 → 8u504 → 8u512 → 8u514 → 11 → 17 → 21 → 25 → 26 → 27 | `java -version` / `javac -version` 随版本变化；`JAVA_HOME` 指向对应 JDK 根目录；shim 不重复创建 | P0 |
-| T-SWITCH-PY-01 | P-03 | 依次激活 Python 2.7.18 → 3.5.4 → 3.9.13 → 3.10.11 → 3.11.9 → 3.15.3 | `python -V` 随版本变化；Python 3 时 `python3 -V` 与 `python -V` 一致；Python 2.7.18 时 `python3` shim 提示当前版本不提供该命令；shim 不重复创建 | P0 |
+| T-SWITCH-PY-01 | P-03 | 依次激活 Python 2.7.18 → 3.11.9 → 3.15.3 | `python -V` 随版本变化；Python 3 时 `python3 -V` 与 `python -V` 一致；Python 2.7.18 时 `python3` shim 提示当前版本不提供该命令；shim 不重复创建 | P0 |
 | T-SWITCH-JAVA-02 | P-11 | 已有外部 `JAVA_HOME` 时启用 Java | CLI 提示并备份原值；UI 不额外提示；`java -version` 立即指向 NewEnv JDK；新终端 `JAVA_HOME` 指向 NewEnv JDK；再次切换不覆盖首次备份 | P0 |
 | T-SWITCH-NGINX-01 | P-03 | 依次激活 Nginx 1.30.9 → 1.31.11 | `nginx -v` 随版本变化；shim 不重复创建 | P0 |
 | T-MARIA-01 | P-03 | 停止 10.6.28 后切换到 11.4.14，启动并切回 | 各版本数据独立，切换不迁移（用户 VM 已验证） | 待定 |

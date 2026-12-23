@@ -80,11 +80,13 @@
 | `variants` | array | 是 | 至少一个变体 |
 | `variant.id` | string | 是 | 同一版本内唯一，如 `nts-x64` |
 | `variant.arch` | string | 是 | 首期仅 `x64`；预留 `arm64` |
-| `variant.flavor` | string | 是 | 运行时自定义：PHP `nts`/`ts`；Python 发行方式；Go `default`；Java `jdk` |
+| `variant.flavor` | string | 是 | 运行时自定义：PHP `nts`/`ts`；Python 发行方式；Go `default`；Java `jdk`；Maven `apache`；Composer `phar` |
 | `variant.displayName` | string | 是 | 界面显示名 |
-| `artifact.archive` | string | 是 | `zip` 或 `tar.gz` |
-| `artifact.stripPrefix` | string | 否 | 解压时去掉的顶层目录，如 `go/`；空表示无 |
-| `artifact.size` | int | 是 | 压缩包字节数 |
+| `artifact.archive` | string | 是 | `zip`、`tar.gz` 或 `file`（单文件直接复制，如 Composer phar） |
+| `artifact.stripPrefix` | string | 否 | 解压时去掉的顶层目录，如 `go/`；空表示无；`file` 归档不使用 |
+| `artifact.fileName` | string | 否 | 下载缓存文件名覆盖值，避免多个版本共用同名 URL（如 Composer 各版本 `composer-<version>.phar`） |
+| `artifact.target` | string | 否 | `file` 归档的目标文件名，如 `composer.phar`；必须为单级安全文件名 |
+| `artifact.size` | int | 是 | 压缩包或单文件字节数 |
 | `artifact.sha256` | string | 是 | 64 个字符的小写十六进制 |
 | `artifact.sources` | array | 是 | 至少一个来源 |
 | `source.id` | string | 是 | 来源标识，如 `official`、`mirror-cn` |
@@ -110,7 +112,9 @@
 | 运行时 | 变体维度 | 说明 |
 |---|---|---|
 | PHP | `flavor`: `nts` / `ts`；`arch`: x64 | 默认 NTS x64；TS 作为可选变体 |
-| Python | `flavor`: 发行方式（`nuget` / `pbs` / `embeddable`）；`arch`: x64 | Python 3 使用 embeddable，2.7.18 使用 NuGet |
+| Python | `flavor`: 发行方式（`nuget` / `standalone`）；`arch`: x64 | Python 3 仅保留 3.11–3.15 的 `standalone-x64`（tar.gz，`install_only_stripped`）；2.7.18 保留 legacy `nuget-x64` |
+| Maven | `flavor`: `apache`；`arch`: x64 | `windows-x64`；Apache Maven 3.10.3 / 3.9.16 / 3.9.15 / 3.9.13 / 3.8.8；`zip`，`stripPrefix: apache-maven-<version>/` |
+| Composer | `flavor`: `phar`；`arch`: x64 | `phar`；单个 `composer.phar`（`archive: "file"`、`target: "composer.phar"`、`fileName: "composer-<version>.phar"`），10 个版本含 legacy 2.2.9 |
 | Go | `arch`: x64 | 默认 amd64；ARM64 后续 |
 | Java | `flavor`: `jdk`；`arch`: x64 | `temurin-x64`；JDK 8 / 11 / 17 / 21 / 25 / 26 / 27 |
 | Nginx | `flavor`: `windows`；`arch`: x64 | `windows-x64` |
@@ -181,6 +185,7 @@
 - `size > 0`；
 - `sources` 非空，URL 为 HTTPS（测试 fixture 除外），`priority` 不重复或可稳定排序；
 - `stripPrefix` 不含 `..`、盘符、绝对路径；
+- `fileName` / `target` 只允许安全文件名；`archive: "file"` 必须提供 `target` 或可用的 `fileName`；
 - `postInstall` 的动作 ID 已注册；
 - 不允许多个版本条目重复同一 `(version, variant.id)`。
 

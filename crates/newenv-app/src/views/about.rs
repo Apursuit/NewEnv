@@ -241,7 +241,7 @@ fn badge(text: &str, tone: Hsla) -> AnyElement {
         .into_any_element()
 }
 
-/// Path row with a copy button; long values wrap right-aligned like settings.
+/// Path row with an open button; long values wrap right-aligned like settings.
 fn path_row(
     id: &'static str,
     label: &'static str,
@@ -249,7 +249,6 @@ fn path_row(
     palette: Palette,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
-    let copy_path = path.clone();
     let open_path = std::path::PathBuf::from(&path);
     div()
         .flex()
@@ -278,29 +277,13 @@ fn path_row(
                 .child(path),
         )
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_1()
-                .child(
-                    Button::new(format!("about-open-{id}"))
-                        .compact()
-                        .ghost()
-                        .label("打开")
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.open_database_path(&open_path, cx);
-                        })),
-                )
-                .child(
-                    Button::new(format!("about-copy-{id}"))
-                        .compact()
-                        .ghost()
-                        .label("复制")
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.copy_text(copy_path.clone(), label, cx);
-                        })),
-                ),
+            Button::new(format!("about-open-{id}"))
+                .compact()
+                .ghost()
+                .label("打开")
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.open_database_path(&open_path, cx);
+                })),
         )
         .into_any_element()
 }

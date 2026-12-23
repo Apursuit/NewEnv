@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T00:00:00Z",
+  "generatedAt": "2026-12-23T00:00:00Z",
   "runtimes": {
     "nginx": {
       "displayName": "Nginx",
@@ -990,45 +990,45 @@
           "channel": "stable",
           "variants": [
             {
-              "id": "embeddable-x64",
+              "id": "standalone-x64",
               "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.15.3 (Embeddable, x64)",
+              "flavor": "standalone",
+              "displayName": "Python 3.15.3 (Standalone, x64)",
               "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 13724873,
-                "sha256": "128d515db544b8ed8a94258562479612db6aff4655cf94248fdd7014685bc2d0",
+                "archive": "tar.gz",
+                "stripPrefix": "python/",
+                "size": 24898044,
+                "sha256": "54093039080d089b12c3f769ce81cbe7f5b1508de1b228acd9f336d5d41d01ae",
                 "sources": [
                   {
-                    "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.15.3/python-3.15.3-embeddable-amd64.zip",
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 10,
-                    "region": "global"
+                    "region": "cn"
                   },
                   {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.15.3/python-3.15.3-embeddable-amd64.zip",
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/python-build-standalone/20261215/cpython-3.15.3%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 20,
                     "region": "cn"
                   },
                   {
-                    "id": "huaweicloud",
-                    "url": "https://mirrors.huaweicloud.com/python/3.15.3/python-3.15.3-embeddable-amd64.zip",
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/github-release/astral-sh/python-build-standalone/20261215/cpython-3.15.3%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "lzu",
+                    "url": "https://mirror.lzu.edu.cn/github-release/astral-sh/python-build-standalone/20261215/cpython-3.15.3%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 40,
                     "region": "cn"
                   },
                   {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.15.3/python-3.15.3-embeddable-amd64.zip",
+                    "id": "official",
+                    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.15.3/python-3.15.3-embeddable-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
+                    "region": "global"
                   }
                 ],
                 "postInstall": []
@@ -1041,51 +1041,45 @@
           "channel": "stable",
           "variants": [
             {
-              "id": "embeddable-x64",
+              "id": "standalone-x64",
               "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.14.11 (Embeddable, x64)",
+              "flavor": "standalone",
+              "displayName": "Python 3.14.11 (Standalone, x64)",
               "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 12663876,
-                "sha256": "516a66eb4ac3e0ae7d3ec16ae637f7857b4e7e50bfd7655a66a3c483cfbc8c47",
+                "archive": "tar.gz",
+                "stripPrefix": "python/",
+                "size": 23771439,
+                "sha256": "2f672c11688b2da2978d8cdad544ae6b8260e015a913f0890b57855da0d7a69d",
                 "sources": [
                   {
-                    "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.14.11+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 10,
-                    "region": "global"
+                    "region": "cn"
                   },
                   {
-                    "id": "ustc",
-                    "url": "https://mirrors.ustc.edu.cn/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/python-build-standalone/20261215/cpython-3.14.11%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 20,
                     "region": "cn"
                   },
                   {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/github-release/astral-sh/python-build-standalone/20261215/cpython-3.14.11%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 30,
                     "region": "cn"
                   },
                   {
-                    "id": "huaweicloud",
-                    "url": "https://mirrors.huaweicloud.com/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "id": "lzu",
+                    "url": "https://mirror.lzu.edu.cn/github-release/astral-sh/python-build-standalone/20261215/cpython-3.14.11%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 40,
                     "region": "cn"
                   },
                   {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
+                    "id": "official",
+                    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.14.11+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.14.11/python-3.14.11-embeddable-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
+                    "region": "global"
                   }
                 ],
                 "postInstall": []
@@ -1098,51 +1092,45 @@
           "channel": "stable",
           "variants": [
             {
-              "id": "embeddable-x64",
+              "id": "standalone-x64",
               "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.13.17 (Embeddable, x64)",
+              "flavor": "standalone",
+              "displayName": "Python 3.13.17 (Standalone, x64)",
               "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 11441932,
-                "sha256": "0ba1ee4bfcbdc3a559d27e2e9ce76d04a7839947a23f46375872c755c0d463b8",
+                "archive": "tar.gz",
+                "stripPrefix": "python/",
+                "size": 21986637,
+                "sha256": "56cde3b1a1dcc36576753cb408ee0c3568d211baafa0eee40423adc147c480f2",
                 "sources": [
                   {
-                    "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.13.17+20261021-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 10,
-                    "region": "global"
+                    "region": "cn"
                   },
                   {
-                    "id": "ustc",
-                    "url": "https://mirrors.ustc.edu.cn/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/python-build-standalone/20261021/cpython-3.13.17%2B20261021-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 20,
                     "region": "cn"
                   },
                   {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/github-release/astral-sh/python-build-standalone/20261021/cpython-3.13.17%2B20261021-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 30,
                     "region": "cn"
                   },
                   {
-                    "id": "huaweicloud",
-                    "url": "https://mirrors.huaweicloud.com/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "id": "lzu",
+                    "url": "https://mirror.lzu.edu.cn/github-release/astral-sh/python-build-standalone/20261021/cpython-3.13.17%2B20261021-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 40,
                     "region": "cn"
                   },
                   {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
+                    "id": "official",
+                    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.13.17+20261021-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.13.17/python-3.13.17-embeddable-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
+                    "region": "global"
                   }
                 ],
                 "postInstall": []
@@ -1155,45 +1143,33 @@
           "channel": "stable",
           "variants": [
             {
-              "id": "embeddable-x64",
+              "id": "standalone-x64",
               "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.12.10 (Embeddable, x64)",
+              "flavor": "standalone",
+              "displayName": "Python 3.12.10 (Standalone, x64)",
               "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 11128720,
-                "sha256": "156c7eea90d58cd7e91a23f28a0056616b13e9f4cf4901b7b99b837b7848c6da",
+                "archive": "tar.gz",
+                "stripPrefix": "python/",
+                "size": 21172386,
+                "sha256": "ca22a9a9e64ecab6d0b5de7cdf8b679ccaa41e9def6aaa2b4aaa6bb23ec7aaba",
                 "sources": [
                   {
-                    "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download/20250529/cpython-3.12.10+20250529-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 10,
-                    "region": "global"
+                    "region": "cn"
                   },
                   {
-                    "id": "ustc",
-                    "url": "https://mirrors.ustc.edu.cn/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/python-build-standalone/20250529/cpython-3.12.10%2B20250529-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 20,
                     "region": "cn"
                   },
                   {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
-                    "priority": 30,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
+                    "id": "official",
+                    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20250529/cpython-3.12.10+20250529-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.12.10/python-3.12.10-embeddable-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
+                    "region": "global"
                   }
                 ],
                 "postInstall": []
@@ -1206,393 +1182,33 @@
           "channel": "stable",
           "variants": [
             {
-              "id": "embeddable-x64",
+              "id": "standalone-x64",
               "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.11.9 (Embeddable, x64)",
+              "flavor": "standalone",
+              "displayName": "Python 3.11.9 (Standalone, x64)",
               "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 11243893,
-                "sha256": "33b448f95fecb7c6f802157dbd5e6b40a2ad9bfc8b95ca634a06ba4073ad1ac0",
+                "archive": "tar.gz",
+                "stripPrefix": "python/",
+                "size": 25072044,
+                "sha256": "8ac54a8d711ef0d49b62a2c3521c2d0403f1b221dc9d84c5f85fe48903e82523",
                 "sources": [
                   {
-                    "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embeddable-amd64.zip",
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download/20240814/cpython-3.11.9+20240814-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 10,
-                    "region": "global"
+                    "region": "cn"
                   },
                   {
-                    "id": "ustc",
-                    "url": "https://mirrors.ustc.edu.cn/python/3.11.9/python-3.11.9-embeddable-amd64.zip",
+                    "id": "npmmirror",
+                    "url": "https://cdn.npmmirror.com/binaries/python-build-standalone/20240814/cpython-3.11.9%2B20240814-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 20,
                     "region": "cn"
                   },
                   {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.11.9/python-3.11.9-embeddable-amd64.zip",
-                    "priority": 30,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.11.9/python-3.11.9-embeddable-amd64.zip",
-                    "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.11.9/python-3.11.9-embeddable-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
-                  }
-                ],
-                "postInstall": []
-              }
-            }
-          ]
-        },
-        {
-          "version": "3.10.11",
-          "channel": "legacy",
-          "variants": [
-            {
-              "id": "embeddable-x64",
-              "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.10.11 (Legacy, Embeddable, x64)",
-              "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 8629277,
-                "sha256": "608619f8619075629c9c69f361352a0da6ed7e62f83a0e19c63e0ea32eb7629d",
-                "sources": [
-                  {
                     "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.10.11/python-3.10.11-embed-amd64.zip",
-                    "priority": 10,
-                    "region": "global"
-                  },
-                  {
-                    "id": "ustc",
-                    "url": "https://mirrors.ustc.edu.cn/python/3.10.11/python-3.10.11-embed-amd64.zip",
-                    "priority": 20,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.10.11/python-3.10.11-embed-amd64.zip",
-                    "priority": 30,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "huaweicloud",
-                    "url": "https://mirrors.huaweicloud.com/python/3.10.11/python-3.10.11-embed-amd64.zip",
-                    "priority": 40,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.10.11/python-3.10.11-embed-amd64.zip",
+                    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20240814/cpython-3.11.9+20240814-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
                     "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.10.11/python-3.10.11-embed-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "aliyun",
-                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.10.11-embed-amd64.zip",
-                    "priority": 70,
-                    "region": "cn"
-                  }
-                ],
-                "postInstall": []
-              }
-            }
-          ]
-        },
-        {
-          "version": "3.9.13",
-          "channel": "legacy",
-          "variants": [
-            {
-              "id": "embeddable-x64",
-              "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.9.13 (Legacy, Embeddable, x64)",
-              "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 8570740,
-                "sha256": "938a1f3b80d580320836260612084d74ce094a261e36f9ff3ac7b9463df5f5e4",
-                "sources": [
-                  {
-                    "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.9.13/python-3.9.13-embed-amd64.zip",
-                    "priority": 10,
                     "region": "global"
-                  },
-                  {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.9.13/python-3.9.13-embed-amd64.zip",
-                    "priority": 20,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "huaweicloud",
-                    "url": "https://mirrors.huaweicloud.com/python/3.9.13/python-3.9.13-embed-amd64.zip",
-                    "priority": 40,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.9.13/python-3.9.13-embed-amd64.zip",
-                    "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.9.13/python-3.9.13-embed-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "aliyun",
-                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.9.13-embed-amd64.zip",
-                    "priority": 70,
-                    "region": "cn"
-                  }
-                ],
-                "postInstall": []
-              }
-            }
-          ]
-        },
-        {
-          "version": "3.8.10",
-          "channel": "legacy",
-          "variants": [
-            {
-              "id": "embeddable-x64",
-              "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.8.10 (Legacy, Embeddable, x64)",
-              "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 8211403,
-                "sha256": "abbe314e9b41603dde0a823b76f5bbbe17b3de3e5ac4ef06b759da5466711271",
-                "sources": [
-                  {
-                    "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.8.10/python-3.8.10-embed-amd64.zip",
-                    "priority": 10,
-                    "region": "global"
-                  },
-                  {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.8.10/python-3.8.10-embed-amd64.zip",
-                    "priority": 20,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "huaweicloud",
-                    "url": "https://mirrors.huaweicloud.com/python/3.8.10/python-3.8.10-embed-amd64.zip",
-                    "priority": 40,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.8.10/python-3.8.10-embed-amd64.zip",
-                    "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.8.10/python-3.8.10-embed-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "aliyun",
-                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.8.10-embed-amd64.zip",
-                    "priority": 70,
-                    "region": "cn"
-                  }
-                ],
-                "postInstall": []
-              }
-            }
-          ]
-        },
-        {
-          "version": "3.7.9",
-          "channel": "legacy",
-          "variants": [
-            {
-              "id": "embeddable-x64",
-              "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.7.9 (Legacy, Embeddable, x64)",
-              "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 7502379,
-                "sha256": "18627a097adf47829a847053febac5532376075243e233bd9ec61d6ea09dee1f",
-                "sources": [
-                  {
-                    "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.7.9/python-3.7.9-embed-amd64.zip",
-                    "priority": 10,
-                    "region": "global"
-                  },
-                  {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.7.9/python-3.7.9-embed-amd64.zip",
-                    "priority": 20,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "huaweicloud",
-                    "url": "https://mirrors.huaweicloud.com/python/3.7.9/python-3.7.9-embed-amd64.zip",
-                    "priority": 40,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.7.9/python-3.7.9-embed-amd64.zip",
-                    "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.7.9/python-3.7.9-embed-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "aliyun",
-                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.7.9-embed-amd64.zip",
-                    "priority": 70,
-                    "region": "cn"
-                  }
-                ],
-                "postInstall": []
-              }
-            }
-          ]
-        },
-        {
-          "version": "3.6.8",
-          "channel": "legacy",
-          "variants": [
-            {
-              "id": "embeddable-x64",
-              "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.6.8 (Legacy, Embeddable, x64)",
-              "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 7276004,
-                "sha256": "efadf25a090c8438b3cbe27574fb36bd40c80e20a03939188a1d5051685495dd",
-                "sources": [
-                  {
-                    "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.6.8/python-3.6.8-embed-amd64.zip",
-                    "priority": 10,
-                    "region": "global"
-                  },
-                  {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.6.8/python-3.6.8-embed-amd64.zip",
-                    "priority": 20,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "huaweicloud",
-                    "url": "https://mirrors.huaweicloud.com/python/3.6.8/python-3.6.8-embed-amd64.zip",
-                    "priority": 40,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.6.8/python-3.6.8-embed-amd64.zip",
-                    "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.6.8/python-3.6.8-embed-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "aliyun",
-                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.6.8-embed-amd64.zip",
-                    "priority": 70,
-                    "region": "cn"
-                  }
-                ],
-                "postInstall": []
-              }
-            }
-          ]
-        },
-        {
-          "version": "3.5.4",
-          "channel": "legacy",
-          "variants": [
-            {
-              "id": "embeddable-x64",
-              "arch": "x64",
-              "flavor": "embeddable",
-              "displayName": "Python 3.5.4 (Legacy, Embeddable, x64)",
-              "artifact": {
-                "archive": "zip",
-                "stripPrefix": "",
-                "size": 6934338,
-                "sha256": "4b649c6ec5b2abfb9fc0f6a6d0dcbd9855d8b06ea03637fd142175822cf842f9",
-                "sources": [
-                  {
-                    "id": "official",
-                    "url": "https://www.python.org/ftp/python/3.5.4/python-3.5.4-embed-amd64.zip",
-                    "priority": 10,
-                    "region": "global"
-                  },
-                  {
-                    "id": "tuna",
-                    "url": "https://mirrors.tuna.tsinghua.edu.cn/python/3.5.4/python-3.5.4-embed-amd64.zip",
-                    "priority": 20,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "huaweicloud",
-                    "url": "https://mirrors.huaweicloud.com/python/3.5.4/python-3.5.4-embed-amd64.zip",
-                    "priority": 40,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "bfsu",
-                    "url": "https://mirrors.bfsu.edu.cn/python/3.5.4/python-3.5.4-embed-amd64.zip",
-                    "priority": 50,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "nju",
-                    "url": "https://mirror.nju.edu.cn/python/3.5.4/python-3.5.4-embed-amd64.zip",
-                    "priority": 60,
-                    "region": "cn"
-                  },
-                  {
-                    "id": "aliyun",
-                    "url": "https://mirrors.aliyun.com/python-release/windows/python-3.5.4-embed-amd64.zip",
-                    "priority": 70,
-                    "region": "cn"
                   }
                 ],
                 "postInstall": []
@@ -4624,6 +4240,611 @@
                   {
                     "id": "official",
                     "url": "https://github.com/caddyserver/caddy/releases/download/v2.11.4/caddy_2.11.4_windows_amd64.zip",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "maven": {
+      "displayName": "Maven",
+      "homepage": "https://maven.apache.org/",
+      "versions": [
+        {
+          "version": "3.10.3",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "apache",
+              "displayName": "Maven 3.10.3 (Apache, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-maven-3.10.3/",
+                "size": 9439663,
+                "sha256": "2de8fb0ea3128cf57d070602a2aa05821647943e1e09bd36f29eb1f7b2bd935d",
+                "sources": [
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/apache/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tencent",
+                    "url": "https://mirrors.cloud.tencent.com/apache/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/apache/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/apache/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/apache/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://dlcdn.apache.org/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip",
+                    "priority": 70,
+                    "region": "global"
+                  },
+                  {
+                    "id": "official-archive",
+                    "url": "https://archive.apache.org/dist/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip",
+                    "priority": 80,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.9.16",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "apache",
+              "displayName": "Maven 3.9.16 (Apache, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-maven-3.9.16/",
+                "size": 9395475,
+                "sha256": "5af3b743dd8b876b5c45da33b676251e5f1687712644abb4ee519ca56e1d89ce",
+                "sources": [
+                  {
+                    "id": "aliyun",
+                    "url": "https://mirrors.aliyun.com/apache/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tencent",
+                    "url": "https://mirrors.cloud.tencent.com/apache/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.zip",
+                    "priority": 20,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.zip",
+                    "priority": 30,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tuna",
+                    "url": "https://mirrors.tuna.tsinghua.edu.cn/apache/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.zip",
+                    "priority": 40,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "nju",
+                    "url": "https://mirror.nju.edu.cn/apache/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.zip",
+                    "priority": 50,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "bfsu",
+                    "url": "https://mirrors.bfsu.edu.cn/apache/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.zip",
+                    "priority": 60,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://dlcdn.apache.org/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.zip",
+                    "priority": 70,
+                    "region": "global"
+                  },
+                  {
+                    "id": "official-archive",
+                    "url": "https://archive.apache.org/dist/maven/maven-3/3.9.16/binaries/apache-maven-3.9.16-bin.zip",
+                    "priority": 80,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.9.15",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "apache",
+              "displayName": "Maven 3.9.15 (Apache, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-maven-3.9.15/",
+                "size": 9348861,
+                "sha256": "b0d9292f06c5faded31ddcb6cb69099f316d6fea40a7778624b259bad9fed18a",
+                "sources": [
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/maven/maven-3/3.9.15/binaries/apache-maven-3.9.15-bin.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official-archive",
+                    "url": "https://archive.apache.org/dist/maven/maven-3/3.9.15/binaries/apache-maven-3.9.15-bin.zip",
+                    "priority": 80,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.9.13",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "apache",
+              "displayName": "Maven 3.9.13 (Apache, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-maven-3.9.13/",
+                "size": 9739035,
+                "sha256": "d2a998d737a75a6f6dc4f51e37c28921819f23586b9a6e9fd062409836de58b6",
+                "sources": [
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/maven/maven-3/3.9.13/binaries/apache-maven-3.9.13-bin.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official-archive",
+                    "url": "https://archive.apache.org/dist/maven/maven-3/3.9.13/binaries/apache-maven-3.9.13-bin.zip",
+                    "priority": 80,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "3.8.8",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "windows-x64",
+              "arch": "x64",
+              "flavor": "apache",
+              "displayName": "Maven 3.8.8 (Apache, x64)",
+              "artifact": {
+                "archive": "zip",
+                "stripPrefix": "apache-maven-3.8.8/",
+                "size": 8376105,
+                "sha256": "2e181515ce8ae14b7a904c40bb4794831f5fd1d9641107a13b916af15af4001a",
+                "sources": [
+                  {
+                    "id": "huaweicloud",
+                    "url": "https://mirrors.huaweicloud.com/apache/maven/maven-3/3.8.8/binaries/apache-maven-3.8.8-bin.zip",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official-archive",
+                    "url": "https://archive.apache.org/dist/maven/maven-3/3.8.8/binaries/apache-maven-3.8.8-bin.zip",
+                    "priority": 80,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "composer": {
+      "displayName": "Composer",
+      "homepage": "https://getcomposer.org/",
+      "versions": [
+        {
+          "version": "2.11.4",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "phar",
+              "arch": "x64",
+              "flavor": "phar",
+              "displayName": "Composer 2.11.4 (PHAR)",
+              "artifact": {
+                "archive": "file",
+                "stripPrefix": "",
+                "size": 3846884,
+                "sha256": "564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de",
+                "fileName": "composer-2.11.4.phar",
+                "target": "composer.phar",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/composer/composer/releases/download/2.11.4/composer.phar",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "tencent",
+                    "url": "https://mirrors.cloud.tencent.com/composer/composer.phar",
+                    "priority": 15,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://getcomposer.org/download/2.11.4/composer.phar",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.9.8",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "phar",
+              "arch": "x64",
+              "flavor": "phar",
+              "displayName": "Composer 2.9.8 (PHAR)",
+              "artifact": {
+                "archive": "file",
+                "stripPrefix": "",
+                "size": 3377204,
+                "sha256": "59b2c50e10cafa0d8efc19ede9a326d782f096c674a26baf98cf042ce23de890",
+                "fileName": "composer-2.9.8.phar",
+                "target": "composer.phar",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/composer/composer/releases/download/2.9.8/composer.phar",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://getcomposer.org/download/2.9.8/composer.phar",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.9.7",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "phar",
+              "arch": "x64",
+              "flavor": "phar",
+              "displayName": "Composer 2.9.7 (PHAR)",
+              "artifact": {
+                "archive": "file",
+                "stripPrefix": "",
+                "size": 3377213,
+                "sha256": "d3c6801ea6e5dd291d0f149295a4d0f1539a74d5231958fe8fdaa889a497e6cf",
+                "fileName": "composer-2.9.7.phar",
+                "target": "composer.phar",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/composer/composer/releases/download/2.9.7/composer.phar",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://getcomposer.org/download/2.9.7/composer.phar",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.9.6",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "phar",
+              "arch": "x64",
+              "flavor": "phar",
+              "displayName": "Composer 2.9.6 (PHAR)",
+              "artifact": {
+                "archive": "file",
+                "stripPrefix": "",
+                "size": 3377157,
+                "sha256": "9065d89f8b5d8103aa733a6bc24e1b2344d8ccdd63c5b63ccd188f6bca074806",
+                "fileName": "composer-2.9.6.phar",
+                "target": "composer.phar",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/composer/composer/releases/download/2.9.6/composer.phar",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://getcomposer.org/download/2.9.6/composer.phar",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.9.5",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "phar",
+              "arch": "x64",
+              "flavor": "phar",
+              "displayName": "Composer 2.9.5 (PHAR)",
+              "artifact": {
+                "archive": "file",
+                "stripPrefix": "",
+                "size": 3288946,
+                "sha256": "c86ce603fe836bf0861a38c93ac566c8f1e69ac44b2445d9b7a6a17ea2e9972a",
+                "fileName": "composer-2.9.5.phar",
+                "target": "composer.phar",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/composer/composer/releases/download/2.9.5/composer.phar",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://getcomposer.org/download/2.9.5/composer.phar",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.9.4",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "phar",
+              "arch": "x64",
+              "flavor": "phar",
+              "displayName": "Composer 2.9.4 (PHAR)",
+              "artifact": {
+                "archive": "file",
+                "stripPrefix": "",
+                "size": 3286803,
+                "sha256": "d3eb5c4cb2e708267dac5f9a76d2a57b07836c7ea68783a1a02bd6d94753ea80",
+                "fileName": "composer-2.9.4.phar",
+                "target": "composer.phar",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/composer/composer/releases/download/2.9.4/composer.phar",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://getcomposer.org/download/2.9.4/composer.phar",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.8.6",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "phar",
+              "arch": "x64",
+              "flavor": "phar",
+              "displayName": "Composer 2.8.6 (PHAR)",
+              "artifact": {
+                "archive": "file",
+                "stripPrefix": "",
+                "size": 3063015,
+                "sha256": "becc28b909d2cca563e7caee1e488063312af36b1f2e31db64f417723b8c4026",
+                "fileName": "composer-2.8.6.phar",
+                "target": "composer.phar",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/composer/composer/releases/download/2.8.6/composer.phar",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://getcomposer.org/download/2.8.6/composer.phar",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.8.1",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "phar",
+              "arch": "x64",
+              "flavor": "phar",
+              "displayName": "Composer 2.8.1 (PHAR)",
+              "artifact": {
+                "archive": "file",
+                "stripPrefix": "",
+                "size": 3053896,
+                "sha256": "930b376fbd2147a623ea7b704eb9d3b8b0d6072992207aa0535aa21f6f05378e",
+                "fileName": "composer-2.8.1.phar",
+                "target": "composer.phar",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/composer/composer/releases/download/2.8.1/composer.phar",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://getcomposer.org/download/2.8.1/composer.phar",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.8.0",
+          "channel": "stable",
+          "variants": [
+            {
+              "id": "phar",
+              "arch": "x64",
+              "flavor": "phar",
+              "displayName": "Composer 2.8.0 (PHAR)",
+              "artifact": {
+                "archive": "file",
+                "stripPrefix": "",
+                "size": 3052258,
+                "sha256": "1b23f2a31cb05f0e8ae29b5723fc5edf37e565106d6fae2cf23f298efa9c8981",
+                "fileName": "composer-2.8.0.phar",
+                "target": "composer.phar",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/composer/composer/releases/download/2.8.0/composer.phar",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://getcomposer.org/download/2.8.0/composer.phar",
+                    "priority": 20,
+                    "region": "global"
+                  }
+                ],
+                "postInstall": []
+              }
+            }
+          ]
+        },
+        {
+          "version": "2.2.9",
+          "channel": "legacy",
+          "variants": [
+            {
+              "id": "phar",
+              "arch": "x64",
+              "flavor": "phar",
+              "displayName": "Composer 2.2.9 (PHAR)",
+              "artifact": {
+                "archive": "file",
+                "stripPrefix": "",
+                "size": 2364320,
+                "sha256": "48f9fdc9ad93904fee96550b45ae03a51f69718502ee855da894b4ad71d2dfe0",
+                "fileName": "composer-2.2.9.phar",
+                "target": "composer.phar",
+                "sources": [
+                  {
+                    "id": "proxy",
+                    "url": "https://gh-proxy.com/https://github.com/composer/composer/releases/download/2.2.9/composer.phar",
+                    "priority": 10,
+                    "region": "cn"
+                  },
+                  {
+                    "id": "official",
+                    "url": "https://getcomposer.org/download/2.2.9/composer.phar",
                     "priority": 20,
                     "region": "global"
                   }

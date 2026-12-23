@@ -60,7 +60,7 @@
         "mainEntityOfPage": "https://newenv.the0n3.top/docs/quickstart.html",
         "inLanguage": "zh-CN",
         "datePublished": "2026-12-20",
-        "dateModified": "2026-12-20",
+        "dateModified": "2026-12-23",
         "author": {
           "@id": "https://newenv.the0n3.top/#publisher"
         },
@@ -196,7 +196,7 @@
         <header class="docs-hero">
           <span class="section-kicker">QUICK START</span>
           <h1>快速开始</h1>
-          <p class="docs-lead">完成下载、安装和首次启动，并快速了解 NewEnv 桌面界面的各个页面分别用来做什么。</p>
+          <p class="docs-lead">完成下载、安装和首次启动，了解桌面界面各页面的用途。</p>
         </header>
 
         <div class="docs-prose">
@@ -229,18 +229,18 @@
 
           <h2>下载与安装</h2>
           <ol>
-            <li>打开<strong>官网下载区</strong>（<a href="../index.html#download">首页下载</a>），下载当前版本 <code>NewEnv_x64_setup.exe</code>（约 17.1 MB）。</li>
-            <li>运行安装包，选择安装目录。默认目录为 <code>%LOCALAPPDATA%\NewEnv</code>，也可以按需修改；随后按照提示选择桌面快捷方式等安装选项并完成安装。</li>
-            <li>安装包只包含桌面应用、图标和许可文件，不捆绑运行时，也不会在安装阶段初始化网站或数据库。</li>
+            <li>在<a href="../index.html#download">官网下载区</a>下载 <code>NewEnv_x64_setup.exe</code>（约 17.1 MB）。</li>
+            <li>运行安装包，选择安装目录（默认 <code>%LOCALAPPDATA%\NewEnv</code>），按提示完成安装。</li>
+            <li>安装包不捆绑运行时，网站和数据库按需安装。</li>
           </ol>
 
           <div class="callout">
             <span class="callout-title">关于 SmartScreen 提示</span>
-            <p>当前安装包尚未进行代码签名，首次运行时 Windows 可能提示“未知发布者”或触发 SmartScreen。请确认安装包来自官网下载区，并可与下载区提供的 SHA-256 校验值核对后再继续。</p>
+            <p>安装包尚未进行代码签名，首次运行可能触发 SmartScreen 提示；点击「更多信息 → 仍要运行」即可。SHA-256 校验值可用于核对下载来源。</p>
           </div>
 
           <h2>首次启动</h2>
-          <p>打开 NewEnv 后，应用会自动初始化安装目录，准备好运行时、缓存、配置、数据和日志等目录，不需要额外配置。</p>
+          <p>首次启动会自动初始化安装目录（运行时、缓存、配置、数据和日志），无需额外配置。</p>
 
           <div class="table-wrap" role="region" aria-label="安装目录结构" tabindex="0">
             <table>
@@ -289,35 +289,35 @@
               <tbody>
                 <tr>
                   <td>概览</td>
-                  <td>查看应用内存、整机 CPU 与内存状态，以及运行时、站点、数据库和下载任务摘要。</td>
+                  <td>查看资源状态，以及运行时、站点、数据库和下载任务摘要。</td>
                 </tr>
                 <tr>
                   <td>环境</td>
-                  <td>安装、启用、停用和卸载运行时，包括 Python、Node.js、Java、Go、PHP、LLVM MinGW、SQLite，以及 Nginx、Caddy、Tomcat 和数据库程序。</td>
+                  <td>安装、启用、停用和卸载运行时与开发工具。</td>
                 </tr>
                 <tr>
                   <td>网站</td>
-                  <td>创建和管理 Nginx、Caddy、Tomcat 站点，处理静态站点、PHP 配置和服务启停。</td>
+                  <td>创建和管理 Nginx、Caddy、Tomcat 站点。</td>
                 </tr>
                 <tr>
                   <td>数据库</td>
-                  <td>初始化并管理 MySQL、MariaDB、PostgreSQL 本地实例，管理数据库、用户、端口和监听地址。</td>
+                  <td>初始化和管理 MySQL、MariaDB、PostgreSQL 本地实例。</td>
                 </tr>
                 <tr>
                   <td>下载管理</td>
-                  <td>查看下载任务进度、速度、来源和状态；已完成的任务可以直接在任务行启用。</td>
+                  <td>查看下载任务进度、速度、来源和状态，完成后可直接启用。</td>
                 </tr>
                 <tr>
                   <td>日志</td>
-                  <td>分开查看应用日志和错误日志，支持关键字搜索、复制、清空和刷新。</td>
+                  <td>查看应用日志和错误日志，支持搜索、复制、清空和刷新。</td>
                 </tr>
                 <tr>
                   <td>设置</td>
-                  <td>管理下载缓存，并查看运行库检测等应用选项。</td>
+                  <td>管理下载缓存、包管理器镜像加速和运行库检测。</td>
                 </tr>
                 <tr>
                   <td>关于</td>
-                  <td>查看应用版本、项目信息、第三方声明和安装目录路径。</td>
+                  <td>查看版本、安装目录和第三方声明。</td>
                 </tr>
               </tbody>
             </table>
@@ -336,7 +336,7 @@
           </a>
         </nav>
 
-        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-20</p>
+        <p class="docs-updated">适用于 NewEnv v0.1.0 · 最后更新：2026-12-23</p>
       </article>
     </div>
   </main>

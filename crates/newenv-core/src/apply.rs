@@ -84,6 +84,11 @@ pub fn reconcile(config: &Config, options: &ReconcileOptions) -> Result<ApplyRep
     if options.remove_stale_shims {
         reconcile_shims(config, &state, &mut report);
     }
+    if let Err(err) = shim::refresh_python_script_shims(&config.install_root) {
+        report
+            .warnings
+            .push(format!("Python Scripts shims could not be refreshed: {err}"));
+    }
     Ok(report)
 }
 

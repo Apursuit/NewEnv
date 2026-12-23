@@ -16,6 +16,7 @@ pub struct ArtifactSpec {
     pub sha256: String,
     pub sources: Vec<SourceSpec>,
     pub file_name: String,
+    pub target: Option<String>,
     pub post_install: Vec<String>,
 }
 
@@ -73,6 +74,10 @@ struct Artifact {
     strip_prefix: String,
     size: u64,
     sha256: String,
+    #[serde(default)]
+    file_name: Option<String>,
+    #[serde(default)]
+    target: Option<String>,
     sources: Vec<Source>,
     #[serde(default)]
     post_install: Vec<String>,
@@ -140,6 +145,14 @@ pub fn llvm_mingw_version_channels() -> Result<Vec<(String, String)>> {
     runtime_version_channels("llvm-mingw")
 }
 
+pub fn maven_version_channels() -> Result<Vec<(String, String)>> {
+    runtime_version_channels("maven")
+}
+
+pub fn composer_version_channels() -> Result<Vec<(String, String)>> {
+    runtime_version_channels("composer")
+}
+
 fn runtime_version_channels(runtime_id: &str) -> Result<Vec<(String, String)>> {
     let manifest = load_manifest()?;
     let runtime = manifest
@@ -195,19 +208,23 @@ fn find_owner(matches: impl Fn(&str) -> bool) -> Option<ArtifactOwner> {
     for (runtime, spec) in &manifest.runtimes {
         for version in &spec.versions {
             for variant in &version.variants {
-                // The download file name comes from the primary source URL,
-                // matching how `runtime_artifact` derives it.
-                let primary = variant
-                    .artifact
-                    .sources
-                    .iter()
-                    .min_by_key(|source| source.priority)?;
-                let candidate = primary.url.rsplit('/').next()?;
-                if !matches(candidate) {
+                // The download file name uses `fileName` when present, otherwise
+                // the primary source URL, matching `runtime_artifact`.
+                let candidate = if let Some(name) = &variant.artifact.file_name {
+                    name.clone()
+                } else {
+                    let primary = variant
+                        .artifact
+                        .sources
+                        .iter()
+                        .min_by_key(|source| source.priority)?;
+                    primary.url.rsplit('/').next()?.to_string()
+                };
+                if !matches(&candidate) {
                     continue;
                 }
                 return Some(ArtifactOwner {
-                    file_name: candidate.to_string(),
+                    file_name: candidate,
                     runtime: runtime.clone(),
                     version: version.version.clone(),
                     variant: variant.id.clone(),
@@ -314,6 +331,14 @@ pub fn llvm_mingw_artifact(version: &str, variant: &str) -> Result<ArtifactSpec>
     runtime_artifact("llvm-mingw", version, variant)
 }
 
+pub fn maven_artifact(version: &str, variant: &str) -> Result<ArtifactSpec> {
+    runtime_artifact("maven", version, variant)
+}
+
+pub fn composer_artifact(version: &str, variant: &str) -> Result<ArtifactSpec> {
+    runtime_artifact("composer", version, variant)
+}
+
 pub fn runtime_version_variant(runtime_id: &str, version: &str) -> Result<Option<String>> {
     let manifest = load_manifest()?;
     Ok(manifest
@@ -365,13 +390,16 @@ pub fn runtime_artifact(runtime_id: &str, version: &str, variant: &str) -> Resul
         .min_by_key(|source| source.priority)
         .ok_or_else(|| NewEnvError::NotFound("artifact has no sources".into()))?;
 
-    let file_name = primary
-        .url
-        .rsplit('/')
-        .next()
-        .filter(|name| !name.is_empty())
-        .ok_or_else(|| NewEnvError::Unsupported("artifact URL has no file name".into()))?
-        .to_string();
+    let file_name = match &variant_entry.artifact.file_name {
+        Some(name) => name.clone(),
+        None => primary
+            .url
+            .rsplit('/')
+            .next()
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| NewEnvError::Unsupported("artifact URL has no file name".into()))?
+            .to_string(),
+    };
 
     Ok(ArtifactSpec {
         runtime: runtime_id.into(),
@@ -384,6 +412,7 @@ pub fn runtime_artifact(runtime_id: &str, version: &str, variant: &str) -> Resul
         sha256: variant_entry.artifact.sha256.clone(),
         sources,
         file_name,
+        target: variant_entry.artifact.target.clone(),
         post_install: variant_entry.artifact.post_install.clone(),
     })
 }
@@ -583,19 +612,13 @@ mod tests {
     #[test]
     fn python_versions_are_manifested() {
         let channels = python_version_channels().unwrap();
-        assert_eq!(channels.len(), 12);
+        assert_eq!(channels.len(), 6);
         for expected in [
             "3.15.3",
             "3.14.11",
             "3.13.17",
             "3.12.10",
             "3.11.9",
-            "3.10.11",
-            "3.9.13",
-            "3.8.10",
-            "3.7.9",
-            "3.6.8",
-            "3.5.4",
             "2.7.18",
         ] {
             assert!(
@@ -604,32 +627,71 @@ mod tests {
             );
         }
 
-        let current = python_artifact("3.15.3", "embeddable-x64").unwrap();
-        assert_eq!(current.channel, "stable");
-        assert_eq!(current.strip_prefix, "");
-        assert_eq!(current.file_name, "python-3.15.3-embeddable-amd64.zip");
-        assert_eq!(current.size, 13_724_873);
-        assert_eq!(current.sources.len(), 5);
-        assert_eq!(current.sources[0].id, "official");
-        assert!(current.sources.iter().any(|source| source.id == "tuna"));
-        assert!(current.sources.iter().any(|source| source.id == "huaweicloud"));
-        assert!(current.sources.iter().any(|source| source.id == "bfsu"));
-        assert!(current.sources.iter().any(|source| source.id == "nju"));
+        let standalone = python_artifact("3.15.3", "standalone-x64").unwrap();
+        assert_eq!(standalone.channel, "stable");
+        assert_eq!(standalone.archive, "tar.gz");
+        assert_eq!(standalone.strip_prefix, "python/");
+        assert_eq!(
+            standalone.file_name,
+            "cpython-3.15.3+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+        );
+        assert_eq!(standalone.size, 24_898_044);
+        assert_eq!(standalone.sources.len(), 5);
+        assert_eq!(standalone.sources[0].id, "proxy");
+        assert_eq!(standalone.sources[1].id, "npmmirror");
+        assert_eq!(standalone.sources[2].id, "nju");
+        assert_eq!(standalone.sources[3].id, "lzu");
+        assert_eq!(standalone.sources[4].id, "official");
+        assert!(
+            standalone.sources[1]
+                .url
+                .starts_with("https://cdn.npmmirror.com/binaries/python-build-standalone/20261215/")
+        );
+        assert!(
+            standalone.sources[2]
+                .url
+                .starts_with("https://mirror.nju.edu.cn/github-release/astral-sh/python-build-standalone/20261215/")
+        );
+        assert!(
+            standalone.sources[3]
+                .url
+                .starts_with("https://mirror.lzu.edu.cn/github-release/astral-sh/python-build-standalone/20261215/")
+        );
 
-        let legacy = python_artifact("3.9.13", "embeddable-x64").unwrap();
-        assert_eq!(legacy.channel, "legacy");
-        assert_eq!(legacy.file_name, "python-3.9.13-embed-amd64.zip");
-        assert_eq!(legacy.size, 8_570_740);
-        assert_eq!(legacy.sources.len(), 6);
-        assert!(legacy.sources.iter().any(|source| source.id == "aliyun"));
-        assert!(legacy.sources.iter().any(|source| source.id == "bfsu"));
-        assert!(legacy.sources.iter().any(|source| source.id == "nju"));
+        for version in ["3.15.3", "3.14.11", "3.13.17", "3.12.10", "3.11.9"] {
+            let artifact = python_artifact(version, "standalone-x64").unwrap();
+            assert_eq!(artifact.archive, "tar.gz");
+            assert_eq!(artifact.strip_prefix, "python/");
+            assert_eq!(artifact.sources[0].id, "proxy");
+            assert!(artifact.sources.iter().any(|source| source.id == "npmmirror"));
+            assert!(artifact.sources.iter().any(|source| source.id == "official"));
+            assert_eq!(
+                runtime_version_variant("python", version)
+                    .unwrap()
+                    .as_deref(),
+                Some("standalone-x64")
+            );
+            assert!(python_artifact(version, "embeddable-x64").is_err());
+        }
 
-        let no_huawei = python_artifact("3.12.10", "embeddable-x64").unwrap();
-        assert!(!no_huawei.sources.iter().any(|source| source.id == "huaweicloud"));
-        assert!(no_huawei.sources.iter().any(|source| source.id == "bfsu"));
-        assert!(no_huawei.sources.iter().any(|source| source.id == "nju"));
-        assert!(!no_huawei.sources.iter().any(|source| source.id == "aliyun"));
+        for version in ["3.15.3", "3.14.11", "3.13.17"] {
+            let artifact = python_artifact(version, "standalone-x64").unwrap();
+            assert!(artifact.sources.iter().any(|source| source.id == "nju"));
+            assert!(artifact.sources.iter().any(|source| source.id == "lzu"));
+            assert_eq!(artifact.sources.len(), 5);
+        }
+        for version in ["3.12.10", "3.11.9"] {
+            let artifact = python_artifact(version, "standalone-x64").unwrap();
+            assert!(!artifact.sources.iter().any(|source| source.id == "nju"));
+            assert!(!artifact.sources.iter().any(|source| source.id == "lzu"));
+            assert_eq!(artifact.sources.len(), 3);
+        }
+
+        for version in ["3.10.11", "3.9.13", "3.8.10", "3.7.9", "3.6.8", "3.5.4"] {
+            assert!(python_artifact(version, "standalone-x64").is_err());
+            assert!(python_artifact(version, "embeddable-x64").is_err());
+            assert!(runtime_version_variant("python", version).unwrap().is_none());
+        }
 
         assert_eq!(
             runtime_version_variant("python", "2.7.18")
@@ -637,13 +699,6 @@ mod tests {
                 .as_deref(),
             Some("nuget-x64")
         );
-        assert_eq!(
-            runtime_version_variant("python", "3.15.3")
-                .unwrap()
-                .as_deref(),
-            Some("embeddable-x64")
-        );
-
         let python2 = python_artifact("2.7.18", "nuget-x64").unwrap();
         assert_eq!(python2.channel, "legacy");
         assert_eq!(python2.strip_prefix, "tools/");
@@ -652,6 +707,77 @@ mod tests {
         assert_eq!(python2.sources.len(), 2);
         assert_eq!(python2.sources[0].id, "nuget");
         assert_eq!(python2.sources[1].id, "nuget-cn");
+    }
+
+    #[test]
+    fn maven_versions_are_manifested() {
+        let channels = maven_version_channels().unwrap();
+        assert_eq!(channels.len(), 5);
+        for expected in ["3.10.3", "3.9.16", "3.9.15", "3.9.13", "3.8.8"] {
+            assert!(channels.iter().any(|(version, _)| version == expected));
+        }
+        let current = maven_artifact("3.10.3", "windows-x64").unwrap();
+        assert_eq!(current.channel, "stable");
+        assert_eq!(current.archive, "zip");
+        assert_eq!(current.strip_prefix, "apache-maven-3.10.3/");
+        assert_eq!(current.file_name, "apache-maven-3.10.3-bin.zip");
+        assert_eq!(current.size, 9_439_663);
+        assert_eq!(current.sources.len(), 8);
+        assert_eq!(current.sources[0].id, "aliyun");
+        for mirror in [
+            "aliyun",
+            "tencent",
+            "huaweicloud",
+            "tuna",
+            "nju",
+            "bfsu",
+            "official",
+            "official-archive",
+        ] {
+            assert!(current.sources.iter().any(|source| source.id == mirror));
+        }
+        let older = maven_artifact("3.9.15", "windows-x64").unwrap();
+        assert_eq!(older.sources.len(), 2);
+        assert_eq!(older.sources[0].id, "huaweicloud");
+        assert_eq!(older.sources[1].id, "official-archive");
+    }
+
+    #[test]
+    fn composer_versions_are_manifested() {
+        let channels = composer_version_channels().unwrap();
+        assert_eq!(channels.len(), 10);
+        for expected in [
+            "2.11.4", "2.9.8", "2.9.7", "2.9.6", "2.9.5", "2.9.4", "2.8.6", "2.8.1",
+            "2.8.0", "2.2.9",
+        ] {
+            assert!(channels.iter().any(|(version, _)| version == expected));
+        }
+        let latest = composer_artifact("2.11.4", "phar").unwrap();
+        assert_eq!(latest.channel, "stable");
+        assert_eq!(latest.archive, "file");
+        assert_eq!(latest.strip_prefix, "");
+        assert_eq!(latest.target.as_deref(), Some("composer.phar"));
+        assert_eq!(latest.file_name, "composer-2.11.4.phar");
+        assert_eq!(latest.size, 3_846_884);
+        assert_eq!(latest.sources.len(), 3);
+        assert_eq!(latest.sources[0].id, "proxy");
+        assert_eq!(latest.sources[1].id, "tencent");
+        assert_eq!(latest.sources[2].id, "official");
+
+        let older = composer_artifact("2.9.8", "phar").unwrap();
+        assert_eq!(older.target.as_deref(), Some("composer.phar"));
+        assert_eq!(older.file_name, "composer-2.9.8.phar");
+        assert_eq!(older.sources.len(), 2);
+        assert_eq!(older.sources[0].id, "proxy");
+        assert_eq!(older.sources[1].id, "official");
+
+        let legacy = composer_artifact("2.2.9", "phar").unwrap();
+        assert_eq!(legacy.channel, "legacy");
+        assert_eq!(legacy.file_name, "composer-2.2.9.phar");
+
+        let owner = artifact_owner("composer-2.11.4.phar").unwrap();
+        assert_eq!(owner.runtime, "composer");
+        assert_eq!(owner.version, "2.11.4");
     }
 
     #[test]

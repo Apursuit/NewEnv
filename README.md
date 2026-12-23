@@ -69,13 +69,18 @@ NewEnv 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node
 | 类别 | 支持 |
 | --- | --- |
 | 语言运行时 | **Python、Node.js（含 npm/npx）、Java（Temurin）、Go、PHP、LLVM MinGW** |
+| 开发工具 | **Maven、Composer**（在「环境 → 开发工具」安装和管理） |
 | Web 服务 | **Nginx、Caddy、Tomcat** |
 | 数据库 | **MySQL、MariaDB、PostgreSQL** |
 | 命令行工具 | **SQLite**（仅在「环境」页安装和管理） |
 
 - 可安装的具体版本以内置清单 [assets/manifests/manifest.json](assets/manifests/manifest.json) 为准。
+- Python 3.11.9–3.15.3 使用 `standalone-x64`（基于 python-build-standalone 的 `install_only_stripped`，包含 pip/venv/ensurepip、完整标准库、头文件与 Tcl/Tk）；Python 2.7.18 保留 legacy NuGet 版本（`nuget-x64`，包含旧版 pip，不提供标准库 venv，需要 VC++ 2008 x64 运行库）。
+- Python 的 `python` / `python3` 与 `pip` / `pip3` 命令由 NewEnv shim 转发到当前启用的版本；通过 pip 安装的第三方 `Scripts` `.exe` 命令会自动生成动态 shim（`pytest`、`black` 等可直接运行）；项目 `.venv` 与其他 `.cmd`/`.bat` 脚本不纳入动态 shim。
+- Maven（5 个版本）与 Composer（10 个版本，含 legacy 2.2.9）支持多版本安装、启用和卸载；`mvn` 通过 `cmd.exe` 启动并自动使用当前启用的 Java，`composer` 由当前启用的 PHP 执行 `composer.phar`。
+- 「设置 → 包管理器加速」提供 pip、npm、Maven、Composer 的多个国内镜像预设，通过 NewEnv shim 注入配置：pip 使用 `PIP_INDEX_URL`，npm 使用 `npm_config_registry`，Maven 通过 `-s` 加载生成的 `config/mirrors/maven-settings.xml`，Composer 使用独立的 `COMPOSER_HOME` 并尽量保留原有 `COMPOSER_AUTH`。
 - 标记为 `legacy` 的版本为 EOL 历史版本，仅建议用于兼容或研究环境，不承诺安全更新。
-- 运行时**不会随 NewEnv 捆绑分发**，而是在用户需要时从官方源或镜像源下载，并继续适用各自的许可证。
+- 运行时**不会随 NewEnv 捆绑分发**，而是在用户需要时从官方源、镜像源或 GitHub 加速代理下载，并继续适用各自的许可证。
 
 ## 功能概览
 

@@ -9,6 +9,7 @@ NewEnv 自有代码采用 MIT 许可证。第三方代码、图形和商标分�
 运行时图标取自 Simple Icons 项目（https://github.com/simple-icons/simple-icons，版本 16.41.0）。图标文件整体采用 CC0 1.0 Universal，除非对应图标另有许可：
 - PHP 图标：Creative Commons Attribution-ShareAlike 4.0 International（CC BY-SA 4.0），来源 https://php.net/download-logos.php；
 - Apache Tomcat 图标：Apache License 2.0；
+- Apache Maven 图标：Apache License 2.0；
 - OpenJDK 图标：BSD 3-Clause License。
 
 所有图标均经缩放至 96×96、重新着色并转换为透明底 PNG。Simple Icons 的许可不授予原品牌商标权，上述图标的使用不表示权利人对 NewEnv 的赞助、认可或合作。各项名称和标识的权利属于各自权利人：
@@ -19,6 +20,8 @@ NewEnv 自有代码采用 MIT 许可证。第三方代码、图形和商标分�
 - PHP 名称与标识归 The PHP Group 所有。
 - Nginx 名称与 Logo 是 F5, Inc. 的商标。
 - Apache Tomcat 名称与 Logo 是 Apache Software Foundation 的商标。
+- Apache Maven 名称与 Logo 是 Apache Software Foundation 的商标；图标来源为 Simple Icons，原许可为 Apache-2.0。
+- Composer 名称与 Logo 用于标识 Composer 项目。
 - Caddy 名称与 Logo 用于标识 Caddy 项目。
 - MariaDB 名称与 Logo 是 MariaDB Foundation 的商标。
 - SQLite 名称与 Logo 用于标识 SQLite 项目。
