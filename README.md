@@ -41,11 +41,19 @@ NewEnv 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node
 </p>
 
 <p align="center">
-  <img src="assets/img/env.png" width="49%" alt="NewEnv 环境管理" />
-  <img src="assets/img/download.png" width="49%" alt="NewEnv 下载管理" />
+  <img src="assets/img/env.png" width="49%" alt="NewEnv 环境管理（含 Maven、Composer 开发工具）" />
+  <img src="assets/img/setting.png" width="49%" alt="NewEnv 设置页面（含包管理器国内镜像加速）" />
 </p>
 <p align="center">
-  <sub>环境管理与下载管理</sub>
+  <sub>环境管理与设置：支持 Maven / Composer 及包管理器国内镜像加速</sub>
+</p>
+
+<p align="center">
+  <img src="assets/img/download.png" width="49%" alt="NewEnv 下载管理" />
+  <img src="assets/img/log.png" width="49%" alt="NewEnv 日志" />
+</p>
+<p align="center">
+  <sub>下载管理与日志</sub>
 </p>
 
 <p align="center">
@@ -57,11 +65,10 @@ NewEnv 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node
 </p>
 
 <p align="center">
-  <img src="assets/img/log.png" width="49%" alt="NewEnv 日志" />
   <img src="assets/img/about.png" width="49%" alt="NewEnv 关于页面" />
 </p>
 <p align="center">
-  <sub>日志与关于页面</sub>
+  <sub>关于页面</sub>
 </p>
 
 ## 支持的运行时
@@ -117,6 +124,7 @@ NewEnv 帮助 Windows 开发者在本地安装、切换和管理 **Python、Node
 
 - 管理用户 PATH：只添加或移除 NewEnv 的 `bin` 条目，不修改系统 PATH。
 - 管理下载缓存：支持启用/禁用缓存、查看缓存大小和清理缓存。
+- 包管理器加速：为 pip、npm、Maven、Composer 选择国内镜像预设，通过 NewEnv shim 自动应用。
 - 检测 VC++ 2012 / 2013 / 2015–2026 x64 运行库状态；2015–2026 校验 `vcruntime140.dll` 版本不低于 14.51，缺失或过旧时提供官方下载/更新入口。
 - 提供应用日志、错误日志、运行指标和只读应用信息页面。
 - Java 启用时会备份并接管用户级 `JAVA_HOME`，停用或卸载时按规则恢复。
