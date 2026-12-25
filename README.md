@@ -1,11 +1,21 @@
-# NewEnv
+<p align="center">
+  <img src="assets/newenv.png" width="112" alt="NewEnv logo" />
+</p>
 
-基于 Rust + GPUI 的轻量级 Windows 本地开发环境管理器。
+<h1 align="center">NewEnv</h1>
 
-一站式管理 Python、Node.js、Java、Go、PHP等开发环境，以及 Web 服务与数据库。
+<p align="center">
+  <strong>基于 Rust 与 GPUI 的轻量级 Windows 本地开发环境管理器</strong>
+</p>
 
-[官方网站](https://newenv.the0n3.top/) ·
-[软件下载](https://github.com/Apursuit/NewEnv/releases)
+<p align="center">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-2024-orange?logo=rust&logoColor=white" />
+  <img alt="GPUI" src="https://img.shields.io/badge/UI-GPUI-blue" />
+  <img alt="Windows x64" src="https://img.shields.io/badge/Platform-Windows%20x64-0078D4?logo=windows&logoColor=white" />
+  <img alt="MIT License" src="https://img.shields.io/badge/License-MIT-green" />
+</p>
+
+NewEnv 帮助 Windows 开发者在本地安装、切换和管理 Python、Node.js、Java、Go、PHP 等开发运行时，同时管理 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 数据库，开发工具pip、npm、composer、maven配置国内镜像加速。
 
 ## 界面预览
 
