@@ -14,6 +14,7 @@
 - 下载地址：https://github.com/Apursuit/NewEnv/releases/download/v0.1.1/NewEnv_x64_setup.exe
 - 源码仓库：https://github.com/Apursuit/NewEnv
 - 官方文档：https://newenv.the0n3.top/docs/
+- 最后更新：2026-12-25
 
 ## 主要能力
 
@@ -44,3 +45,4 @@
 - [数据库管理](https://newenv.the0n3.top/docs/databases.html)：MySQL、MariaDB、PostgreSQL 实例管理、版本隔离与凭据安全。
 - [常见问题](https://newenv.the0n3.top/docs/faq.html)：适用人群与支持范围、运行时与命令、站点和数据库排障、安装与卸载说明。
 - [更新日志](https://newenv.the0n3.top/docs/changelog.html)：NewEnv 各版本的新增内容与重要调整。
+- [完整机器可读文档](https://newenv.the0n3.top/llms-full.txt)：包含产品信息、完整使用文档、常见问题与更新日志的纯文本版。

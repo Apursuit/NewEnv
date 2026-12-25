@@ -1,0 +1,508 @@
+# NewEnv 完整机器可读文档
+
+> NewEnv 是一个使用 Rust 与 GPUI 构建的轻量级 Windows 本地开发环境管理器。它用于安装和切换多个运行时版本，管理 Nginx、Caddy、Tomcat 站点和 MySQL、MariaDB、PostgreSQL 数据库，所有程序、运行时、配置、数据和日志集中保存在一个可自定义的安装目录中。
+
+## 产品信息
+
+- 产品名称：NewEnv
+- 当前版本：0.1.1
+- 支持平台：仅 Windows 10 22H2 及以上、Windows 11（x64）
+- 许可证：MIT License
+- 安装包大小：约 17.2 MB
+- 空载应用内存：约 22 MB
+- 官网：https://newenv.the0n3.top/
+- 下载地址：https://github.com/Apursuit/NewEnv/releases/download/v0.1.1/NewEnv_x64_setup.exe
+- 源码仓库：https://github.com/Apursuit/NewEnv
+- 官方文档：https://newenv.the0n3.top/docs/
+- 最后更新：2026-12-25
+
+## 主要能力
+
+- 使用 Rust + GPUI 原生构建，不注册 Windows 服务。
+- 日常安装、启用运行时、管理站点和数据库均可通过桌面图形界面完成；终端用于运行 python、npm 等开发命令，NewEnv 通过 bin 目录中的 shim 指向当前启用的版本。
+- 支持 Python、Node.js、Java（Temurin）、Go、PHP、LLVM MinGW（C/C++ 工具链）多版本共存、启用、停用和切换，以及 Maven、Composer 开发工具管理；具体版本以应用内清单为准。
+- Python 3.11–3.15 是完整的 Python 3 开发环境，自带 pip、venv 和 ensurepip。pip 命令由当前启用的 Python 通过 `python -m pip` 执行；通过 pip 安装的第三方命令会自动加入 NewEnv 命令入口；直接运行版本目录里的程序或项目 .venv 中的程序不经过 shim。Python 2.7.18 作为旧版本保留，包含 pip 19.2.3，没有标准库 venv，需要 VC++ 2008 x64 运行库。
+- NewEnv 在 `bin` 目录中通过 shim 转发 python、pip、node、npm、npx、mvn、composer 等命令，每次执行时自动使用当前启用的版本；通过 NewEnv 命令运行时版本切换和镜像在下次调用生效。
+- PHP 配置分为版本级与站点级：版本级 `php.ini` 供命令行 php、Composer 和未启用站点级配置的站点使用；站点级 `php.ini` 只影响对应站点。新安装的 PHP 默认启用 openssl、mbstring、zip、fileinfo，curl、gd、mysqli、pdo_mysql 等默认关闭。
+- 「设置 → 包管理器加速」支持 pip、npm、Maven、Composer 的多个国内镜像预设；选择保存在 NewEnv 配置中，通过 NewEnv 运行对应命令时自动应用。
+- Maven 与 Composer 支持多版本共存、启用、停用和卸载；通过对应 shim 调用时分别依赖当前启用的 Java/PHP。
+- 支持 Nginx、Caddy、Tomcat 本地站点管理，以及静态站点和 PHP 站点。
+- Nginx 站点支持独立的 php.ini 常用参数与扩展配置，保存前校验配置，失败时回滚。
+- 支持 MySQL、MariaDB、PostgreSQL 本地数据库实例的初始化、启停、数据库、用户、端口和监听地址管理。
+- SQLite 在「环境」页安装和管理。
+- 下载管理支持多源测速、失败回退、多任务并行、暂停、断点续传、重试、缓存、SHA-256 校验，完成后可直接启用。
+- 默认安装到 `%LOCALAPPDATA%\NewEnv`，可自定义安装目录，日常使用不需要管理员权限；只在当前用户 PATH 中管理 NewEnv 命令入口；启用 Java 时设置用户级 JAVA_HOME，停用或卸载时恢复原值。
+- NewEnv 负责运行时版本；单个项目的依赖用 venv 隔离，pip 用于向当前环境安装包。
+- 适合需要同时使用多个运行时版本、维护旧项目、频繁切换技术栈或希望用图形界面管理本地站点与数据库的 Windows 开发者。
+- 卸载 NewEnv 会删除整个安装目录中的运行时、数据库数据、配置和日志，卸载前请先备份需要保留的数据。
+
+## NewEnv 使用文档
+
+> 页面：https://newenv.the0n3.top/docs/
+
+从安装到日常使用的完整说明，按主题浏览即可。
+
+### 从这里开始
+
+- [快速开始](https://newenv.the0n3.top/docs/quickstart.html)：系统要求、下载安装、首次启动和界面导览。
+- [环境与下载管理](https://newenv.the0n3.top/docs/environment.html)：安装和切换运行时与开发工具，管理下载、镜像加速和 PHP 扩展。
+- [网站管理](https://newenv.the0n3.top/docs/sites.html)：创建和管理 Nginx、Caddy、Tomcat 站点，配置 PHP 扩展与校验回滚。
+- [数据库管理](https://newenv.the0n3.top/docs/databases.html)：初始化并管理 MySQL、MariaDB、PostgreSQL 本地实例。
+- [常见问题](https://newenv.the0n3.top/docs/faq.html)：适用人群、运行时与命令、站点和数据库排障、安装与卸载。
+- [更新日志](https://newenv.the0n3.top/docs/changelog.html)：查看 NewEnv 各版本的新增内容与重要调整。
+
+## 快速开始
+
+> 页面：https://newenv.the0n3.top/docs/quickstart.html
+
+完成下载、安装和首次启动，了解桌面界面各页面的用途。
+
+### 系统要求
+
+| 项目 | 要求 |
+| --- | --- |
+| 操作系统 | Windows 10 22H2 及以上，或 Windows 11 |
+| 系统架构 | x64 |
+| 权限 | 普通用户权限即可，日常安装和使用不需要管理员权限 |
+
+### 下载与安装
+
+1. 在[官网下载区](https://newenv.the0n3.top/index.html#download)下载 `NewEnv_x64_setup.exe`（约 17.2 MB）。
+2. 运行安装包，选择安装目录（默认 `%LOCALAPPDATA%\NewEnv`），按提示完成安装。
+3. 安装包不捆绑运行时，网站和数据库按需安装。
+
+> 关于 SmartScreen 提示
+> 安装包尚未进行代码签名，首次运行可能触发 SmartScreen 提示；点击「更多信息 → 仍要运行」即可。SHA-256 校验值可用于核对下载来源。
+
+### 首次启动
+
+首次启动会自动初始化安装目录（运行时、缓存、配置、数据和日志），无需额外配置。
+
+| 目录 | 用途 |
+| --- | --- |
+| `versions\` | 已安装的运行时、Web 服务和数据库程序 |
+| `cache\` | 下载缓存和临时文件 |
+| `config\` | 应用状态、站点配置和数据库配置 |
+| `data\` | 数据库数据文件 |
+| `logs\` | 应用日志、错误日志和服务日志 |
+
+### 界面导览
+
+NewEnv 的主要操作都集中在左侧导航的桌面页面中：
+
+| 页面 | 用途 |
+| --- | --- |
+| 概览 | 查看资源状态，以及运行时、站点、数据库和下载任务摘要。 |
+| 环境 | 安装、启用、停用和卸载运行时与开发工具。 |
+| 网站 | 创建和管理 Nginx、Caddy、Tomcat 站点。 |
+| 数据库 | 初始化和管理 MySQL、MariaDB、PostgreSQL 本地实例。 |
+| 下载管理 | 查看下载任务进度、速度、来源和状态，完成后可直接启用。 |
+| 日志 | 查看应用日志和错误日志，支持搜索、复制、清空和刷新。 |
+| 设置 | 管理下载缓存、包管理器镜像加速和运行库检测。 |
+| 关于 | 查看版本、安装目录和第三方声明。 |
+
+## 环境与下载管理
+
+> 页面：https://newenv.the0n3.top/docs/environment.html
+
+在「环境」页安装和管理各种运行时版本；下载进度、下载源和校验状态统一在「下载管理」页查看。
+
+### 支持的内容
+
+| 类别 | 支持 |
+| --- | --- |
+| 编程语言 | Python、Node.js（含 npm 和 npx）、Java（Temurin）、Go、PHP、LLVM MinGW（C/C++ 工具链） |
+| 开发工具 | Maven、Composer |
+| Web 服务 | Nginx、Caddy、Tomcat |
+| 数据库 | MySQL、MariaDB、PostgreSQL |
+| SQLite | 在「环境」页安装和管理，不提供实例服务 |
+
+> 版本范围
+> 具体版本以应用内列表为准；标记为 legacy 的版本用于兼容旧项目。
+
+### Python 发行版
+
+在「环境 → 编程语言 → Python」中安装多个版本，实际使用当前启用的版本。
+
+| 版本 | 包含内容 | 适用场景 |
+| --- | --- | --- |
+| Python 3.11–3.15 | 完整的 Python 3 开发环境，自带 pip、venv 和 ensurepip | 日常开发与创建虚拟环境 |
+| Python 2.7.18 | 旧版 pip 19.2.3，没有 venv | 兼容旧 Python 2 脚本 |
+
+#### pip、pip3 与项目虚拟环境
+
+- **pip / pip3：**为当前启用的 Python 3 提供 `pip` 和 `pip3`，实际执行 `python -m pip`。
+- **venv：**Python 3 自带 `venv`，可运行 `python -m venv .venv` 创建项目虚拟环境。NewEnv 负责运行时版本；项目依赖用 venv 隔离，`pip` 用于安装到当前环境。
+- **第三方命令：**通过 NewEnv 的 pip 安装带命令的包（如 pytest）后，可直接在终端运行；命令跟随当前启用的 Python 版本。
+
+#### Python 2.7 的 pip 与虚拟环境
+
+Python 2.7.18 为 legacy 版本，包含 `pip` 19.2.3，没有 `venv`；需要隔离依赖时使用 `virtualenv`，首次使用需安装 Microsoft Visual C++ 2008 x64 运行库。
+
+### Maven 与 Composer
+
+- **Maven：**在「环境 → 开发工具 → Maven」安装，运行前需先启用 Java 8 或更高版本。
+- **Composer：**在「环境 → 开发工具 → Composer」安装，运行前需先启用 PHP；旧 PHP 项目可使用 legacy 2.2.9。
+- **shim：**NewEnv 会生成 `mvn` 和 `composer` 命令入口，分别通过当前启用的 Java 和 PHP 运行。
+
+### PHP 版本与默认扩展
+
+在「环境 → 编程语言 → PHP」安装的版本拥有独立的版本级 `php.ini`，供命令行 `php`、Composer 和未启用站点级配置的站点使用。
+
+新安装的 PHP 默认启用 `openssl`、`mbstring`、`zip`、`fileinfo`。`curl`、`gd`、`mysqli`、`pdo_mysql` 等默认关闭，需要时在版本目录的 `php.ini` 中添加，例如 `extension=curl`。站点级扩展配置见 [网站管理中的 PHP 配置](https://newenv.the0n3.top/docs/sites.html#php-ini)。
+
+可用 `php --ini` 确认当前加载的配置文件。
+
+### 命令如何生效：NewEnv shim
+
+NewEnv 在 `bin` 目录中提供统一命令入口（shim），把命令转发给当前启用的版本：
+
+| 输入的命令 | shim 实际执行的内容 | 使用的版本 |
+| --- | --- | --- |
+| `python` / `python3` | 对应版本目录里的 `python.exe` | 当前启用的 Python |
+| `pip` / `pip3` | 当前 Python 的 `python.exe -m pip` | 当前启用的 Python |
+| `npm` / `npx` | 当前 Node.js 的 `node.exe` 执行 npm 包内的 CLI 脚本 | 当前启用的 Node.js |
+| `mvn` | 通过 `cmd.exe` 启动 Maven 的 `bin\mvn.cmd`，并设置当前 Java 的 `JAVA_HOME` | 当前启用的 Maven 和 Java |
+| `composer` | 当前 PHP 的 `php.exe` 执行 Composer 版本目录中的 `composer.phar` | 当前启用的 Composer 和 PHP |
+
+直接运行版本目录或项目 `.venv` 中的程序不经过 shim。
+
+### 包管理器镜像加速
+
+在「设置 → 包管理器加速」为 pip、npm、Maven、Composer 选择国内镜像，选择会自动保存并生成对应配置。
+
+| 工具 | 可选预设 | 通过 NewEnv 运行时的应用方式 |
+| --- | --- | --- |
+| **pip** | 清华 TUNA、中科大 USTC、阿里云、腾讯云、华为云、北外 BFSU、南京大学 | 运行 `pip`、`pip3` 或 `python -m pip` 时自动使用所选镜像 |
+| **npm** | npmmirror、腾讯云、华为云 | 运行 `npm` 或 `npx` 时自动使用所选镜像 |
+| **Maven** | 阿里云、腾讯云、华为云 | 运行 `mvn` 时自动使用所选镜像，替换 Maven Central |
+| **Composer** | 阿里云、腾讯云、华为云 | 运行 `composer` 时自动使用所选镜像，并保留原有 Composer 认证 |
+
+#### 切换和关闭镜像
+
+重新选择预设即可切换，下次运行对应工具时生效；选择「官方源」会删除生成的配置文件。项目自己的配置文件保持不变。
+
+### 安装运行时
+
+1. 在「环境」页选择分类、运行时和目标版本，点击下载。
+2. 下载完成后会自动校验并安装。
+3. 点击「启用」即可使用。
+
+### 启用、停用和切换版本
+
+同一个运行时可以安装多个版本，但同一时间只启用一个版本。
+
+- **启用 / 切换：**在「环境」页启用另一个已安装版本即可切换；已打开的程序需重新打开才会使用新版本。
+- **停用：**停用当前版本后可启用其他版本。
+- **卸载：**卸载当前启用的版本前，需先选择替代版本或停用。
+
+### 下载管理
+
+- 支持多任务并行、暂停、断点续传、失败重试和本地缓存；内置官方源与国内镜像，自动测速并在失败时回退。
+- 在「下载管理」页查看任务历史、进度、速度和来源；已完成的任务可直接点击「启用」。
+
+下载缓存可在「设置」中启用、清理并查看占用；包管理器镜像也在「设置 → 包管理器加速」中配置。
+
+## 网站管理
+
+> 页面：https://newenv.the0n3.top/docs/sites.html
+
+使用「网站」页面管理 Nginx、Caddy 和 Tomcat，创建静态站点或 PHP 站点，并在保存配置前自动校验。
+
+### 支持的 Web 服务
+
+| 服务 | 说明 |
+| --- | --- |
+| Nginx | 管理静态站点和 PHP 站点；保存前校验配置，失败时回滚 |
+| Caddy | 管理静态站点和 PHP 站点 |
+| Tomcat | 使用全局启用的 Java；切换 Tomcat 或 Java 版本前需先停止服务 |
+
+### 创建站点前准备
+
+- 在「环境 → 网站」安装需要的 Nginx、Caddy 或 Tomcat 版本。
+- PHP 站点还需安装并启用一个 PHP 版本。
+- 准备站点根目录，并确认端口未被占用。
+
+### 新建和启用站点
+
+1. 在「网站」页选择 Nginx、Caddy 或 Tomcat，点击「新建站点」。
+2. 填写站点名称、监听地址、端口和根目录；PHP 站点需选择已安装的 PHP 版本。
+3. 保存后可在列表中编辑、启用、禁用或删除站点。
+4. 页面顶部可启动、重启或停止对应的 Web 服务。
+
+> 监听地址怎么选
+> 仅本机访问选 `127.0.0.1`，适合日常本地开发；需要局域网设备访问时再选 `0.0.0.0`。
+
+### PHP 站点与两层 php.ini
+
+| 层级 | 文件位置 | 谁在使用 | 修改后的影响范围 |
+| --- | --- | --- | --- |
+| **版本级** | `versions\php\<版本>\php.ini` | 命令行 `php`、Composer、未启用站点级配置的站点 | 该 PHP 版本的所有默认调用 |
+| **站点级** | `config\php\<站点>\php.ini` | 启用站点级 PHP 配置的 Nginx / Caddy 站点 | 只影响对应站点 |
+
+PHP 默认扩展和版本级配置见 [环境与下载管理 · PHP 版本与默认扩展](https://newenv.the0n3.top/docs/environment.html#php-ini)；站点级配置只影响对应站点，不影响命令行和 Composer。
+
+#### 站点级配置
+
+在站点编辑页选择 PHP 版本后，切换到「PHP配置」设置参数和扩展。保存时会生成 `config\php\<站点>\php.ini`，并用对应 PHP 校验扩展是否能加载；失败时保留原配置。扩展列表来自当前 PHP 的 `ext\php_*.dll`。
+
+#### 选择配置层级
+
+- **站点级：**只影响对应站点，适合为不同站点启用不同扩展，例如只让站点 A 使用 `gd`。
+- **版本级：**影响命令行 `php`、Composer 和未启用站点级配置的站点，适合全局启用扩展。
+
+### 配置校验与失败回滚
+
+Nginx 站点保存前会自动校验；失败时回滚并保留原配置。PHP 版本未安装、扩展无效或端口无法分配时，保存会失败并提示原因。站点根目录需存在并包含入口文件。
+
+### 本地域名与 hosts
+
+不使用自定义域名时，直接通过 `127.0.0.1:端口` 访问。需要本地域名时，在站点中配置域名，再点击「修改 hosts」打开编辑器，添加指向 `127.0.0.1` 的解析；修改系统 hosts 可能需要管理员权限。
+
+### 端口冲突与访问排查
+
+- 端口被占用时，更换端口或先停止占用该端口的站点。
+- 浏览器无法访问时，确认站点已启用、Web 服务已启动。
+- 检查站点根目录、入口文件，以及 PHP 版本是否已安装并启用。
+- 仍无法解决时，在「日志」页查看应用日志、错误日志和服务日志。
+
+## 数据库管理
+
+> 页面：https://newenv.the0n3.top/docs/databases.html
+
+在「数据库」页面初始化并管理 MySQL、MariaDB 和 PostgreSQL 本地实例，统一处理启停、数据库、用户和连接配置。
+
+### 支持的数据库
+
+支持 MySQL、MariaDB、PostgreSQL 本地实例的初始化、启停、数据库与用户管理、端口和监听地址配置；SQLite 在「环境」页安装和管理。
+
+### 首次使用流程
+
+1. 在「环境 → 数据库」安装需要的 MySQL、MariaDB 或 PostgreSQL 版本。
+2. 在「数据库」页选择引擎和已安装的版本。
+3. 点击「启动」，首次启动会自动初始化数据目录和系统表。
+4. 在「数据库」「用户」「配置」标签页中管理。
+
+> 服务按需运行
+> 数据库服务只会在你点击「启动」后运行，退出 NewEnv 时会统一停止。
+
+### 页面功能说明
+
+| 标签页 | 可以做什么 |
+| --- | --- |
+| 数据库 | 查看、新建和删除数据库；新建时按提示填写名称、所有者或绑定用户。 |
+| 用户 | 新建、修改密码或删除数据库用户。 |
+| 配置 | 修改端口和监听地址，点击「应用」保存；运行中的数据库按提示重启生效。 |
+
+在引擎标题栏右侧可以启动、重启或停止当前数据库服务，版本下拉框用于切换已安装的数据库版本。
+
+### 版本隔离与数据位置
+
+- 每个引擎按**完整版本**隔离数据、配置、凭据和日志。
+- 切换版本**不会自动迁移数据**，请先停止当前实例再切换。
+- 应用内卸载某个数据库版本会保留其数据文件。
+
+### 监听地址与凭据安全
+
+- `127.0.0.1` 仅允许本机连接；需要局域网访问时选择 `0.0.0.0`，并设置用户密码。
+- 连接时主机填 `127.0.0.1`，端口和账号密码分别在「配置」「用户」标签页查看。
+
+> 配置中包含数据库密码
+> 分享日志、截图或备份前，请先移除其中的数据库密码。
+
+## 常见问题
+
+> 页面：https://newenv.the0n3.top/docs/faq.html
+
+按使用阶段汇总 NewEnv 的常见问题：开始使用、安装与卸载、运行时与命令、站点与数据库，以及日志与反馈。
+
+### 开始使用
+
+#### Q：NewEnv 是什么？
+
+**NewEnv** 是一款使用 Rust + GPUI 原生构建的 Windows 本地开发环境管理器。它可以在同一个安装目录中安装、启用和切换多个运行时版本，并通过图形界面管理 Nginx、Caddy、Tomcat 本地站点和 MySQL、MariaDB、PostgreSQL 本地数据库实例。
+
+#### Q：NewEnv 是免费的吗？
+
+是的。NewEnv 本身以 [MIT License](https://newenv.the0n3.top/docs/faq.html#license) 免费开源发布，下载、安装和使用都不需要付费或订阅。
+
+运行时、Web 服务和数据库程序不会随安装包捆绑，而是在需要时按需下载，并继续适用各自的许可证。
+
+#### Q：NewEnv 支持哪些开发语言？
+
+支持 Python、Node.js、Java（Temurin）、Go、PHP、LLVM MinGW（C/C++ 工具链），以及开发工具 Maven 和 Composer。同一运行时或工具可安装多个版本并按需切换；具体版本以应用内列表为准。
+
+#### Q：NewEnv 适合哪些用户？
+
+适合需要多版本并存、维护旧项目、频繁切换技术栈，或用图形界面管理本地站点和数据库的 Windows 开发者。
+
+如果只管理单个项目的依赖包，venv 更合适。
+
+#### Q：NewEnv 和项目级虚拟环境（venv）有什么区别？
+
+NewEnv 负责运行时版本（Python、Node.js、Java、Go、PHP 等多版本安装与切换）；单个项目的依赖用 venv 隔离，`pip` 用于向当前环境安装包。
+
+#### Q：NewEnv 和 phpStudy 有什么区别？
+
+phpStudy 主要面向 PHP 本地建站；NewEnv 管理多种语言运行时、站点和数据库实例，强调多版本共存、按完整版本隔离数据库数据、站点级 `php.ini` 配置、普通权限和单一安装目录。
+
+只做 PHP 本地建站可以继续使用 phpStudy；需要多语言和多版本管理时，NewEnv 更合适。
+
+#### Q：多个版本可以同时安装和切换吗？
+
+可以。同一个运行时同一时间只启用一个版本，在「环境」页启用另一版本即可切换；已打开的相关程序需重新打开。数据库按完整版本隔离数据，切换不会自动迁移。
+
+#### Q：使用 NewEnv 需要会命令行吗？
+
+不需要。安装、切换版本、建站和管理数据库都能在界面中完成。
+
+终端用于运行 `python`、`npm` 等开发命令；启用对应版本后会通过 NewEnv 的 `bin` 入口生效。
+
+#### Q：NewEnv 支持 macOS 或 Linux 吗？
+
+目前不支持。NewEnv 仅支持 Windows 10 22H2 及以上和 Windows 11 的 x64 系统，不提供 macOS 或 Linux 版本。
+
+#### Q：NewEnv 安装包多大，占用多少内存？
+
+当前 v0.1.1 安装包约 17.2 MB。NewEnv 使用 Rust + GPUI 原生界面实现，不依赖 Electron 或 WebView，启动后空载内存约 22 MB。
+
+### 安装与卸载
+
+#### Q：安装时提示“Windows 已保护你的电脑”怎么办？
+
+NewEnv 当前安装包尚未进行代码签名，首次运行时 Windows SmartScreen 可能提示“未知发布者”，这是未签名程序的常见提示。点击「更多信息 → 仍要运行」即可继续。
+
+如果对下载来源有疑问，可以用官网下载区提供的 SHA-256 校验值核对。详细说明见 [快速开始](https://newenv.the0n3.top/docs/quickstart.html)。
+
+#### Q：NewEnv 是否需要管理员权限？
+
+日常安装和使用不需要管理员权限，普通用户即可完成安装、下载和管理运行时、启停网站与数据库等操作。
+
+修改系统 hosts 文件时，Windows 可能提示需要管理员权限。
+
+#### Q：NewEnv 会修改系统环境变量吗？
+
+NewEnv 只在当前用户 PATH 中管理自己的命令入口，不修改系统 PATH。
+
+启用 Java 时会设置用户级 `JAVA_HOME`，停用或卸载时恢复原值。
+
+#### Q：NewEnv 支持离线使用吗？
+
+已安装的运行时、已配置的站点和本地数据库可以离线使用，日常的启动、切换和管理不依赖网络。
+
+下载或安装新的运行时、Web 服务和数据库版本需要联网。离线时仍然可以在「环境」页查看已安装版本和内置版本清单中的可用版本。
+
+#### Q：提示缺少 VC++ 运行库怎么办？
+
+NewEnv 在「设置」中提供 VC++ 2012、2013、2015–2026 x64 运行库的检测。如果检测到缺失或版本过旧，可以按照界面提供的官方下载或更新入口完成安装，然后重新打开 NewEnv。
+
+#### Q：如何备份和升级？
+
+覆盖安装新版本安装包即可升级。升级会更新程序文件，并保留安装目录中的运行时、数据库数据、配置和日志。
+
+备份时，可以关闭正在运行的服务后备份整个安装目录，或者至少备份 `data\`、`config\` 以及需要保留的其他数据。
+
+升级前建议先做一次备份。
+
+#### Q：卸载 NewEnv 会删除哪些内容？
+
+**卸载 NewEnv 程序会删除整个安装目录中的运行时、数据库数据、配置和日志。**
+
+卸载前请先备份需要保留的数据。在应用内卸载某个数据库版本会保留该版本的数据文件，与卸载 NewEnv 程序不同。
+
+### 运行时与命令
+
+#### Q：Python 包含 pip 和 venv 吗？
+
+NewEnv 提供的 Python 3.11–3.15 是完整的 Python 3 开发环境，自带 `pip`、`pip3`、`venv` 和 `ensurepip`，可以直接安装依赖并使用 `python -m venv` 创建项目虚拟环境。
+
+Python 2.7.18 作为旧版本保留，包含 `pip` 19.2.3，没有标准库 `venv`，也只提供 `pip` 命令而没有 `pip3`；旧项目需要隔离依赖时可以使用 `virtualenv`，首次使用还需安装 Microsoft Visual C++ 2008 x64 运行库。
+
+更多说明见 [环境与下载管理](https://newenv.the0n3.top/docs/environment.html)。
+
+#### Q：用 pip 安装的 pytest、black 等命令如何直接使用？
+
+通过 NewEnv 的 pip 安装带命令的包后，NewEnv 会把这些命令加入 `bin` 目录，在终端直接运行即可。例如安装 `pytest` 后可以直接执行 `pytest`。
+
+命令会跟随当前启用的 Python 版本；切换到一个没有安装该包的版本时，会提示命令不可用。项目 `.venv` 里的命令由项目自己管理，不经过 NewEnv。
+
+#### Q：NewEnv 的 bin 目录里的命令是如何工作的？
+
+`bin` 目录中的 `python`、`pip`、`node`、`npm`、`npx`、`mvn`、`composer` 都是命令入口，执行时自动指向当前启用的版本。`pip` 相当于 `python -m pip`，`mvn` 使用当前 Maven 和 Java，`composer` 使用当前 PHP；通过 pip 安装的第三方命令也会加入这些入口。
+
+直接运行版本目录或项目 `.venv` 中的程序不经过 shim。详细说明见 [环境与下载管理](https://newenv.the0n3.top/docs/environment.html#commands)。
+
+#### Q：Maven、Composer 和包管理器镜像加速怎么使用？
+
+在「环境 → 开发工具」可以安装并启用 Maven 和 Composer；Maven 需要先启用 Java 8 或更高版本，Composer 需要先启用 PHP，旧 PHP 项目可以选择 Composer 2.2.9。
+
+安装后在「设置 → 包管理器加速」选择国内镜像，通过 NewEnv 运行 pip、npm、npx、mvn 和 composer 时会自动使用镜像；项目自己的配置文件和私有仓库认证保持原有方式。
+
+#### Q：NewEnv 下载支持国内镜像吗？
+
+支持。运行时和开发工具内置官方源、国内镜像和 GitHub 加速代理，会自动测速并回退；下载完成后校验文件大小和 SHA-256。设置页还提供 pip、npm、Maven、Composer 的国内镜像预设。
+
+#### Q：PHP 扩展如何配置？
+
+新安装的 PHP 默认启用 `openssl`、`mbstring`、`zip` 和 `fileinfo`，命令行和 Composer 可以直接使用；`curl`、`gd`、`mysqli`、`pdo_mysql` 等扩展默认关闭，需要时在版本目录的 `php.ini` 中添加 `extension=curl`（或其他扩展）即可。
+
+PHP 配置分为两层：版本级 `versions\php\<版本>\php.ini` 供命令行 `php`、Composer 和未启用站点级配置的站点使用；站点级 `config\php\<站点>\php.ini` 只影响启用站点级配置的对应 Nginx / Caddy 站点，不会影响命令行和 Composer。站点扩展可以在「网站」页的「PHP配置」中单独设置。
+
+详细说明见 [环境与下载管理 · PHP 版本与默认扩展](https://newenv.the0n3.top/docs/environment.html#php-ini) 和 [网站管理 · PHP 站点与两层 php.ini](https://newenv.the0n3.top/docs/sites.html#php-ini)。
+
+### 站点与数据库
+
+#### Q：网站打不开，或提示端口被占用怎么办？
+
+先确认站点已启用且对应的 Web 服务已经启动，并检查站点根目录、入口文件和端口是否被占用；PHP 站点还需要确认所选 PHP 版本已安装并启用。
+
+完整排查步骤见 [网站管理 · 端口冲突与访问排查](https://newenv.the0n3.top/docs/sites.html#troubleshooting)，具体错误可在「日志」页查看。
+
+#### Q：数据库启动失败或无法连接怎么办？
+
+- 确认已经安装并选择对应数据库版本；首次启动需要等待初始化完成。
+- 连接地址使用 `127.0.0.1` 和「配置」标签页中的端口，并确认用户已经创建且具备目标数据库权限。
+- 修改端口或监听地址后，需要应用配置并重启数据库服务。
+
+如果仍然无法启动，请在「日志」页查看错误信息。
+
+### 日志与反馈
+
+#### Q：日志在哪里查看？
+
+应用内的「日志」页会分开显示应用日志和错误日志，支持关键字搜索、复制、清空和刷新。
+
+日志文件也保存在安装目录的 `logs\` 下，包括应用日志、错误日志以及各个服务的独立日志。
+
+### 许可证与第三方声明
+
+- NewEnv 本身使用 **MIT License** 发布。
+- 运行时、Web 服务和数据库程序不会随 NewEnv 捆绑分发，而是按需下载，并继续适用各自的许可证。
+- 安装目录中包含 `LICENSE`、`THIRD-PARTY-NOTICES.txt` 以及 `licenses\` 目录，可以在本地查看第三方许可证和来源清单。
+
+### 还没有解决你的问题？
+
+可以在 GitHub 仓库的 Issues 中反馈问题，并附上 NewEnv 版本、操作步骤、错误提示和相关日志。提交前请移除日志、截图或配置中的数据库密码、令牌等敏感信息。
+
+[前往 GitHub Issues 反馈](https://github.com/Apursuit/NewEnv/issues)
+
+## 更新日志
+
+> 页面：https://newenv.the0n3.top/docs/changelog.html
+
+记录 NewEnv 各版本的新增内容与重要调整。
+
+### v0.1.1 最新2026-12-23
+
+- 新增开发工具 Maven 与 Composer 多版本安装、启用、停用和卸载。
+- 新增设置包管理器加速，支持 pip、npm、Maven、Composer 国内镜像。
+- Python 3.11–3.15 改为 python-build-standalone standalone 发行版，自带 pip、venv 和 ensurepip。
+
+### v0.1.0 2026-12-20
+
+- NewEnv 首个公开版本，基于 Rust + GPUI 原生构建。
+- 支持 Python、Node.js、Java、Go、PHP、LLVM MinGW 多版本共存、启用和切换。
+- 支持 Nginx、Caddy、Tomcat 站点管理，静态站点和 PHP 站点，站点级 `php.ini` 以及 Nginx 配置校验回滚。
+- 支持 MySQL、MariaDB、PostgreSQL 本地实例初始化、启停、数据库与用户管理、端口和监听地址配置；SQLite 在「环境」页管理。
+- 支持多源下载、断点续传、暂停与重试、本地缓存和 SHA-256 校验。
+- 默认安装到单一目录，使用普通用户权限，可管理用户 PATH 和用户级 `JAVA_HOME`。
